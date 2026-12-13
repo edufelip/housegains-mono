@@ -49,7 +49,11 @@ def check(plist_path):
     if status == 400:
         details = payload.get("error") if isinstance(payload, dict) else None
         if isinstance(details, dict) and details.get("message") == "CONFIGURATION_NOT_FOUND":
-            return "Firebase Auth configuration is missing. Initialize Authentication in housegains-dev."
+            return (
+                f"Firebase Auth configuration is missing in the plist's current project, {config['PROJECT_ID']}. "
+                f"Verify that {config['BUNDLE_ID']} is registered as an iOS app in the intended Firebase project "
+                "and that the plist comes from that registration."
+            )
         return "Firebase Auth readiness request failed (HTTP 400)."
 
     if isinstance(payload, dict) and payload.get("projectId") in ("housegains-dev", "988651433934"):

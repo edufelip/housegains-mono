@@ -5,10 +5,20 @@ local-only `HouseholdClient` adapter. Decided 2026-11-13.
 
 ## Projects
 
-| Variant | Firebase project | iOS bundle | Android package |
+| Variant | Current Firebase project | iOS bundle | Android package |
 | --- | --- | --- | --- |
-| dev | `housegains-dev` | `com.housegains.app.dev` | `com.housegains.app.dev` |
-| prod | `housegains-prod` | `com.housegains.app` | `com.housegains.app` |
+| dev | HouseGains Dev (`housegains-dev`, `988651433934`) | `com.housegains.app.dev` | `com.housegains.app.dev` |
+| release | HouseGains (`housegains-prod`, `911919552410`) | `com.housegains.app` | `com.housegains.app` |
+
+Both dev app IDs are registered in HouseGains Dev, where Firebase Auth is
+uninitialized. HouseGains has billing, Apple sign-in enabled, and an active
+`ensureProfile` in `us-central1`. Its iOS and Android registrations cover only
+`com.housegains.app`.
+
+The intended setup is for both variants to use HouseGains. Switching the dev
+variant requires its iOS and Android registrations and matching Firebase config
+from HouseGains. Once linked to the same project, both variants share Firebase
+Auth users and Firestore data.
 
 Region for Functions: `us-central1`. Firestore: `(default)` database, `nam5`.
 Hosting serves `https://housegains.app` (prod) from `apps/firebase/hosting/public`.
@@ -33,12 +43,12 @@ apps/firebase/
 Firebase Auth providers: Apple, Google, Email/Password (Firebase sends the reset email).
 Every callable requires `request.auth`. `uid` is the member id everywhere.
 
-For iOS App Distribution, Firebase Auth must be initialized in the dev project,
-with the Apple provider enabled for native iOS sign-in only. After sign-in, the
-app reads the user's own `users/{uid}` document and calls `ensureProfile` in
-`us-central1` if the document is missing. The iOS workflow checks Auth
-initialization only. Apple provider enablement and deployment of `ensureProfile`
-require separate verification.
+For iOS App Distribution, native Apple sign-in requires initialized Firebase
+Auth and the Apple provider enabled in the project targeted by the build.
+After sign-in, the app reads the user's own `users/{uid}` document and calls
+`ensureProfile` in `us-central1` if the document is missing. The iOS workflow
+checks Auth initialization only. Apple provider enablement and deployment of
+`ensureProfile` require separate verification.
 
 ## Data model (Firestore)
 

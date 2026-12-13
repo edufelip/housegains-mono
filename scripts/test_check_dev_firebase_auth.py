@@ -49,7 +49,12 @@ class FirebaseAuthCheckTest(unittest.TestCase):
 
     def test_missing_auth_configuration(self):
         self.set_response(400, b'{"error":{"message":"CONFIGURATION_NOT_FOUND"}}')
-        self.assertIn("Initialize Authentication in housegains-dev", self.run_check())
+        self.assertEqual(
+            self.run_check(),
+            "Firebase Auth configuration is missing in the plist's current project, housegains-dev. "
+            "Verify that com.housegains.app.dev is registered as an iOS app in the intended Firebase project "
+            "and that the plist comes from that registration.",
+        )
 
     def test_unexpected_request_errors_hide_details(self):
         self.set_response(400, b"mock-key")
