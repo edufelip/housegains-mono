@@ -9,6 +9,7 @@ public class AppDelegate: ExpoAppDelegate {
 
   var reactNativeDelegate: ExpoReactNativeFactoryDelegate?
   var reactNativeFactory: RCTReactNativeFactory?
+  private var launchOptions: [UIApplication.LaunchOptionsKey: Any]?
 
   public override func application(
     _ application: UIApplication,
@@ -25,15 +26,54 @@ public class AppDelegate: ExpoAppDelegate {
     reactNativeFactory = factory
     bindReactNativeFactory(factory)
 
-#if os(iOS) || os(tvOS)
-    window = UIWindow(frame: UIScreen.main.bounds)
-    factory.startReactNative(
+    self.launchOptions = launchOptions
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  fileprivate func connect(
+    to windowScene: UIWindowScene,
+    options: UIScene.ConnectionOptions
+  ) -> UIWindow {
+    let application = UIApplication.shared
+    if let window {
+      window.windowScene = windowScene
+      window.makeKeyAndVisible()
+      for context in options.urlContexts {
+        _ = self.application(application, open: context.url, options: context.openURLOptions)
+      }
+      for activity in options.userActivities {
+        _ = self.application(application, continue: activity, restorationHandler: { _ in })
+      }
+      return window
+    }
+
+    var initialOptions = launchOptions ?? [:]
+    launchOptions = nil
+
+    // Populate Expo Router's initial URL before JS starts. React Native receives
+    // the same link through launch options, without a separate warm URL event.
+    if let context = options.urlContexts.first {
+      initialOptions[.url] = context.url
+      initialOptions[.sourceApplication] = context.options.sourceApplication
+      initialOptions[.annotation] = context.options.annotation
+      _ = super.application(application, open: context.url, options: context.openURLOptions)
+    } else if let activity = options.userActivities.first(where: {
+      $0.activityType == NSUserActivityTypeBrowsingWeb && $0.webpageURL != nil
+    }) {
+      initialOptions[.userActivityDictionary] = [
+        UIApplication.LaunchOptionsKey.userActivityType.rawValue: activity.activityType,
+        "UIApplicationLaunchOptionsUserActivityKey": activity,
+      ] as [String: Any]
+      _ = super.application(application, continue: activity, restorationHandler: { _ in })
+    }
+
+    let window = UIWindow(windowScene: windowScene)
+    self.window = window
+    reactNativeFactory?.startReactNative(
       withModuleName: "main",
       in: window,
-      launchOptions: launchOptions)
-#endif
-
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+      launchOptions: initialOptions)
+    return window
   }
 
   // Linking API
@@ -53,6 +93,43 @@ public class AppDelegate: ExpoAppDelegate {
   ) -> Bool {
     let result = RCTLinkingManager.application(application, continue: userActivity, restorationHandler: restorationHandler)
     return super.application(application, continue: userActivity, restorationHandler: restorationHandler) || result
+  }
+}
+
+@objc(HouseGainsSceneDelegate)
+final class HouseGainsSceneDelegate: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    guard let windowScene = scene as? UIWindowScene,
+          let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+    window = appDelegate.connect(to: windowScene, options: connectionOptions)
+  }
+
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    guard let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+    for context in URLContexts {
+      _ = appDelegate.application(
+        UIApplication.shared, open: context.url, options: context.openURLOptions)
+    }
+  }
+
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    guard let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+    _ = appDelegate.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
+  }
+}
+
+private extension UIOpenURLContext {
+  var openURLOptions: [UIApplication.OpenURLOptionsKey: Any] {
+    var result: [UIApplication.OpenURLOptionsKey: Any] = [.openInPlace: options.openInPlace]
+    result[.sourceApplication] = options.sourceApplication
+    result[.annotation] = options.annotation
+    return result
   }
 }
 

@@ -381,7 +381,7 @@ export function ChoreDetailScreen({
           return (
             <Card
               key={subtask.id}
-              style={{ gap: 10, padding: 14 }}
+              style={{ gap: tokens.spacing.sm }}
               testID={`housegains.choreDetail.subtask.${subtask.id}`}
             >
               <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
@@ -443,74 +443,73 @@ export function ChoreDetailScreen({
                     </Label>
                   ) : null}
                 </View>
-                {completion ? (
-                  canUndo ? (
-                    <Button
-                      disabled={isPending}
-                      onPress={() =>
-                        void run(`undo:${subtask.id}`, () => onUndo(instance.id, subtask.id))
-                      }
-                      testID={`housegains.choreDetail.undo.${subtask.id}`}
-                      title={t('housegains.screens.choreDetail.undoRemaining', {
-                        time: formatRemaining(getUndoDeadline(completion) - now),
-                      })}
-                      variant="secondary"
-                    />
-                  ) : null
-                ) : retired ? null : (
-                  <Pressable
-                    accessibilityLabel={doneLabel}
-                    accessibilityRole="button"
-                    accessibilityState={{
-                      disabled: isClosed || instance.status === 'done' || isPending,
-                    }}
-                    disabled={isClosed || instance.status === 'done' || isPending}
-                    onPress={() =>
-                      void run(`complete:${subtask.id}`, () => onComplete(instance.id, subtask.id))
-                    }
-                    style={({ pressed }) => ({
-                      alignItems: 'center',
-                      backgroundColor: sticker ? tokens.accent : tokens.primary,
-                      borderColor: tokens.border,
-                      borderRadius: tokens.radius,
-                      borderWidth: tokens.borderWidth,
-                      elevation:
-                        isClosed || instance.status === 'done' || isPending
-                          ? 0
-                          : tokens.shadow.elevation,
-                      justifyContent: 'center',
-                      minHeight: 48,
-                      minWidth: 104,
-                      opacity:
-                        isClosed || instance.status === 'done' || isPending
-                          ? 0.52
-                          : pressed
-                            ? 0.88
-                            : 1,
-                      paddingHorizontal: 12,
-                      paddingVertical: 9,
-                      shadowColor: tokens.shadow.color,
-                      shadowOffset: tokens.shadow.offset,
-                      shadowOpacity:
-                        isClosed || instance.status === 'done' || isPending
-                          ? 0
-                          : tokens.shadow.opacity,
-                      shadowRadius: tokens.shadow.radius,
-                    })}
-                    testID={`housegains.choreDetail.done.${subtask.id}`}
-                  >
-                    <Label
-                      style={{
-                        color: sticker ? tokens.text : tokens.onPrimary,
-                        fontWeight: '800',
-                        textAlign: 'center',
-                      }}
-                    >
-                      {doneLabel}
-                    </Label>
-                  </Pressable>
-                )}
               </View>
+              {completion ? (
+                canUndo ? (
+                  <Button
+                    disabled={isPending}
+                    onPress={() =>
+                      void run(`undo:${subtask.id}`, () => onUndo(instance.id, subtask.id))
+                    }
+                    testID={`housegains.choreDetail.undo.${subtask.id}`}
+                    title={t('housegains.screens.choreDetail.undoRemaining', {
+                      time: formatRemaining(getUndoDeadline(completion) - now),
+                    })}
+                    variant="secondary"
+                  />
+                ) : null
+              ) : retired ? null : (
+                <Pressable
+                  accessibilityLabel={doneLabel}
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    disabled: isClosed || instance.status === 'done' || isPending,
+                  }}
+                  disabled={isClosed || instance.status === 'done' || isPending}
+                  onPress={() =>
+                    void run(`complete:${subtask.id}`, () => onComplete(instance.id, subtask.id))
+                  }
+                  style={({ pressed }) => ({
+                    alignItems: 'center',
+                    backgroundColor: sticker ? tokens.accent : tokens.primary,
+                    borderColor: tokens.border,
+                    borderRadius: tokens.radius,
+                    borderWidth: tokens.borderWidth,
+                    elevation:
+                      isClosed || instance.status === 'done' || isPending
+                        ? 0
+                        : tokens.shadow.elevation,
+                    justifyContent: 'center',
+                    minHeight: 48,
+                    opacity:
+                      isClosed || instance.status === 'done' || isPending
+                        ? 0.52
+                        : pressed
+                          ? 0.88
+                          : 1,
+                    paddingHorizontal: 12,
+                    paddingVertical: 9,
+                    shadowColor: tokens.shadow.color,
+                    shadowOffset: tokens.shadow.offset,
+                    shadowOpacity:
+                      isClosed || instance.status === 'done' || isPending
+                        ? 0
+                        : tokens.shadow.opacity,
+                    shadowRadius: tokens.shadow.radius,
+                  })}
+                  testID={`housegains.choreDetail.done.${subtask.id}`}
+                >
+                  <Label
+                    style={{
+                      color: sticker ? tokens.text : tokens.onPrimary,
+                      fontWeight: '800',
+                      textAlign: 'center',
+                    }}
+                  >
+                    {doneLabel}
+                  </Label>
+                </Pressable>
+              )}
             </Card>
           );
         })}
@@ -909,7 +908,12 @@ export function CelebrationScreen({
             textAlign: 'center',
           }}
         >
-          {t('housegains.screens.celebration.contributors', { count: breakdown.length })}
+          {t(
+            breakdown.length === 1
+              ? 'housegains.screens.celebration.contributor'
+              : 'housegains.screens.celebration.contributors',
+            { count: breakdown.length },
+          )}
         </Label>
       </View>
 
@@ -959,8 +963,9 @@ export function CelebrationScreen({
                   const subtask = instance.subtasks.find(
                     (candidate) => candidate.id === completion.subtaskId,
                   );
-                  const taskName =
-                    subtask?.name ?? t('housegains.screens.celebration.unknownSubtask');
+                  const taskName = subtask
+                    ? subtaskDisplayName(subtask, t)
+                    : t('housegains.screens.celebration.unknownSubtask');
                   const copy = t('housegains.screens.celebration.subtaskXp', {
                     subtask: taskName,
                     xp: completion.xp,

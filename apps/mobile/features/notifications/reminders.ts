@@ -90,31 +90,62 @@ export function useReminderPreference() {
 /** While signed in with reminders on, keeps the stored device token current. */
 export function useReminderTokenSync(): void {
   useEffect(() => {
-    let unsubscribeRefresh: (() => void) | undefined;
-    const unsubscribeAuth = auth().onAuthStateChanged((user) => {
-      unsubscribeRefresh?.();
-      unsubscribeRefresh = undefined;
-      if (!user) return;
-      let active = true;
-      const stopRefresh = messaging().onTokenRefresh((token) => {
-        const ref = firestore().doc(`users/${user.uid}`);
-        void ref
-          .get()
-          .then(async (snapshot) => {
-            const data = snapshot.data();
-            if (!active || !isReminderOn(data)) return;
-            // A concurrent opt-out can safely update the preference independently.
-            await ref.update(tokenUpdate(data?.fcmTokens, token));
-          })
-          .catch(() => undefined);
-      });
-      unsubscribeRefresh = () => {
-        active = false;
-        stopRefresh();
+    const session = auth();
+    let disposed = false;
+    let activeUid: string | undefined;
+    let stopWatchingPreference: (() => void) | undefined;
+    const unsubscribeAuth = session.onAuthStateChanged((user) => {
+      const uid = user?.uid;
+      if (disposed || uid === activeUid) return;
+      stopWatchingPreference?.();
+      stopWatchingPreference = undefined;
+      activeUid = uid;
+      if (!uid) return;
+
+      let watchingPreference = true;
+      let stopRefresh: (() => void) | undefined;
+      const stopListening = () => {
+        stopRefresh?.();
+        stopRefresh = undefined;
+      };
+      const ref = firestore().doc(`users/${uid}`);
+      const unsubscribePreference = ref.onSnapshot((snapshot) => {
+        if (!watchingPreference || session.currentUser?.uid !== uid) return;
+        const data = snapshot.data();
+        if (data?.remindersEnabled !== true) {
+          stopListening();
+          return;
+        }
+        if (stopRefresh || !isReminderOn(data)) return;
+
+        let listening = true;
+        const isActive = () => listening && session.currentUser?.uid === uid;
+        const unsubscribeRefresh = messaging().onTokenRefresh((token) => {
+          if (!isActive()) return;
+          void ref
+            .get()
+            .then(async (currentSnapshot) => {
+              const currentData = currentSnapshot.data();
+              if (!isActive() || currentData?.remindersEnabled !== true) return;
+              // A concurrent opt-out can safely update the preference independently.
+              await ref.update(tokenUpdate(currentData.fcmTokens, token));
+            })
+            .catch(() => undefined);
+        });
+        stopRefresh = () => {
+          listening = false;
+          unsubscribeRefresh();
+        };
+      }, stopListening);
+      stopWatchingPreference = () => {
+        watchingPreference = false;
+        stopListening();
+        unsubscribePreference();
       };
     });
     return () => {
-      unsubscribeRefresh?.();
+      disposed = true;
+      stopWatchingPreference?.();
       unsubscribeAuth();
     };
   }, []);

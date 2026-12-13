@@ -52,8 +52,13 @@ beforeEach(() => {
 });
 
 it('writes tokens only when a refresh overlaps a reminder opt-out', async () => {
+  const registered = { remindersEnabled: true, fcmTokens: ['previous-token'] };
+  mockSubscribe.mockImplementation((onNext) => {
+    onNext({ data: () => registered });
+    return jest.fn();
+  });
   const { unmount } = await renderHook(() => useReminderTokenSync());
-  const data = { remindersEnabled: true, fcmTokens: ['previous-token'] };
+  const data = { ...registered };
   mockUpdate.mockImplementation((patch) => {
     Object.assign(data, patch);
     return Promise.resolve();

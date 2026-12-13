@@ -45,10 +45,10 @@
 - **Primary actors:** Household member; assigned member or helper
 - **Trigger:** Opens Today or Chore detail and completes a subtask.
 - **Main flow:**
-  1. Member views the instance's due time, assignments, subtasks, and progress.
+  1. Member views the instance's due time, assignments, subtasks, and progress. Today, detail, and celebration show unchanged catalog names in the selected language and preserve any custom names.
   2. Any household member completes an available subtask. The instance records one attributed receipt and credits its XP to that member.
   3. Other members may complete different subtasks. Duplicate completion of a subtask for the same instance is rejected.
-  4. When all subtasks finish before due time, the instance closes done and splits its completion bonus among unique contributors; any remainder goes to the final subtask completer.
+  4. When all subtasks finish before due time, the instance closes done and splits its completion bonus among unique contributors; any remainder goes to the final subtask completer. Celebration shows the contributor count with its singular or plural label.
   5. Feed records the completed instance with member and timestamp. Ranks use the recorded XP ledger.
 - **Alternate flows:** If the instance closes before all subtasks finish, status is partial, earned XP remains, and no bonus is paid. A member may undo only their own completion within five minutes; this reverses ledger effects, including any instance bonus, and reopens the instance as appropriate.
 - **Postconditions:** XP, attribution, instance status, and feed entries are derived from the same instance ledger.

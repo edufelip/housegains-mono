@@ -293,7 +293,18 @@ export function resolveInstanceChore(
 }
 
 export function choreDisplayName(chore: Chore, t: (key: string) => string): string {
-  const template = CATALOG.find((candidate) => candidate.id === (chore.catalogId ?? chore.id));
+  // Older copies can have catalog step IDs without the chore-level catalog ID.
+  const template =
+    CATALOG.find((candidate) => candidate.id === (chore.catalogId ?? chore.id)) ??
+    (chore.catalogId === undefined
+      ? CATALOG.find(
+          (candidate) =>
+            candidate.name === chore.name &&
+            candidate.subtasks.every((original) =>
+              chore.subtasks.some((step) => (step.catalogSubtaskId ?? step.id) === original.id),
+            ),
+        )
+      : undefined);
   return template && template.name === chore.name
     ? t(`housegains.catalog.${template.id}.name`)
     : chore.name;

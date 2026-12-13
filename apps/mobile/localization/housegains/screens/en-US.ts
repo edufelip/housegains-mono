@@ -32,6 +32,7 @@ const houseGainsScreensEnUS = {
   'housegains.screens.chores.addCatalog': 'Browse chore catalog',
   'housegains.screens.chores.buildCustom': 'Build a custom chore',
   'housegains.screens.chores.choreMeta': '{subtasks} subtasks · {xp} XP',
+  'housegains.screens.chores.choreMetaSingular': '{subtasks} subtask · {xp} XP',
   'housegains.screens.chores.assigneeList': 'Assigned to {names}',
   'housegains.screens.chores.status.active': 'Active',
   'housegains.screens.chores.status.paused': 'Paused',
@@ -144,6 +145,7 @@ const houseGainsScreensEnUS = {
   'housegains.screens.celebration.percent': '{percent}% complete',
   'housegains.screens.celebration.title': 'Nice work, {chore}!',
   'housegains.screens.celebration.bonusEarned': 'You earned +{bonus} bonus XP',
+  'housegains.screens.celebration.contributor': 'With {count} contributor',
   'housegains.screens.celebration.contributors': 'With {count} contributors',
   'housegains.screens.celebration.subtaskXp': '{subtask} · +{xp} XP',
   'housegains.screens.celebration.bonusShare': 'Your bonus share: +{bonus} XP',
@@ -271,8 +273,7 @@ const houseGainsScreensEnUS = {
   'housegains.screens.join.description':
     'Enter the six-character invite code from your household creator.',
   'housegains.screens.join.householdPreview': '{creator} · {members} members · {chores} chores',
-  'housegains.screens.join.previewAfterJoining':
-    'Join to see this household’s members and chores.',
+  'housegains.screens.join.previewAfterJoining': 'Join to see this household’s members and chores.',
   'housegains.screens.join.codeLabel': 'Six-character invite code',
   'housegains.screens.join.codeHint':
     'Enter six letters or numbers. The letters I and O are not used.',
@@ -457,7 +458,8 @@ const houseGainsScreensEnUS = {
   'housegains.screens.ranks.topMemberTitle': 'Top member of the week',
   'housegains.screens.ranks.topMemberDetail': '{subtasks} steps done · {xp} XP',
   'housegains.screens.ranks.missedAssignmentsTitle': 'Household chore summary',
-  'housegains.screens.ranks.missedAssignmentsDetail': 'Assignments left incomplete: {missed} of {assigned}',
+  'housegains.screens.ranks.missedAssignmentsDetail':
+    'Assignments left incomplete: {missed} of {assigned}',
   'housegains.screens.ranks.noWeekYet': 'No week has closed yet.',
 } as const;
 

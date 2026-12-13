@@ -35,6 +35,7 @@ const houseGainsScreensPtBR: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.chores.addCatalog': 'Ver catálogo de tarefas',
   'housegains.screens.chores.buildCustom': 'Criar tarefa personalizada',
   'housegains.screens.chores.choreMeta': '{subtasks} etapas · {xp} XP',
+  'housegains.screens.chores.choreMetaSingular': '{subtasks} etapa · {xp} XP',
   'housegains.screens.chores.assigneeList': 'Responsáveis: {names}',
   'housegains.screens.chores.status.active': 'Ativa',
   'housegains.screens.chores.status.paused': 'Pausada',
@@ -152,6 +153,7 @@ const houseGainsScreensPtBR: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.celebration.percent': '{percent}% concluída',
   'housegains.screens.celebration.title': 'Muito bem, {chore}!',
   'housegains.screens.celebration.bonusEarned': 'Você ganhou +{bonus} XP de bônus',
+  'housegains.screens.celebration.contributor': 'Com {count} participante',
   'housegains.screens.celebration.contributors': 'Com {count} participantes',
   'housegains.screens.celebration.subtaskXp': '{subtask} · +{xp} XP',
   'housegains.screens.celebration.bonusShare': 'Sua parte do bônus: +{bonus} XP',
@@ -470,7 +472,8 @@ const houseGainsScreensPtBR: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.ranks.topMemberTitle': 'Destaque da semana',
   'housegains.screens.ranks.topMemberDetail': '{subtasks} etapas concluídas · {xp} XP',
   'housegains.screens.ranks.missedAssignmentsTitle': 'Resumo das tarefas da casa',
-  'housegains.screens.ranks.missedAssignmentsDetail': 'Atribuições não concluídas: {missed} de {assigned}',
+  'housegains.screens.ranks.missedAssignmentsDetail':
+    'Atribuições não concluídas: {missed} de {assigned}',
   'housegains.screens.ranks.noWeekYet': 'Nenhuma semana foi encerrada ainda.',
 };
 

@@ -97,6 +97,18 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       associatedDomains: ['applinks:housegains.app'],
       infoPlist: {
         CFBundleLocalizations: ['en', 'pt-BR', 'es', 'fr', 'de', 'it'],
+        UIApplicationSceneManifest: {
+          UIApplicationSupportsMultipleScenes: false,
+          UISceneConfigurations: {
+            UIWindowSceneSessionRoleApplication: [
+              {
+                UISceneClassName: 'UIWindowScene',
+                UISceneConfigurationName: 'Default Configuration',
+                UISceneDelegateClassName: 'HouseGainsSceneDelegate',
+              },
+            ],
+          },
+        },
         NSCameraUsageDescription:
           'HouseGains uses the camera to scan household invitation QR codes.',
         // Native permission strings live in ios/HouseGains/Info.plist (native folders are maintained by hand).
@@ -112,6 +124,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
       package: androidPackage,
+      blockedPermissions: [
+        'android.permission.RECORD_AUDIO',
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'android.permission.WRITE_EXTERNAL_STORAGE',
+        'android.permission.ACCESS_WIFI_STATE',
+      ],
       // Fallback target of the "rate the app" banner when the native review dialog is unavailable.
       playStoreUrl: `https://play.google.com/store/apps/details?id=${androidPackage}`,
       intentFilters: [

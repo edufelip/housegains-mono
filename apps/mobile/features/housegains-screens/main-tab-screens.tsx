@@ -424,7 +424,12 @@ export function HouseGainsSettingsScreen({
       ) : null}
       <Card style={{ gap: 10 }}>
         <Label variant="heading">{t('housegains.screens.settings.household')}</Label>
-        <Label>{t('housegains.screens.settings.profileSummary', { name: household.name })}</Label>
+        <Label>
+          {t('housegains.screens.settings.profileSummary', {
+            name: household.name,
+            role: t(`housegains.screens.common.role.${currentMember.role}`),
+          })}
+        </Label>
         <Button
           disabled={!isCreator}
           onPress={onEditHousehold}
