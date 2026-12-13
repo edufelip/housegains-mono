@@ -12,10 +12,13 @@ import { statusBarStyleFor, ThemeProvider, useAppearance } from '@/features/appe
 import { AuthProvider } from '@/features/auth';
 import { GamificationProvider } from '@/features/gamification';
 import { HouseholdProvider } from '@/features/household';
+import { useReminderTokenSync } from '@/features/notifications/reminders';
 import { HouseGainsCrashBoundary } from '@/features/observability/crashlytics';
 import { LocaleProvider } from '@/localization/locale-context';
 
 function HouseGainsStack() {
+  // Invite links can leave the home route mounted alongside the new entry.
+  useReminderTokenSync();
   const { tokens } = useAppearance();
   useFonts({ Geist_400Regular, Geist_500Medium, Geist_700Bold, GeistMono_500Medium });
   return (

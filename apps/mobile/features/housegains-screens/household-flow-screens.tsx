@@ -344,7 +344,7 @@ export function InviteHousematesScreen({
 
       {hasError ? (
         <Card style={{ borderColor: tokens.danger }}>
-          <Label style={{ color: tokens.danger }}>
+          <Label style={{ color: themeId === 'arcade' ? tokens.danger : tokens.text }}>
             {t('housegains.screens.common.actionError')}
           </Label>
         </Card>
@@ -541,7 +541,7 @@ export function AssignChoresScreen({
       </Card>
       {hasError ? (
         <Card style={{ borderColor: tokens.danger }}>
-          <Label style={{ color: tokens.danger }}>
+          <Label style={{ color: themeId === 'arcade' ? tokens.danger : tokens.text }}>
             {t('housegains.screens.common.actionError')}
           </Label>
         </Card>
@@ -569,7 +569,8 @@ export function JoinHouseholdScreen({
   onBack(): void;
   onJoin(code: string): Promise<void>;
 }) {
-  const { tokens } = useAppearance();
+  const { themeId, tokens } = useAppearance();
+  const errorColor = themeId === 'arcade' ? tokens.danger : tokens.text;
   const { t } = useHouseGainsTranslation();
   const [code, setCode] = useState((initialCode ?? '').trim().toUpperCase());
   const [permission, requestPermission] = useCameraPermissions();
@@ -658,9 +659,7 @@ export function JoinHouseholdScreen({
           <View style={{ gap: 12, padding: 18 }}>
             <Label style={{ color: tokens.text }}>{t('housegains.screens.join.scanFrame')}</Label>
             {scannerError ? (
-              <Label style={{ color: tokens.danger }}>
-                {t('housegains.screens.join.scanError')}
-              </Label>
+              <Label style={{ color: errorColor }}>{t('housegains.screens.join.scanError')}</Label>
             ) : null}
             <Button
               onPress={() => setScannerOpen(false)}
@@ -805,11 +804,11 @@ export function JoinHouseholdScreen({
             style={{ borderColor: tokens.danger }}
             testID="housegains.join.error"
           >
-            <Label style={{ color: tokens.danger }}>{joinError}</Label>
+            <Label style={{ color: errorColor }}>{joinError}</Label>
           </Card>
         ) : null}
         {scannerError ? (
-          <Label style={{ color: tokens.danger }}>
+          <Label style={{ color: errorColor }}>
             {t('housegains.screens.join.scanUnavailable')}
           </Label>
         ) : null}

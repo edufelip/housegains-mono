@@ -14,7 +14,6 @@ import {
 } from '@/features/gamification';
 import { CATALOG, useHousehold } from '@/features/household';
 import { ReminderOffer } from '@/features/notifications/reminder-offer';
-import { useReminderTokenSync } from '@/features/notifications/reminders';
 import ThemePickerScreen from '@/features/onboarding/theme-picker-screen';
 import { RatingBanner } from '@/features/rating';
 import { useHouseGainsTranslation } from '@/localization/housegains';
@@ -97,11 +96,10 @@ function OfflineRetryScreen({ onRetry }: { onRetry(): Promise<void> }) {
   );
 }
 
-/** The app entry: screens plus the one-time reminder offer and the device-token sync. */
+/** The app entry: screens plus the one-time reminder offer. */
 export function HouseGainsApp() {
   const [offerRequested, setOfferRequested] = useState(false);
   const handleOfferDone = useCallback(() => setOfferRequested(false), []);
-  useReminderTokenSync();
   return (
     <>
       <HouseGainsScreens onHouseholdReady={() => setOfferRequested(true)} />
@@ -418,8 +416,7 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
           perform(async () => {
             await data.joinHousehold(code);
             onHouseholdReady();
-            handledInviteCode.current = code;
-            if (routeInviteCode === code) handledInviteCode.current = routeInviteCode;
+            handledInviteCode.current = routeInviteCode ?? code;
             go({ name: 'today' });
           })
         }

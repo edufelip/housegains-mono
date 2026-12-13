@@ -27,6 +27,7 @@ const metrics = {
 };
 
 let mockCameraGranted = false;
+let mockThemeId = 'arcade';
 let mockRouteParams: { code?: string | string[] } = {};
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -34,7 +35,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   default: {
     getItem: jest.fn(async (key: string) =>
       key === 'housegains.appearance.v1'
-        ? JSON.stringify({ version: 1, themeId: 'arcade' })
+        ? JSON.stringify({ version: 1, themeId: mockThemeId })
         : key === 'app.language.override'
           ? 'en-US'
           : null,
@@ -49,7 +50,11 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('expo-camera', () => ({
-  CameraView: 'View',
+  CameraView: (props: object) =>
+    jest.requireActual<typeof import('react')>('react').createElement('View', {
+      ...props,
+      testID: 'mock-camera',
+    }),
   useCameraPermissions: () => [
     { granted: mockCameraGranted },
     jest.fn(() => Promise.resolve({ granted: mockCameraGranted })),
@@ -154,18 +159,22 @@ function signedIn(): AuthValue {
   };
 }
 
-async function renderScreen(children: ReactNode) {
-  return render(
+function screenTree(children: ReactNode) {
+  return (
     <SafeAreaProvider initialMetrics={metrics}>
       <LocaleProvider>
         <ThemeProvider>{children}</ThemeProvider>
       </LocaleProvider>
-    </SafeAreaProvider>,
+    </SafeAreaProvider>
   );
 }
 
-async function renderApp(model: HouseholdViewModel) {
-  return renderScreen(
+async function renderScreen(children: ReactNode) {
+  return render(screenTree(children));
+}
+
+function appTree(model: HouseholdViewModel) {
+  return screenTree(
     <AuthContext.Provider value={signedIn()}>
       <HouseholdContext.Provider value={model}>
         <HouseGainsApp />
@@ -174,7 +183,14 @@ async function renderApp(model: HouseholdViewModel) {
   );
 }
 
-async function renderInvite(invite: Household['invite'], onRegenerate = jest.fn<Promise<void>, []>().mockResolvedValue(undefined)) {
+async function renderApp(model: HouseholdViewModel) {
+  return render(appTree(model));
+}
+
+async function renderInvite(
+  invite: Household['invite'],
+  onRegenerate = jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+) {
   return renderScreen(
     <InviteHousematesScreen
       household={{ ...household, invite }}
@@ -213,6 +229,7 @@ beforeEach(() => {
     ],
   });
   mockRouteParams = {};
+  mockThemeId = 'arcade';
   mockCameraGranted = false;
 });
 
@@ -287,6 +304,30 @@ describe('HouseGains invitations', () => {
     expect(view.getByText(previewCopy)).toBeTruthy();
     await fireEvent.press(submit);
     expect(joinHousehold.mock.calls).toEqual([['HG7K2P'], ['CD2345']]);
+
+    // A membership update after the corrected code succeeds must not replay the expired link.
+    await view.rerender(appTree(fakeModel()));
+    expect(view.queryByTestId('housegains.join')).toBeNull();
+    expect(view.getByTestId(/^housegains\.dashboard\.chore\.catalog-kitchen-blitz:/)).toBeTruthy();
+  });
+
+  test('Sticker Pop uses readable text for join and scanner errors', async () => {
+    mockThemeId = 'sticker';
+    mockRouteParams = { code: 'HG7K2P' };
+    mockCameraGranted = true;
+    const joinHousehold = jest.fn().mockRejectedValue(new Error('Expired invite'));
+    const view = await renderApp(fakeModel({ ...joinModel, joinHousehold }));
+    await fireEvent.press(await findByTestId(view, 'housegains.join.submit'));
+    const tokens = getThemeTokens('sticker');
+    expect(view.getByText('Expired invite')).toHaveStyle({ color: tokens.text });
+    expect(contrastRatio(tokens.text, tokens.surface)).toBeGreaterThanOrEqual(4.5);
+
+    await fireEvent.press(view.getByText('Scan invite QR code'));
+    await fireEvent(view.getByTestId('mock-camera'), 'barcodeScanned', { data: 'invalid' });
+    expect(view.getByText('The camera could not scan this code.')).toHaveStyle({
+      color: tokens.text,
+    });
+    expect(contrastRatio(tokens.text, tokens.canvas)).toBeGreaterThanOrEqual(4.5);
   });
 
   test('the scanner cancel button uses a filled secondary surface and closes the scanner', async () => {
