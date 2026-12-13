@@ -123,7 +123,7 @@ const THEME_TOKENS: Record<ThemeId, AppearanceTokens> = {
     surface: '#FFFFFF',
     text: '#241E37',
     muted: '#5D566F',
-    primary: '#6366F1',
+    primary: '#585BDD',
     onPrimary: '#FFFFFF',
     border: '#E4DFF0',
     accent: '#F4B38E',

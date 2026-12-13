@@ -152,7 +152,7 @@ call takes `householdId` and fails `permission-denied` unless the caller is in `
 | `createHousehold` | `{name, icon, color, timeZone}` | `failed-precondition` if user already has a household. Creates household, creator member, invite (`meta/invite` + `inviteCodes`). Sets `users.householdId`. Returns `{householdId}`. |
 | `updateHousehold` | `{householdId, name, icon, color, weeklyGoalXp?}` | Creator only. |
 | `joinHousehold` | `{code}` | Uppercase/trim. `not-found` bad code; `failed-precondition` expired/revoked/full/already in a household; `resource-exhausted` if 12 members. Transaction increments `uses`. Returns `{householdId}`. New member docs start at `xpPeak: 0, levelFloor: 1`. |
-| `rotateInvite` | `{householdId}` | Creator only. Revokes old code, issues new one. |
+| `rotateInvite` | `{householdId}` | Creator only. Revokes the old code and issues a new one. If the metadata cannot identify the old code, rotation finds and revokes active codes belonging to this household. |
 | `saveChore` | `{householdId, chore}` | Creator only (v1). Create or update; validates subtasks (1..12, xp 1..100), bonusXp 0..200, assigneeIds ⊆ members. Regenerates future open instances (keeps instances with completions). Returns `{choreId}`. |
 | `setAssignments` | `{householdId, choreId, assigneeIds}` | Creator only. Updates chore + future open instances. |
 | `setChoreActive` | `{householdId, choreId, isActive}` | Creator only. Pausing deletes future untouched instances. |
@@ -167,8 +167,8 @@ call takes `householdId` and fails `permission-denied` unless the caller is in `
 | `postCompletion` | `{householdId, instanceId}` | Member who completed at least one subtask of a `done` instance. Idempotent by id. Returns `{postId, created, celebrations}` (the 2-Ganhos share earn, once per day). |
 | `ackCelebrations` | `{ids: string[]}` | Marks the caller's `users/{uid}/inbox/{id}` rows seen. 1..50 ids (`invalid-argument`); unknown ids and other users' rows are ignored. Returns `{ok, acknowledged}`. |
 | `setAwayWeeks` | `{householdId?, weekStarts: string[]}` | Away mode (gamification C7): future Mondays in the household time zone, at most 3 per calendar year (past away weeks count). Replaces the future list; stores `wallets/{uid}.streak.awayWeeks`. `invalid-argument` (format, not a Monday), `failed-precondition` (not in the future, yearly limit, no household), `permission-denied` (not a member). Returns `{weekStarts}`. |
-| `leaveHousehold` | `{householdId}` | Removes caller from `memberUids`, tombstones member doc, removes caller from chore and open-instance assignees, clears `users.householdId`. If the caller is the creator, ownership moves to the longest-standing remaining member. If nobody remains, the household and all subcollections and its invite codes are deleted. |
-| `removeMember` | `{householdId, uid}` | Creator only, not self. Same cleanup as leave for that uid. |
+| `leaveHousehold` | `{householdId}` | Removes caller from `memberUids`, tombstones member doc, removes caller from chore and open-instance assignees, clears `users.householdId`. If the caller is the creator, ownership moves to the longest-standing remaining admin or, if there is none, the longest-standing remaining member. If nobody remains, the household and all subcollections and its invite codes are deleted. |
+| `removeMember` | `{householdId, uid}` | Creator only, not self. Same cleanup as leave for that uid. Also revokes the current invite and issues a replacement. |
 | `reportContent` | `{householdId, kind, targetId, reason}` | Any member. Writes `reports/{id}`. |
 | `deleteAccount` | `{}` | Runs `leaveHousehold` logic if in a household, deletes `wallets/{uid}` with its ledger and `users/{uid}/inbox` (Zelo rows stay), deletes `users/{uid}`, then deletes the Auth user. Ledger and completion rows keep the uid; the tombstone gives them the name "Former member". |
 
@@ -209,8 +209,10 @@ Paths: `gamification/config` (the rule-set pointer, written by publish/rollback 
 - `closeWeeks` — every 60 minutes, for every household: close the finished week
   (moderation contract Part B) once local time passes Monday 03:00 of the following week
   — write `households/{hid}/weeks/{weekStart}` with `create()` (idempotent), then push
-  localized FCM ("Top member of the week" / "Wall of shame", pt-BR "Destaque da semana" /
-  "Mural da vergonha") only on the run that created the doc. Every run also expires open
+  localized FCM only on the run that created the doc. The top member notification is sent when
+  `topMember` is present. The anonymous household chore summary is sent when `wallOfShame`
+  is present and reports the totals of `missed` and `assignedDue` across the closed week's
+  `members`. Shared chores count once per assignee recorded in that week. Every run also expires open
   disputes past `expiresAt` (`status: 'expired'`, `instances.disputeStatus = 'expired'`,
   completions stand; a dispute whose instance is gone only has its own doc expired) whether or not a week closed that
   hour. The week close, the notifications, the hooks and the dispute expiry are isolated steps: one failing is logged

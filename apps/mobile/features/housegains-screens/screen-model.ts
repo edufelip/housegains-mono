@@ -51,6 +51,28 @@ export type ScoreMember = {
   name: string;
 };
 
+export function dashboardAssigneeLabel(
+  assigneeIds: readonly string[],
+  currentMemberId: string,
+  members: readonly ScoreMember[],
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  if (assigneeIds.length === 0) return t('housegains.screens.dashboard.unassigned');
+  if (assigneeIds.length === 1 && assigneeIds[0] === currentMemberId) {
+    return t('housegains.screens.dashboard.yours');
+  }
+
+  const names = assigneeIds.map(
+    (id) =>
+      members.find((member) => member.id === id)?.name ??
+      t('housegains.screens.feed.memberUnavailable'),
+  );
+  if (names.length === 1) {
+    return t('housegains.screens.dashboard.assignedTo', { member: names[0] });
+  }
+  return t('housegains.screens.dashboard.assignedToMultiple', { members: names.join(', ') });
+}
+
 export function deriveInstanceProgress(instance: {
   subtasks: readonly { id: string; xp: number }[];
   completions: readonly { subtaskId: string }[];

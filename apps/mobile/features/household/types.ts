@@ -1,3 +1,4 @@
+import type { HouseholdSlice } from './firebase-household-client';
 import type { ActionCelebrations } from '@/features/gamification/types';
 
 export type HouseholdRole = 'creator' | 'admin' | 'member';
@@ -175,6 +176,8 @@ export interface HouseholdViewModel {
   chores: Chore[];
   instances: Instance[];
   error: string | null;
+  sliceStatus?: Partial<Record<HouseholdSlice, 'loading' | 'error' | 'stale'>>;
+  profileFailed?: boolean;
   retryHydration(): Promise<void>;
   createHousehold(name: string, icon: string, color: string): Promise<void>;
   updateHousehold(name: string, icon: string, color: string): Promise<void>;

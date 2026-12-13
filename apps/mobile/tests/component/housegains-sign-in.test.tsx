@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ThemeProvider } from '@/features/appearance';
+import { getThemeTokens, ThemeProvider } from '@/features/appearance';
 import { AuthContext, type AuthValue } from '@/features/auth';
 import { SignInScreen } from '@/features/auth/sign-in-screen';
 import { translateHouseGains } from '@/localization/housegains/catalog';
@@ -130,16 +130,13 @@ describe('provider buttons', () => {
     expect(signInWithApple).toHaveBeenCalledTimes(1);
   });
 
-  test('a problem after sign-in (profile setup) is shown on the sign-in screen', async () => {
+  test('shows a profile setup error as an alert with Arcade danger text', async () => {
     const view = await renderSignIn(
       authWith({ signInProblem: 'housegains.auth.error.profileSetup' }),
     );
 
-    await waitFor(() =>
-      expect(view.getByTestId('housegains.auth.message').props.children).toBe(
-        en('housegains.auth.error.profileSetup'),
-      ),
-    );
+    const message = await view.findByRole('alert', { name: en('housegains.auth.error.profileSetup') });
+    expect(message).toHaveStyle({ color: getThemeTokens('arcade').danger });
   });
 
   test('moving to the password-reset form dismisses a problem from the last sign-in', async () => {

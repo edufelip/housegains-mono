@@ -394,6 +394,19 @@ export async function joinHousehold(uid: string, raw: unknown) {
   return result;
 }
 
+async function invitesToRevoke(tx: Transaction, hid: string): Promise<DocumentReference[]> {
+  const meta = await tx.get(inviteMetaRef(hid));
+  const code: unknown = meta.data()?.code;
+  if (typeof code === 'string' && isValidInviteCode(code)) {
+    const previous = await tx.get(inviteRef(code));
+    const invite = previous.data();
+    if (invite?.householdId === hid && invite.revoked !== true) return [previous.ref];
+  }
+  // Missing or damaged metadata must not leave the old join code active after rotation.
+  const codes = await tx.get(db().collection('inviteCodes').where('householdId', '==', hid));
+  return codes.docs.filter((doc) => doc.data().revoked !== true).map((doc) => doc.ref);
+}
+
 export async function rotateInvite(uid: string, raw: unknown) {
   const hid = requireId(asObject(raw).householdId, 'householdId');
   const newCode = await freeInviteCode();
@@ -402,11 +415,8 @@ export async function rotateInvite(uid: string, raw: unknown) {
   return db().runTransaction(async (tx) => {
     const household = await tx.get(householdRef(hid));
     assertCreator(household, uid);
-    const meta = await tx.get(inviteMetaRef(hid));
-    const oldCode = meta.exists ? (meta.data()!.code as string) : null;
-    const oldInvite = oldCode ? await tx.get(inviteRef(oldCode)) : null;
-
-    if (oldCode && oldInvite?.exists) tx.update(inviteRef(oldCode), { revoked: true });
+    const oldInvites = await invitesToRevoke(tx, hid);
+    for (const ref of oldInvites) tx.update(ref, { revoked: true });
     const invite = { code: newCode, expiresAt, uses: 0, maxUses: INVITE_MAX_USES, revoked: false };
     tx.set(inviteRef(newCode), { ...invite, householdId: hid });
     tx.set(inviteMetaRef(hid), invite);
@@ -505,9 +515,7 @@ export async function departMember(
     const members = await tx.get(hRef.collection('members'));
     const chores = await tx.get(hRef.collection('chores').where('assigneeIds', 'array-contains', targetUid));
     const instances = await tx.get(hRef.collection('instances').where('assigneeIds', 'array-contains', targetUid));
-    const meta = opts.rotateInvite ? await tx.get(inviteMetaRef(hid)) : null;
-    const oldCode = meta?.exists ? (meta.data()!.code as string) : null;
-    const oldInvite = oldCode ? await tx.get(inviteRef(oldCode)) : null;
+    const oldInvites = opts.rotateInvite ? await invitesToRevoke(tx, hid) : [];
     const remainingUids = (hh.memberUids as string[]).filter((id) => id !== targetUid);
 
     if (remainingUids.length === 0) {
@@ -542,7 +550,7 @@ export async function departMember(
     );
     if (successor) tx.set(hRef.collection('members').doc(successor), { role: 'creator' }, { merge: true });
     if (newCode && expiresAt) {
-      if (oldCode && oldInvite?.exists) tx.update(inviteRef(oldCode), { revoked: true });
+      for (const ref of oldInvites) tx.update(ref, { revoked: true });
       const invite = { code: newCode, expiresAt, uses: 0, maxUses: INVITE_MAX_USES, revoked: false };
       tx.set(inviteRef(newCode), { ...invite, householdId: hid });
       tx.set(inviteMetaRef(hid), invite);

@@ -50,6 +50,7 @@ Optional `eyebrow`, a `title`, and an optional `description` stacked with consis
 | `title` | Visible label (from a localization key) |
 | `onPress` | Handler |
 | `variant` | `primary` (default), `secondary`, `outline`, `ghost` |
+| `textColor` | Optional token color for a custom fill. Account deletion chooses the more legible of `text` and `onPrimary` on `danger`. |
 | `disabled` | Dims to `stateOpacity.disabled`, removes shadow, exposes `disabled` to assistive tech |
 | `accessibilityLabel` | Only when the visible title is not enough; defaults to `title` |
 | `testID` | Required when tests press it |

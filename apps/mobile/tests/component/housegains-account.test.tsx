@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { signOut } from '@/features/account/account-api';
-import { ThemeProvider } from '@/features/appearance';
+import { contrastRatio, getThemeTokens, ThemeProvider } from '@/features/appearance';
 import { DeleteAccountScreen } from '@/features/housegains-screens/account-screens';
 import { HouseGainsSettingsScreen } from '@/features/housegains-screens/main-tab-screens';
 import { disableReminders, enableReminders } from '@/features/notifications/reminders';
@@ -154,11 +154,67 @@ beforeEach(() => {
 });
 
 describe('account deletion', () => {
+  it.each(['en-US', 'pt-BR', 'es-ES', 'fr-FR', 'de-DE', 'it-IT'] as const)(
+    'shows the appropriate household consequences in %s',
+    async (locale) => {
+      mockStorage['app.language.override'] = locale;
+      const t = (key: string) => translateHouseGains(locale, `housegains.account.${key}`);
+      const dialog = (household: Household | null, currentMember: Member) => (
+        <Providers>
+          <DeleteAccountScreen
+            household={household}
+            currentMember={currentMember}
+            onCancel={jest.fn()}
+          />
+        </Providers>
+      );
+      const view = await render(dialog(makeHousehold([ANA]), ANA));
+      expect(await view.findByText(t('delete.lastMember'))).toBeTruthy();
+      expect(view.getByText(t('delete.removed'))).toBeTruthy();
+      expect(view.queryByText(t('delete.keptTitle'))).toBeNull();
+      expect(view.queryByText(t('leave.bodyCreator'))).toBeNull();
+
+      await view.rerender(dialog(makeHousehold([ANA, BEN]), ANA));
+      expect(view.getByText(t('delete.kept'))).toBeTruthy();
+      expect(view.getByText(t('leave.bodyCreator'))).toBeTruthy();
+
+      await view.rerender(dialog(makeHousehold([ANA, BEN]), BEN));
+      expect(view.getByText(t('delete.kept'))).toBeTruthy();
+      expect(view.queryByText(t('leave.bodyCreator'))).toBeNull();
+
+      await view.rerender(dialog(null, ANA));
+      expect(view.queryByText(t('delete.kept'))).toBeNull();
+      expect(view.queryByText(t('delete.lastMember'))).toBeNull();
+      expect(view.queryByText(t('leave.bodyCreator'))).toBeNull();
+    },
+  );
+
+  it.each(['arcade', 'sticker', 'soft'] as const)(
+    'has readable danger button text in %s',
+    async (themeId) => {
+      mockStorage['housegains.appearance.v1'] = JSON.stringify({ version: 1, themeId });
+      const view = await render(
+        <Providers>
+          <DeleteAccountScreen household={null} currentMember={ANA} onCancel={jest.fn()} />
+        </Providers>,
+      );
+      const button = view.getByTestId('housegains.deleteAccount.confirm');
+      const label = view.getByText(en('housegains.account.delete.confirm'));
+      const { backgroundColor } = StyleSheet.flatten(button.props.style as ViewStyle);
+      const { color } = StyleSheet.flatten(label.props.style as TextStyle);
+      if (typeof color !== 'string' || typeof backgroundColor !== 'string') {
+        throw new Error('Expected string colors for the danger button');
+      }
+      expect(backgroundColor).toBe(getThemeTokens(themeId).danger);
+      expect(contrastRatio(color, backgroundColor)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
   it('confirm calls deleteAccount and then signs out', async () => {
     const onCancel = jest.fn();
     const view = await render(
       <Providers>
-        <DeleteAccountScreen onCancel={onCancel} />
+        <DeleteAccountScreen household={null} currentMember={ANA} onCancel={onCancel} />
       </Providers>,
     );
     await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
@@ -171,7 +227,7 @@ describe('account deletion', () => {
     fake.failures.deleteAccount = { code: 'functions/unavailable' };
     const view = await render(
       <Providers>
-        <DeleteAccountScreen onCancel={jest.fn()} />
+        <DeleteAccountScreen household={null} currentMember={ANA} onCancel={jest.fn()} />
       </Providers>,
     );
     await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
@@ -186,7 +242,7 @@ describe('account deletion', () => {
     const onCancel = jest.fn();
     const view = await render(
       <Providers>
-        <DeleteAccountScreen onCancel={onCancel} />
+        <DeleteAccountScreen household={null} currentMember={ANA} onCancel={onCancel} />
       </Providers>,
     );
     await fireEvent.press(view.getByTestId('housegains.deleteAccount.cancel'));
@@ -213,7 +269,8 @@ describe('household roles', () => {
     const alert = jest.spyOn(Alert, 'alert');
     const view = await renderSettings({ currentMember: ANA });
     await fireEvent.press(view.getByTestId('housegains.members.remove.other-uid'));
-    const { title, buttons } = lastAlert(alert);
+    const { title, message, buttons } = lastAlert(alert);
+    expect(message).toContain(en('housegains.account.members.removeRotatesInvite'));
     expect(title).toBe(en('housegains.account.members.removeTitle', { name: 'Ben' }));
     expect(fake.calls).toEqual([]);
     await act(async () => {

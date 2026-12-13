@@ -42,41 +42,32 @@ const TEXT_PAIRS: Pair[] = [
   { fg: 'muted', bg: 'canvas' },
   { fg: 'muted', bg: 'surface' },
   { fg: 'onPrimary', bg: 'primary' },
+  { fg: 'primary', bg: 'surface' },
+  { fg: 'primary', bg: 'canvas' },
 ];
 
-/**
- * Known gaps against the AA text threshold, recorded so they cannot get worse
- * silently. Each entry's floor is its measured ratio, rounded down. Fixing a
- * color means raising it above 4.5 and deleting its entry here and in
- * docs/design-system/accessibility.md.
- */
-const KNOWN_TEXT_GAPS: Partial<Record<(typeof THEME_IDS)[number], Record<string, number>>> = {
-  soft: { 'onPrimary/primary': 4.4 },
-};
-
-/**
- * Status colors (accent, success, danger) are intentionally not asserted
- * against a text threshold: they are fills, outlines, or icons that always
- * travel with a text label (see docs/design-system/accessibility.md), and
- * Sticker's pastel values sit below 3:1 on white by design, relying on its
- * black outline instead (asserted below).
- */
 describe('theme tokens: contrast', () => {
+  const floor = 4.5;
   for (const themeId of THEME_IDS) {
     const tokens = THEME_TOKENS[themeId];
 
     for (const { fg, bg } of TEXT_PAIRS) {
-      const floor = KNOWN_TEXT_GAPS[themeId]?.[`${fg}/${bg}`] ?? 4.5;
       it(`${themeId}: ${fg} on ${bg} is at least ${floor}:1`, () => {
         const ratio = contrastRatio(tokens[fg], tokens[bg]);
         assert.ok(ratio >= floor, `${fg}/${bg} is ${ratio.toFixed(2)}:1, expected >= ${floor}:1`);
       });
     }
 
-    it(`${themeId}: primary on surface is at least 3:1 for icons and focus`, () => {
-      assert.ok(contrastRatio(tokens.primary, tokens.surface) >= 3);
+    it(`${themeId}: catalog XP text on accent is at least 4.5:1`, () => {
+      const foreground = themeId === 'arcade' ? tokens.onPrimary : tokens.text;
+      assert.ok(contrastRatio(foreground, tokens.accent) >= floor);
     });
   }
+
+  it('arcade: sign-in error text on canvas is at least 4.5:1', () => {
+    const tokens = THEME_TOKENS.arcade;
+    assert.ok(contrastRatio(tokens.danger, tokens.canvas) >= floor);
+  });
 
   it('sticker: borders are high contrast, so pastel fills stay delimited', () => {
     const tokens = THEME_TOKENS.sticker;

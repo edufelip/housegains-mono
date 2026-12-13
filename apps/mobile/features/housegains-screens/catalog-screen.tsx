@@ -28,7 +28,8 @@ export function CatalogScreen({
   mode?: 'setup' | 'manage';
   hasError: boolean;
 }) {
-  const { tokens } = useAppearance();
+  const { themeId, tokens } = useAppearance();
+  const arcade = themeId === 'arcade';
   const { t } = useHouseGainsTranslation();
   const [category, setCategory] = useState('all');
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
@@ -175,6 +176,7 @@ export function CatalogScreen({
                 style={{
                   backgroundColor: tokens.accent,
                   borderRadius: 999,
+                  color: arcade ? tokens.onPrimary : tokens.text,
                   fontWeight: '800',
                   paddingHorizontal: 9,
                   paddingVertical: 5,
@@ -234,7 +236,7 @@ export function CatalogScreen({
       />
       {hasError ? (
         <Card style={{ borderColor: tokens.danger }}>
-          <Label style={{ color: tokens.danger }}>
+          <Label accessibilityRole="alert" style={{ color: arcade ? tokens.danger : tokens.text }}>
             {t('housegains.screens.common.actionError')}
           </Label>
         </Card>
@@ -254,7 +256,7 @@ export function CatalogScreen({
           <Label style={{ fontWeight: '800' }}>
             {t('housegains.screens.catalog.selectedCount', { count: selectedChores.length })}
           </Label>
-          <Label style={{ color: tokens.muted, fontWeight: '700' }}>
+          <Label style={{ color: arcade ? tokens.muted : tokens.text, fontWeight: '700' }}>
             {t('housegains.screens.catalog.selectedXp', { xp: totalXp })}
           </Label>
         </View>

@@ -15,10 +15,12 @@ export const accountFrFR: Record<string, string> = {
     'Cela supprime définitivement ton compte HouseGains et ta connexion. Action irréversible.',
   'housegains.account.delete.removedTitle': 'Ce qui est supprimé',
   'housegains.account.delete.removed':
-    'Ton nom, ton e-mail, ta connexion et ta place dans ton foyer.',
+    'Ton nom, ton e-mail, ton accès au compte, ton solde personnel de Ganhos et l’historique de ton portefeuille.',
   'housegains.account.delete.keptTitle': 'Ce qui reste',
   'housegains.account.delete.kept':
     'Les tâches terminées et les points restent dans l’historique du foyer, affichés comme « Ancien membre ».',
+  'housegains.account.delete.lastMember':
+    'Cela supprime aussi définitivement ton foyer, ses tâches et son historique.',
   'housegains.account.delete.confirm': 'Supprimer mon compte',
   'housegains.account.delete.busy': 'Suppression…',
   'housegains.account.delete.keep': 'Garder mon compte',
@@ -28,6 +30,8 @@ export const accountFrFR: Record<string, string> = {
   'housegains.account.members.removeTitle': 'Retirer {name} ?',
   'housegains.account.members.removeBody':
     '{name} perd l’accès à ce foyer. Ses tâches terminées restent affichées comme « Ancien membre ».',
+  'housegains.account.members.removeRotatesInvite':
+    'Le retrait de ce membre entraîne le remplacement du code d’invitation du foyer. L’ancien code ne fonctionnera plus.',
   'housegains.account.members.removeConfirm': 'Retirer',
   'housegains.account.household.report': 'Signaler le foyer',
   'housegains.account.household.leave': 'Quitter le foyer',
@@ -35,9 +39,9 @@ export const accountFrFR: Record<string, string> = {
   'housegains.account.leave.body':
     'Tu perds l’accès à ce foyer et à ses tâches. Tes tâches terminées restent affichées comme « Ancien membre ».',
   'housegains.account.leave.bodyCreator':
-    'Tu es la personne qui a créé le foyer. La propriété passe au membre présent depuis le plus longtemps.',
+    'La gestion du foyer revient à la personne qui y est depuis le plus longtemps parmi les admins qui restent. S’il ne reste aucun admin, elle revient au membre présent depuis le plus longtemps.',
   'housegains.account.leave.bodyLast':
-    'Tu es le dernier membre. Le foyer et ses tâches seront supprimés.',
+    'Tu es le dernier membre. Ton foyer, ses tâches et son historique seront définitivement supprimés.',
   'housegains.account.leave.confirm': 'Quitter',
   'housegains.account.report.title': 'Signaler',
   'housegains.account.report.subtitle':
@@ -66,6 +70,8 @@ export const accountFrFR: Record<string, string> = {
   'housegains.account.reminders.notNow': 'Pas maintenant',
   'housegains.account.reminders.denied':
     'Les notifications de HouseGains sont désactivées. Active-les dans les réglages de ton téléphone.',
+  'housegains.account.reminders.unavailable':
+    'Les réglages des rappels sont actuellement indisponibles.',
   'housegains.account.about.privacy': 'Politique de confidentialité',
   'housegains.account.about.terms': 'Conditions d’utilisation',
   'housegains.account.about.support': 'Assistance',

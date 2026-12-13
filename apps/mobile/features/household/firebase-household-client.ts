@@ -54,6 +54,8 @@ export interface HouseholdSlices {
   lastWeek: WeekStandings | null;
 }
 
+export type HouseholdSlice = Exclude<keyof HouseholdSlices, 'formerMembers'>;
+
 type Unsubscribe = () => void;
 
 export function subscribeToProfile(
@@ -64,87 +66,157 @@ export function subscribeToProfile(
   return firestore()
     .collection('users')
     .doc(uid)
-    .onSnapshot((snap) => {
-      const data = snap.data() ?? {};
-      onNext({
-        householdId: typeof data.householdId === 'string' ? data.householdId : null,
-        displayName: data.displayName ?? '',
-        initials: data.initials ?? '',
-        color: data.color ?? '#7c5cff',
-      });
-    }, onError);
+    .onSnapshot(
+      { includeMetadataChanges: true },
+      (snap) => {
+        const data = snap.data() ?? {};
+        if (snap.metadata?.fromCache && typeof data.householdId !== 'string') return;
+        onNext({
+          householdId: typeof data.householdId === 'string' ? data.householdId : null,
+          displayName: data.displayName ?? '',
+          initials: data.initials ?? '',
+          color: data.color ?? '#7c5cff',
+        });
+      },
+      onError,
+    );
+}
+
+export function subscribeToInvite(
+  householdId: string,
+  onSnapshot: (invite: Invite | undefined) => void,
+  onError: () => void,
+): Unsubscribe {
+  return firestore()
+    .collection('households')
+    .doc(householdId)
+    .collection('meta')
+    .doc('invite')
+    .onSnapshot(
+      { includeMetadataChanges: true },
+      (snap) =>
+        onSnapshot(
+          snap.metadata?.fromCache || snap.metadata?.hasPendingWrites
+            ? undefined
+            : mapInvite(snap.data()),
+        ),
+      onError,
+    );
 }
 
 export function subscribeToHousehold(
   householdId: string,
   onPatch: (patch: Partial<HouseholdSlices>) => void,
-  onError: (error: unknown) => void,
+  onError: (slice: HouseholdSlice) => void,
+  uid?: string,
 ): Unsubscribe {
   const db = firestore();
   const household = db.collection('households').doc(householdId);
   const window = householdQueryWindow(new Date());
+  let choresListenerFailed = false;
 
   const unsubscribes: Unsubscribe[] = [
-    household.onSnapshot((snap) => {
-      onPatch({
-        householdDoc: snap.exists() ? { id: householdId, data: snap.data() ?? {} } : null,
-      });
-    }, onError),
+    household.onSnapshot(
+      { includeMetadataChanges: true },
+      (snap) => {
+        if (snap.metadata?.fromCache && !snap.exists()) return;
+        onPatch({
+          householdDoc: snap.exists() ? { id: householdId, data: snap.data() ?? {} } : null,
+        });
+      },
+      () => onError('householdDoc'),
+    ),
     household
       .collection('members')
       .orderBy('joinedAt')
-      .onSnapshot((snap) => {
-        const { roster, formerMembers } = splitMembers(
-          snap.docs.map((doc) => ({ id: doc.id, data: doc.data() })),
-        );
-        onPatch({ members: roster, formerMembers });
-      }, onError),
-    household
-      .collection('meta')
-      .doc('invite')
-      .onSnapshot((snap) => onPatch({ invite: mapInvite(snap.data()) }), onError),
-    household.collection('chores').onSnapshot((snap) => {
-      onPatch({ chores: snap.docs.map((doc) => mapChore(doc.id, doc.data())) });
-    }, onError),
+      .onSnapshot(
+        { includeMetadataChanges: true },
+        (snap) => {
+          const { roster, formerMembers } = splitMembers(
+            snap.docs.map((doc) => ({ id: doc.id, data: doc.data() })),
+          );
+          if (snap.metadata?.fromCache && !roster.some((member) => member.id === uid)) return;
+          onPatch({ members: roster, formerMembers });
+        },
+        () => onError('members'),
+      ),
+    household.collection('chores').onSnapshot(
+      { includeMetadataChanges: true },
+      (snap) => {
+        if (choresListenerFailed || snap.metadata?.fromCache || snap.metadata?.hasPendingWrites) {
+          return;
+        }
+        onPatch({ chores: snap.docs.map((doc) => mapChore(doc.id, doc.data())) });
+      },
+      () => {
+        choresListenerFailed = true;
+        onError('chores');
+      },
+    ),
     household
       .collection('instances')
       .where('dueAt', '>=', firestore.Timestamp.fromDate(window.instanceFrom))
       .where('dueAt', '<=', firestore.Timestamp.fromDate(window.instanceUntil))
       .orderBy('dueAt')
-      .onSnapshot((snap) => {
-        onPatch({ instances: snap.docs.map((doc) => mapInstance(doc.id, doc.data())) });
-      }, onError),
+      .onSnapshot(
+        { includeMetadataChanges: true },
+        (snap) => {
+          if (snap.metadata?.fromCache && snap.docs.length === 0) return;
+          onPatch({ instances: snap.docs.map((doc) => mapInstance(doc.id, doc.data())) });
+        },
+        () => onError('instances'),
+      ),
     household
       .collection('ledger')
       .where('createdAt', '>=', firestore.Timestamp.fromDate(window.ledgerFrom))
       .orderBy('createdAt', 'desc')
-      .onSnapshot((snap) => {
-        onPatch({ ledger: snap.docs.map((doc) => mapLedgerEntry(doc.id, doc.data())) });
-      }, onError),
+      .onSnapshot(
+        { includeMetadataChanges: true },
+        (snap) => {
+          if (snap.metadata?.fromCache && snap.docs.length === 0) return;
+          onPatch({ ledger: snap.docs.map((doc) => mapLedgerEntry(doc.id, doc.data())) });
+        },
+        () => onError('ledger'),
+      ),
     household
       .collection('feed')
       .orderBy('createdAt', 'desc')
       .limit(FEED_LIMIT)
-      .onSnapshot((snap) => {
-        onPatch({ feed: snap.docs.map((doc) => mapFeedPost(doc.id, doc.data())) });
-      }, onError),
+      .onSnapshot(
+        { includeMetadataChanges: true },
+        (snap) => {
+          if (snap.metadata?.fromCache && snap.docs.length === 0) return;
+          onPatch({ feed: snap.docs.map((doc) => mapFeedPost(doc.id, doc.data())) });
+        },
+        () => onError('feed'),
+      ),
     // Open completion disputes only; resolved and expired disputes stay out of the app's
     // working set (contract A2, doc id = instance id).
     household
       .collection('disputes')
       .where('status', '==', 'open')
-      .onSnapshot((snap) => {
-        onPatch({ disputes: snap.docs.map((doc) => mapDispute(doc.id, doc.data())) });
-      }, onError),
+      .onSnapshot(
+        { includeMetadataChanges: true },
+        (snap) => {
+          if (snap.metadata?.fromCache && snap.docs.length === 0) return;
+          onPatch({ disputes: snap.docs.map((doc) => mapDispute(doc.id, doc.data())) });
+        },
+        () => onError('disputes'),
+      ),
     // The latest closed week snapshot (contract Part B: Ranks "Last week" card).
     household
       .collection('weeks')
       .orderBy('weekStart', 'desc')
       .limit(1)
-      .onSnapshot((snap) => {
-        const latest = snap.docs[0];
-        onPatch({ lastWeek: latest ? mapWeekStandings(latest.data()) : null });
-      }, onError),
+      .onSnapshot(
+        { includeMetadataChanges: true },
+        (snap) => {
+          if (snap.metadata?.fromCache && snap.docs.length === 0) return;
+          const latest = snap.docs[0];
+          onPatch({ lastWeek: latest ? mapWeekStandings(latest.data()) : null });
+        },
+        () => onError('lastWeek'),
+      ),
   ];
 
   return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
