@@ -9,7 +9,14 @@ import {
 import { db } from './admin';
 import { INSTANCE_HORIZON_DAYS } from './domain/instances';
 import { addDaysToDateKey, dateKeyInTimeZone, formatLocalTime, localDateTimeToInstant } from './domain/time';
-import { reminderBody, resolveLocale, weekShameBody, weekShameTitle, weekTopBody, weekTopTitle } from './domain/people';
+import {
+  reminderBody,
+  resolveLocale,
+  weekMissedAssignmentsBody,
+  weekMissedAssignmentsTitle,
+  weekTopBody,
+  weekTopTitle,
+} from './domain/people';
 import {
   afterWeekClosed,
   afterWeekClosedHooks,
@@ -387,11 +394,16 @@ async function notifyWeekClosed(closed: ClosedWeek, memberUids: string[]): Promi
     });
   }
   if (closed.context.wallOfShame) {
-    const shame = closed.context.wallOfShame;
+    let missed = 0;
+    let assigned = 0;
+    for (const stats of Object.values(closed.context.members)) {
+      missed += stats.missed;
+      assigned += stats.assignedDue;
+    }
     await pushToMembers({
       uids: memberUids,
-      title: weekShameTitle,
-      bodyFor: (locale) => weekShameBody(locale, nameOf(shame.memberId), shame.missed),
+      title: weekMissedAssignmentsTitle,
+      bodyFor: (locale) => weekMissedAssignmentsBody(locale, missed, assigned),
     });
   }
 }

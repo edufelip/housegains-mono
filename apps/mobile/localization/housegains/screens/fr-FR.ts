@@ -192,7 +192,7 @@ const houseGainsScreensFrFR: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.dashboard.addFirstChore': 'Ajouter ta première tâche',
   'housegains.screens.dashboard.openChore': 'Ouvrir {name}',
   'housegains.screens.dashboard.unassigned': 'Ouverte à tout le monde',
-  'housegains.screens.dashboard.sharedBy': 'Avec l’aide de {members}',
+  'housegains.screens.dashboard.assignedToMultiple': 'Attribuée à {members}',
   'housegains.screens.dashboard.yours': 'À toi',
   'housegains.screens.dashboard.assignedTo': 'Attribuée à {member}',
   'housegains.screens.dashboard.completedSegment': '{task} · +{xp} XP par {member}',
@@ -205,7 +205,6 @@ const houseGainsScreensFrFR: Record<keyof typeof houseGainsScreensEnUS, string> 
     '{member} a {lead} points d’avance. Gagne {points} points pour prendre la tête.',
   'housegains.screens.dashboard.greeting': 'Salut, {name} !',
   'housegains.screens.dashboard.todaysChores': 'À faire aujourd’hui',
-  'housegains.screens.dashboard.upForGrabs': 'À prendre',
   'housegains.screens.dashboard.remainingXp': 'Encore {xp} XP à gagner',
   'housegains.screens.dashboard.softGreeting': 'Bonsoir, {name}',
   'housegains.screens.dashboard.todaySets': 'À ton tour aujourd’hui',
@@ -274,8 +273,7 @@ const houseGainsScreensFrFR: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.invite.linkCopied': 'Lien d’invitation copié',
   'housegains.screens.invite.codeCopied': 'Code d’invitation copié',
   'housegains.screens.invite.memberCount': '{count} membres dans le foyer',
-  'housegains.screens.invite.membersLocalStatus':
-    'En mode démo, les membres du foyer sont enregistrés sur cet appareil.',
+  'housegains.screens.invite.unusable': 'Code d’invitation indisponible',
   'housegains.screens.invite.inviteCapacity': '{uses} utilisations restantes pour l’invitation',
   'housegains.screens.invite.nextAssignments': 'Continuer vers la répartition',
   'housegains.screens.invite.shareMessage': 'Rejoins mon foyer HouseGains : {link}',
@@ -283,9 +281,8 @@ const houseGainsScreensFrFR: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.join.description':
     'Saisis le code d’invitation à six caractères de la personne qui a créé le foyer.',
   'housegains.screens.join.householdPreview': '{creator} · {members} membres · {chores} tâches',
-  'housegains.screens.join.previewUnavailable': 'Aperçu du foyer indisponible',
-  'housegains.screens.join.previewUnavailableDetail':
-    'Cette démo locale ne peut pas rechercher un foyer créé sur un autre appareil.',
+  'housegains.screens.join.previewAfterJoining':
+    'Rejoins ce foyer pour voir ses membres et ses tâches.',
   'housegains.screens.join.codeLabel': 'Code d’invitation à six caractères',
   'housegains.screens.join.codeHint':
     'Saisis six lettres ou chiffres. Les lettres I et O ne sont pas utilisées.',
@@ -473,8 +470,8 @@ const houseGainsScreensFrFR: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.ranks.lastWeekTitle': 'La semaine dernière',
   'housegains.screens.ranks.topMemberTitle': 'Membre de la semaine',
   'housegains.screens.ranks.topMemberDetail': '{subtasks} étapes faites · {xp} XP',
-  'housegains.screens.ranks.wallOfShameTitle': 'Mur de la honte',
-  'housegains.screens.ranks.wallOfShameDetail': '{missed} tâches manquées sur {assigned}',
+  'housegains.screens.ranks.missedAssignmentsTitle': 'Bilan des tâches du foyer',
+  'housegains.screens.ranks.missedAssignmentsDetail': 'Attributions non terminées : {missed} sur {assigned}',
   'housegains.screens.ranks.noWeekYet': 'Aucune semaine n’a encore été clôturée.',
 };
 

@@ -206,7 +206,11 @@ export function ChoreDetailScreen({
     instance.completions.map((completion) => [completion.subtaskId, completion]),
   );
   const shouldShowError = hasError || actionError;
+  const arcade = themeId === 'arcade';
   const sticker = themeId === 'sticker';
+  const soft = themeId === 'soft';
+  const xpColor = arcade ? tokens.muted : tokens.text;
+  const statusColor = arcade ? tokens.danger : tokens.text;
   const [reportingChore, setReportingChore] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [partialOpen, setPartialOpen] = useState(false);
@@ -279,7 +283,7 @@ export function ChoreDetailScreen({
             })}
           </Label>
           {isPastDue ? (
-            <Label variant="caption" style={{ color: tokens.danger, fontWeight: '700' }}>
+            <Label variant="caption" style={{ color: statusColor, fontWeight: '700' }}>
               {t('housegains.screens.choreDetail.pastDue')}
             </Label>
           ) : null}
@@ -406,6 +410,7 @@ export function ChoreDetailScreen({
                   {completion ? (
                     <Label
                       variant="caption"
+                      style={{ color: xpColor }}
                       testID={`housegains.choreDetail.subtask.${subtask.id}.receipt`}
                     >
                       {t('housegains.screens.choreDetail.completedByAt', {
@@ -416,14 +421,14 @@ export function ChoreDetailScreen({
                       })}
                     </Label>
                   ) : (
-                    <Label variant="caption">
+                    <Label variant="caption" style={{ color: xpColor }}>
                       {t('housegains.screens.choreDetail.openSubtask', { xp: subtask.xp })}
                     </Label>
                   )}
                   {completion?.isAssist ? (
                     <Label
                       variant="caption"
-                      style={{ color: tokens.accent, fontWeight: '700' }}
+                      style={{ color: arcade ? tokens.accent : tokens.text, fontWeight: '700' }}
                       testID={`housegains.choreDetail.subtask.${subtask.id}.assist`}
                     >
                       {t('housegains.screens.choreDetail.assist')}
@@ -525,7 +530,7 @@ export function ChoreDetailScreen({
       {instance.bonusXp > 0 ? (
         instance.status === 'done' ? (
           <Card
-            style={{ backgroundColor: tokens.success }}
+            style={soft ? { borderColor: tokens.success } : { backgroundColor: tokens.success }}
             testID="housegains.choreDetail.bonusAwarded"
           >
             <Label style={{ fontWeight: '700' }}>
@@ -597,7 +602,7 @@ export function ChoreDetailScreen({
               name="person-outline"
               size={tokens.iconSize.md}
             />
-            <Label style={{ color: tokens.danger, fontWeight: '700' }}>
+            <Label style={{ color: statusColor, fontWeight: '700' }}>
               {t('housegains.screens.choreDetail.conflictNote')}
             </Label>
           </View>
@@ -788,6 +793,7 @@ export function CelebrationScreen({
   const postPending = useRef(false);
   const sticker = themeId === 'sticker';
   const soft = themeId === 'soft';
+  const xpColor = themeId === 'arcade' ? tokens.muted : tokens.text;
   const breakdown = deriveContributorBreakdown(instance, members);
   const allocatedBonus = bonusTotal(instance);
   const shouldShowError = hasError || postState === 'error';
@@ -960,7 +966,7 @@ export function CelebrationScreen({
                     xp: completion.xp,
                   });
                   return (
-                    <Label key={completion.id} variant="caption">
+                    <Label key={completion.id} style={{ color: xpColor }} variant="caption">
                       {completion.isAssist
                         ? `${copy} · ${t('housegains.screens.choreDetail.assist')}`
                         : copy}
@@ -971,6 +977,7 @@ export function CelebrationScreen({
               {instance.bonusXp > 0 || entry.bonus > 0 ? (
                 <Label
                   variant="caption"
+                  style={{ color: xpColor }}
                   testID={`housegains.celebration.contributor.${entry.memberId}.bonus`}
                 >
                   {t('housegains.screens.celebration.bonusShare', { bonus: entry.bonus })}

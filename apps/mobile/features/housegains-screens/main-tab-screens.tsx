@@ -58,6 +58,10 @@ export function HouseholdFeedScreen({
   chores,
   instances,
   feed,
+  syncError,
+  feedState,
+  feedUnavailable,
+  detailState,
   onNavigate,
 }: {
   household: Household;
@@ -65,6 +69,10 @@ export function HouseholdFeedScreen({
   chores: Chore[];
   instances: Instance[];
   feed: FeedPost[];
+  syncError?: ReactNode;
+  feedState?: ReactNode;
+  feedUnavailable?: boolean;
+  detailState?: ReactNode;
   onNavigate(tab: AppTab): void;
 }) {
   const { tokens } = useAppearance();
@@ -82,7 +90,10 @@ export function HouseholdFeedScreen({
         </View>
         <Ionicons color={tokens.primary} name="images-outline" size={28} />
       </View>
-      {posts.length === 0 ? (
+      {syncError}
+      {detailState}
+      {feedState}
+      {posts.length === 0 && !feedUnavailable ? (
         <Card style={{ gap: 8, padding: 18 }}>
           <Label variant="heading">{t('housegains.screens.feed.emptyTitle')}</Label>
           <Label>{t('housegains.screens.feed.emptyBody')}</Label>
@@ -147,6 +158,11 @@ export function HouseholdRanksScreen({
   weeklyTotals,
   currentMember,
   lastWeek,
+  syncError,
+  lastWeekState,
+  lastWeekUnavailable,
+  scoreState,
+  scoreUnavailable,
   organizerCard,
   onNavigate,
 }: {
@@ -156,6 +172,11 @@ export function HouseholdRanksScreen({
   currentMember: Member;
   /** Latest closed week snapshot (contract Part B), or null before any week has closed. */
   lastWeek: WeekStandings | null;
+  syncError?: ReactNode;
+  lastWeekState?: ReactNode;
+  lastWeekUnavailable?: boolean;
+  scoreState?: ReactNode;
+  scoreUnavailable?: boolean;
   /** The household organizer card; only passed while gamification is visible. */
   organizerCard?: ReactNode;
   onNavigate(tab: AppTab): void;
@@ -163,15 +184,23 @@ export function HouseholdRanksScreen({
   const { tokens } = useAppearance();
   const { t } = useHouseGainsTranslation();
   const score = deriveScoreSnapshot(members, weeklyTotals, currentMember.id);
-  const sorted = [...members].sort(
-    (left, right) => (weeklyTotals[right.id] ?? 0) - (weeklyTotals[left.id] ?? 0),
-  );
+  const sorted = scoreUnavailable
+    ? []
+    : [...members].sort(
+        (left, right) => (weeklyTotals[right.id] ?? 0) - (weeklyTotals[left.id] ?? 0),
+      );
   const hasPoints = sorted.some((member) => (weeklyTotals[member.id] ?? 0) > 0);
-  // Closed-week titles keep their member ids; tombstoned members still resolve by name.
+  // The closed-week top member may have left the household since the snapshot.
   const weekMemberName = (memberId: string): string =>
     members.find((member) => member.id === memberId)?.name ??
     (household.formerMembers ?? []).find((member) => member.id === memberId)?.name ??
     t('housegains.screens.feed.memberUnavailable');
+  let missed = 0;
+  let assigned = 0;
+  for (const stats of Object.values(lastWeek?.members ?? {})) {
+    missed += stats.missed;
+    assigned += stats.assignedDue;
+  }
   return (
     <MainTabShell active="ranks" onNavigate={onNavigate}>
       <View>
@@ -182,73 +211,74 @@ export function HouseholdRanksScreen({
         />
       </View>
       {organizerCard}
-      {!hasPoints ? (
+      {syncError}
+      {scoreState}
+      {!scoreUnavailable && !hasPoints ? (
         <Card style={{ gap: 7 }}>
           <Label variant="heading">{t('housegains.screens.ranks.emptyTitle')}</Label>
           <Label>{t('housegains.screens.ranks.emptyBody')}</Label>
         </Card>
       ) : null}
-      <Card style={{ gap: 12 }} testID="housegains.ranks.lastWeek">
-        <Label variant="heading">{t('housegains.screens.ranks.lastWeekTitle')}</Label>
-        {lastWeek === null ? (
-          <Label variant="caption" testID="housegains.ranks.lastWeek.empty">
-            {t('housegains.screens.ranks.noWeekYet')}
-          </Label>
-        ) : (
-          <>
-            {lastWeek.topMember ? (
-              <View
-                style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}
-                testID="housegains.ranks.lastWeek.top"
-              >
-                <Ionicons
-                  accessibilityElementsHidden
-                  color={tokens.accent}
-                  name="trophy-outline"
-                  size={tokens.iconSize.lg}
-                />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Label variant="caption">{t('housegains.screens.ranks.topMemberTitle')}</Label>
-                  <Label style={{ fontWeight: '800' }} testID="housegains.ranks.lastWeek.topName">
-                    {weekMemberName(lastWeek.topMember.memberId)}
-                  </Label>
-                  <Label variant="caption">
-                    {t('housegains.screens.ranks.topMemberDetail', {
-                      subtasks: lastWeek.topMember.subtasks,
-                      xp: lastWeek.topMember.xp,
-                    })}
-                  </Label>
+      {lastWeekState}
+      {!lastWeekUnavailable && (
+        <Card style={{ gap: 12 }} testID="housegains.ranks.lastWeek">
+          <Label variant="heading">{t('housegains.screens.ranks.lastWeekTitle')}</Label>
+          {lastWeek === null ? (
+            <Label variant="caption" testID="housegains.ranks.lastWeek.empty">
+              {t('housegains.screens.ranks.noWeekYet')}
+            </Label>
+          ) : (
+            <>
+              {lastWeek.topMember ? (
+                <View
+                  style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}
+                  testID="housegains.ranks.lastWeek.top"
+                >
+                  <Ionicons
+                    accessibilityElementsHidden
+                    color={tokens.accent}
+                    name="trophy-outline"
+                    size={tokens.iconSize.lg}
+                  />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Label variant="caption">{t('housegains.screens.ranks.topMemberTitle')}</Label>
+                    <Label style={{ fontWeight: '800' }} testID="housegains.ranks.lastWeek.topName">
+                      {weekMemberName(lastWeek.topMember.memberId)}
+                    </Label>
+                    <Label variant="caption">
+                      {t('housegains.screens.ranks.topMemberDetail', {
+                        subtasks: lastWeek.topMember.subtasks,
+                        xp: lastWeek.topMember.xp,
+                      })}
+                    </Label>
+                  </View>
                 </View>
-              </View>
-            ) : null}
-            {lastWeek.wallOfShame ? (
-              <View
-                style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}
-                testID="housegains.ranks.lastWeek.shame"
-              >
-                <Ionicons
-                  accessibilityElementsHidden
-                  color={tokens.danger}
-                  name="alert-circle-outline"
-                  size={tokens.iconSize.lg}
-                />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Label variant="caption">{t('housegains.screens.ranks.wallOfShameTitle')}</Label>
-                  <Label style={{ fontWeight: '800' }} testID="housegains.ranks.lastWeek.shameName">
-                    {weekMemberName(lastWeek.wallOfShame.memberId)}
-                  </Label>
-                  <Label variant="caption">
-                    {t('housegains.screens.ranks.wallOfShameDetail', {
-                      missed: lastWeek.wallOfShame.missed,
-                      assigned: lastWeek.wallOfShame.assignedDue,
-                    })}
-                  </Label>
+              ) : null}
+              {lastWeek.wallOfShame ? (
+                <View
+                  style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}
+                  testID="housegains.ranks.lastWeek.missedAssignments"
+                >
+                  <Ionicons
+                    accessibilityElementsHidden
+                    color={tokens.danger}
+                    name="alert-circle-outline"
+                    size={tokens.iconSize.lg}
+                  />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Label variant="caption">
+                      {t('housegains.screens.ranks.missedAssignmentsTitle')}
+                    </Label>
+                    <Label variant="caption">
+                      {t('housegains.screens.ranks.missedAssignmentsDetail', { missed, assigned })}
+                    </Label>
+                  </View>
                 </View>
-              </View>
-            ) : null}
-          </>
-        )}
-      </Card>
+              ) : null}
+            </>
+          )}
+        </Card>
+      )}
       {sorted.map((member) => {
         const points = weeklyTotals[member.id] ?? 0;
         const rank = members.filter((item) => (weeklyTotals[item.id] ?? 0) > points).length + 1;
@@ -301,12 +331,14 @@ export function HouseholdRanksScreen({
           </Card>
         );
       })}
-      <Card style={{ backgroundColor: tokens.accent, gap: 6 }}>
-        <Label style={{ fontWeight: '800' }}>
-          {t('housegains.screens.ranks.yourPlace', { rank: score.rank })}
-        </Label>
-        <Label>{t('housegains.screens.ranks.pointsThisWeek', { points: score.points })}</Label>
-      </Card>
+      {!scoreUnavailable && (
+        <Card style={{ backgroundColor: tokens.accent, gap: 6 }}>
+          <Label style={{ fontWeight: '800' }}>
+            {t('housegains.screens.ranks.yourPlace', { rank: score.rank })}
+          </Label>
+          <Label>{t('housegains.screens.ranks.pointsThisWeek', { points: score.points })}</Label>
+        </Card>
+      )}
     </MainTabShell>
   );
 }
@@ -315,6 +347,7 @@ export function HouseGainsSettingsScreen({
   household,
   currentMember,
   openDisputeCount,
+  syncError,
   onNavigate,
   onOpenChores,
   onOpenReports,
@@ -331,6 +364,7 @@ export function HouseGainsSettingsScreen({
   currentMember: Member;
   /** Open disputes waiting for an admin verdict (contract A2). */
   openDisputeCount: number;
+  syncError?: ReactNode;
   onNavigate(tab: AppTab): void;
   onOpenChores(): void;
   onOpenReports(): void;
@@ -372,6 +406,7 @@ export function HouseGainsSettingsScreen({
           description={t('housegains.screens.settings.description')}
         />
       </View>
+      {syncError}
       {hasError || saveError ? (
         <Card style={{ borderColor: tokens.danger }} testID="housegains.settings.error">
           <Label style={{ color: tokens.danger }}>

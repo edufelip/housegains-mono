@@ -38,11 +38,10 @@ describe('bundled picker config', () => {
     );
   });
 
-  it('gives soft exactly one contrast warning for onPrimary on primary (4.47:1)', () => {
+  it('validates without warnings', () => {
     const result = validatePickerConfig(BUNDLED_PICKER_CONFIG);
 
-    assert.equal(result.warnings.length, 1);
-    assert.match(result.warnings[0], /^styles\[2\] "soft": onPrimary\/primary contrast 4\.47:1/);
+    assert.deepEqual(result.warnings, []);
   });
 });
 

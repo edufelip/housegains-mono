@@ -14,10 +14,13 @@ export const accountItIT: Record<string, string> = {
   'housegains.account.delete.body':
     'Questo elimina in modo permanente il tuo account HouseGains e l’accesso. Non può essere annullato.',
   'housegains.account.delete.removedTitle': 'Cosa viene eliminato',
-  'housegains.account.delete.removed': 'Il tuo nome, l’email, l’accesso e il tuo posto nella casa.',
+  'housegains.account.delete.removed':
+    'Il tuo nome, la tua email, l’accesso all’account, il tuo saldo personale di Ganhos e la cronologia del tuo portafoglio.',
   'housegains.account.delete.keptTitle': 'Cosa resta',
   'housegains.account.delete.kept':
     'Le attività completate e i punti restano nello storico della casa, mostrati come "Ex membro".',
+  'housegains.account.delete.lastMember':
+    'Verranno eliminati definitivamente anche la tua casa, le sue attività e la relativa cronologia.',
   'housegains.account.delete.confirm': 'Elimina il mio account',
   'housegains.account.delete.busy': 'Eliminazione…',
   'housegains.account.delete.keep': 'Mantieni il mio account',
@@ -27,6 +30,8 @@ export const accountItIT: Record<string, string> = {
   'housegains.account.members.removeTitle': 'Rimuovere {name}?',
   'housegains.account.members.removeBody':
     '{name} perde l’accesso a questa casa. Le attività completate restano come "Ex membro".',
+  'housegains.account.members.removeRotatesInvite':
+    'Se rimuovi questo membro, il codice di invito della casa verrà sostituito. Il vecchio codice non funzionerà più.',
   'housegains.account.members.removeConfirm': 'Rimuovi',
   'housegains.account.household.report': 'Segnala la casa',
   'housegains.account.household.leave': 'Lascia la casa',
@@ -34,9 +39,9 @@ export const accountItIT: Record<string, string> = {
   'housegains.account.leave.body':
     'Perdi l’accesso a questa casa e alle sue attività. Le tue attività completate restano come "Ex membro".',
   'housegains.account.leave.bodyCreator':
-    'Sei il creatore. La proprietà passa al membro presente da più tempo.',
+    'La gestione della casa passa a chi ne fa parte da più tempo tra gli amministratori rimasti. Se non ne rimane nessuno, passa al membro rimasto che fa parte della casa da più tempo.',
   'housegains.account.leave.bodyLast':
-    'Sei l’ultimo membro. La casa e le sue attività verranno eliminate.',
+    'Sei l’ultimo membro. La tua casa, le sue attività e la relativa cronologia verranno eliminate definitivamente.',
   'housegains.account.leave.confirm': 'Lascia',
   'housegains.account.report.title': 'Segnala',
   'housegains.account.report.subtitle': 'Dicci cosa non va. Esaminiamo ogni segnalazione.',
@@ -64,6 +69,8 @@ export const accountItIT: Record<string, string> = {
   'housegains.account.reminders.notNow': 'Non ora',
   'housegains.account.reminders.denied':
     'Le notifiche di HouseGains sono disattivate. Attivale nelle impostazioni del telefono.',
+  'housegains.account.reminders.unavailable':
+    'Le impostazioni dei promemoria al momento non sono disponibili.',
   'housegains.account.about.privacy': 'Informativa sulla privacy',
   'housegains.account.about.terms': 'Termini di utilizzo',
   'housegains.account.about.support': 'Assistenza',

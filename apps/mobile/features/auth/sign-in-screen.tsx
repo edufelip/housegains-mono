@@ -13,7 +13,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { Button, Label, Screen } from '@/components/housegains/ui';
-import { isDarkColor, useAppearance } from '@/features/appearance';
+import { getThemeTokens, isDarkColor, useAppearance } from '@/features/appearance';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 import { authErrorKey } from './auth-errors';
 import { useAuth } from './auth-provider';
@@ -24,7 +24,6 @@ type Mode = 'signIn' | 'create' | 'reset';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 6;
-const ERROR_COLOR = '#B4233B';
 
 /** Sign in with Apple (iOS), Google (when provisioned), or email. Shown whenever no user is signed in. */
 export function SignInScreen() {
@@ -210,7 +209,7 @@ export function SignInScreen() {
         {shownKey ? (
           <Label
             accessibilityRole="alert"
-            style={{ color: ERROR_COLOR }}
+            style={{ color: darkCanvas ? tokens.danger : getThemeTokens('soft').danger }}
             testID="housegains.auth.message"
           >
             {t(shownKey)}

@@ -1,3 +1,4 @@
+import { isValidInviteCode } from './household-rules';
 import type {
   Chore,
   Completion,
@@ -55,12 +56,31 @@ export function splitMembers(docs: { id: string; data: DocData }[]): {
 }
 
 export function mapInvite(data: DocData | undefined): Invite {
+  const { code, expiresAt: timestamp, uses, maxUses, revoked } = data ?? {};
+  let expiresAt = '';
+  try {
+    expiresAt = isoOf(timestamp);
+  } catch {
+    // A malformed timestamp makes the invite unavailable.
+  }
+
+  const hasValidUses = Number.isSafeInteger(uses) && uses >= 0;
+  const hasValidMaxUses = Number.isSafeInteger(maxUses) && maxUses > 0;
+  const hasValidMetadata =
+    typeof code === 'string' &&
+    isValidInviteCode(code) &&
+    typeof expiresAt === 'string' &&
+    Number.isFinite(Date.parse(expiresAt)) &&
+    hasValidUses &&
+    hasValidMaxUses &&
+    typeof revoked === 'boolean';
+
   return {
-    code: data?.code ?? '',
-    expiresAt: isoOf(data?.expiresAt),
-    uses: data?.uses ?? 0,
-    maxUses: data?.maxUses ?? DEFAULT_INVITE_MAX_USES,
-    revoked: data?.revoked === true,
+    code: hasValidMetadata ? code : '',
+    expiresAt,
+    uses: hasValidUses ? uses : 0,
+    maxUses: hasValidMaxUses ? maxUses : DEFAULT_INVITE_MAX_USES,
+    revoked: revoked === true,
   };
 }
 

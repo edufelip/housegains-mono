@@ -9,6 +9,7 @@ import {
   deriveWeeklyGoal,
   resolveInstanceChore,
   choreDisplayName,
+  dashboardAssigneeLabel,
   subtaskDisplayName,
 } from '@/features/housegains-screens/screen-model';
 import { useHouseGainsTranslation } from '@/localization/housegains';
@@ -184,88 +185,96 @@ export function SoftDashboard(props: DashboardProps) {
         {props.ganhosChip}
         {props.ratingBanner}
 
-        <Card
-          style={{
-            alignItems: 'center',
-            borderWidth: 0,
-            flexDirection: 'row',
-            gap: 12,
-            padding: 16,
-          }}
-        >
-          <SoftProgressRing
-            color={tokens.primary}
-            done={summary.weeklyPoints}
-            progress={progress}
-            total={weeklyGoal.goal}
-            trackColor="#EAE5F5"
-          />
-          <View style={{ flex: 1, gap: 8 }}>
-            <Label variant="heading" style={{ fontFamily: tokens.typography.heading }}>
-              {t('housegains.screens.dashboard.weeklyGoal')}
-            </Label>
-            <Label variant="caption">
-              {weeklyGoal.percent === null
-                ? t('housegains.screens.dashboard.goalNotSet')
-                : t('housegains.screens.dashboard.percentThere', { percent: weeklyGoal.percent })}
-            </Label>
-            <View
+        {props.syncError}
+        {props.scoreState}
+        {!props.scoreUnavailable && (
+          <>
+            <Card
               style={{
-                alignSelf: 'flex-start',
-                backgroundColor: '#FFF0D5',
-                borderRadius: 999,
+                alignItems: 'center',
+                borderWidth: 0,
                 flexDirection: 'row',
-                gap: 5,
-                paddingHorizontal: 10,
-                paddingVertical: 7,
+                gap: 12,
+                padding: 16,
               }}
             >
-              <Ionicons color="#B86B36" name="flame" size={15} />
-              <Label style={{ color: '#714821', fontSize: 13, fontWeight: '700' }}>
-                {t('housegains.screens.dashboard.streakDays', { count: props.streak })}
-              </Label>
-            </View>
-          </View>
-        </Card>
-
-        <ScrollView
-          horizontal
-          contentContainerStyle={{ gap: 8 }}
-          showsHorizontalScrollIndicator={false}
-        >
-          {props.members
-            .map((member) => ({ member, points: props.weeklyTotals[member.id] ?? 0 }))
-            .sort((left, right) => right.points - left.points)
-            .map(({ member, points }) => {
-              const isCurrent = member.id === props.currentMember.id;
-              return (
+              <SoftProgressRing
+                color={tokens.primary}
+                done={summary.weeklyPoints}
+                progress={progress}
+                total={weeklyGoal.goal}
+                trackColor="#EAE5F5"
+              />
+              <View style={{ flex: 1, gap: 8 }}>
+                <Label variant="heading" style={{ fontFamily: tokens.typography.heading }}>
+                  {t('housegains.screens.dashboard.weeklyGoal')}
+                </Label>
+                <Label variant="caption">
+                  {weeklyGoal.percent === null
+                    ? t('housegains.screens.dashboard.goalNotSet')
+                    : t('housegains.screens.dashboard.percentThere', {
+                        percent: weeklyGoal.percent,
+                      })}
+                </Label>
                 <View
-                  key={member.id}
                   style={{
-                    alignItems: 'center',
-                    backgroundColor: isCurrent ? '#ECE9FF' : tokens.surface,
-                    borderColor: isCurrent ? tokens.primary : 'transparent',
-                    borderRadius: 17,
-                    borderWidth: isCurrent ? 1.5 : 0,
-                    minWidth: 82,
-                    paddingHorizontal: 13,
-                    paddingVertical: 9,
+                    alignSelf: 'flex-start',
+                    backgroundColor: '#FFF0D5',
+                    borderRadius: 999,
+                    flexDirection: 'row',
+                    gap: 5,
+                    paddingHorizontal: 10,
+                    paddingVertical: 7,
                   }}
                 >
-                  <Label
-                    style={{
-                      color: tokens.text,
-                      fontSize: 13,
-                      fontWeight: isCurrent ? '700' : '500',
-                    }}
-                  >
-                    {isCurrent ? t('housegains.screens.dashboard.you') : member.name}
+                  <Ionicons color="#B86B36" name="flame" size={15} />
+                  <Label style={{ color: '#714821', fontSize: 13, fontWeight: '700' }}>
+                    {t('housegains.screens.dashboard.streakDays', { count: props.streak })}
                   </Label>
-                  <Label style={{ color: tokens.muted, fontSize: 12 }}>{points}</Label>
                 </View>
-              );
-            })}
-        </ScrollView>
+              </View>
+            </Card>
+
+            <ScrollView
+              horizontal
+              contentContainerStyle={{ gap: 8 }}
+              showsHorizontalScrollIndicator={false}
+            >
+              {props.members
+                .map((member) => ({ member, points: props.weeklyTotals[member.id] ?? 0 }))
+                .sort((left, right) => right.points - left.points)
+                .map(({ member, points }) => {
+                  const isCurrent = member.id === props.currentMember.id;
+                  return (
+                    <View
+                      key={member.id}
+                      style={{
+                        alignItems: 'center',
+                        backgroundColor: isCurrent ? '#ECE9FF' : tokens.surface,
+                        borderColor: isCurrent ? tokens.primary : 'transparent',
+                        borderRadius: 17,
+                        borderWidth: isCurrent ? 1.5 : 0,
+                        minWidth: 82,
+                        paddingHorizontal: 13,
+                        paddingVertical: 9,
+                      }}
+                    >
+                      <Label
+                        style={{
+                          color: tokens.text,
+                          fontSize: 13,
+                          fontWeight: isCurrent ? '700' : '500',
+                        }}
+                      >
+                        {isCurrent ? t('housegains.screens.dashboard.you') : member.name}
+                      </Label>
+                      <Label style={{ color: tokens.muted, fontSize: 12 }}>{points}</Label>
+                    </View>
+                  );
+                })}
+            </ScrollView>
+          </>
+        )}
 
         <View
           style={{ alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between' }}
@@ -273,15 +282,18 @@ export function SoftDashboard(props: DashboardProps) {
           <Label variant="heading" style={{ fontFamily: tokens.typography.heading }}>
             {t('housegains.screens.dashboard.yourTurnToday')}
           </Label>
-          <Label variant="caption">
-            {t('housegains.screens.dashboard.doneCount', {
-              done: summary.completedSubtasks,
-              total: summary.totalSubtasks,
-            })}
-          </Label>
+          {!props.instancesUnavailable ? (
+            <Label variant="caption">
+              {t('housegains.screens.dashboard.doneCount', {
+                done: summary.completedSubtasks,
+                total: summary.totalSubtasks,
+              })}
+            </Label>
+          ) : null}
         </View>
 
-        {summary.orderedInstances.length === 0 ? (
+        {props.workState}
+        {summary.orderedInstances.length === 0 && !props.workUnavailable ? (
           <Card style={{ alignItems: 'flex-start', gap: 12 }}>
             <Label variant="heading">{t('housegains.screens.dashboard.emptyTitle')}</Label>
             <Label>{t('housegains.screens.dashboard.emptyBody')}</Label>
@@ -324,24 +336,12 @@ export function SoftDashboard(props: DashboardProps) {
                         {title}
                       </Label>
                       <Label variant="caption">
-                        {instance.assigneeIds.length === 0
-                          ? t('housegains.screens.dashboard.unassigned')
-                          : instance.assigneeIds.length > 1
-                            ? t('housegains.screens.dashboard.sharedBy', {
-                                members: instance.assigneeIds
-                                  .map(
-                                    (id) => props.members.find((member) => member.id === id)?.name,
-                                  )
-                                  .filter(Boolean)
-                                  .join(', '),
-                              })
-                            : instance.assigneeIds[0] === props.currentMember.id
-                              ? t('housegains.screens.dashboard.yours')
-                              : t('housegains.screens.dashboard.assignedTo', {
-                                  member:
-                                    props.members.find(({ id }) => id === instance.assigneeIds[0])
-                                      ?.name ?? '',
-                                })}
+                        {dashboardAssigneeLabel(
+                          instance.assigneeIds,
+                          props.currentMember.id,
+                          props.members,
+                          t,
+                        )}
                       </Label>
                     </View>
                     <Label style={{ color: tokens.primary, fontWeight: '700' }}>

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { ThemeProvider } from '@/features/appearance';
+import { APPEARANCE_STORAGE_KEY, getThemeTokens, ThemeProvider } from '@/features/appearance';
 import {
   CelebrationScreen,
   ChoreDetailScreen,
@@ -76,6 +76,66 @@ describe('HouseGains chore completion screens', () => {
   });
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  test.each(['sticker', 'soft'] as const)('%s uses text for XP, assist, and errors', async (themeId) => {
+    mockStorage[APPEARANCE_STORAGE_KEY] = JSON.stringify({ version: 1, themeId });
+    const tokens = getThemeTokens(themeId);
+    const instance: Instance = {
+      ...openInstance,
+      dueAt: '2026-11-12T00:00:00.000Z',
+      completions: [
+        {
+          id: 'completion-edu-feed',
+          instanceId: openInstance.id,
+          subtaskId: 'feed',
+          memberId: currentMember.id,
+          xp: 10,
+          completedAt: '2026-11-11T20:00:00.000Z',
+          isAssist: true,
+        },
+      ],
+    };
+
+    const detail = (instance: Instance) => (
+      <ChoreDetailScreen
+        householdId="household-1"
+        chore={chore}
+        currentMember={currentMember}
+        hasError
+        instance={instance}
+        members={members}
+        onBack={jest.fn()}
+        onComplete={jest.fn()}
+        onUndo={jest.fn()}
+      />
+    );
+
+    try {
+      const view = await renderWithTheme(detail(instance));
+
+      expect(view.getByTestId('housegains.choreDetail.subtask.feed.receipt')).toHaveStyle({
+        color: tokens.text,
+      });
+      expect(view.getByText('Assist')).toHaveStyle({ color: tokens.text });
+      expect(view.getByText('Past due')).toHaveStyle({ color: tokens.text });
+      expect(view.getByText('Could not update this chore. Try again.')).toHaveStyle({
+        color: tokens.text,
+      });
+      expect(view.getByText('10 of 45 XP earned')).toHaveStyle({ color: tokens.onPrimary });
+
+      await view.rerender(
+        <ThemeProvider>
+          {detail({ ...instance, status: 'done', bonusAwards: { edu: 15 } })}
+        </ThemeProvider>,
+      );
+      expect(view.getByText('Completion bonus: +15 XP')).toHaveStyle({ color: tokens.text });
+      expect(view.getByTestId('housegains.choreDetail.bonusAwarded')).toHaveStyle({
+        backgroundColor: themeId === 'soft' ? tokens.surface : tokens.success,
+      });
+    } finally {
+      delete mockStorage[APPEARANCE_STORAGE_KEY];
+    }
   });
 
   test('lets an unassigned helper complete a subtask and prevents duplicate taps while pending', async () => {

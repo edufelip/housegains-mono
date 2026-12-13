@@ -72,7 +72,7 @@
 - **Trigger:** The creator opens Settings → members, or any member opens Ranks after a week closes.
 - **Main flow:**
   1. Creator makes a member an admin or removes the role with a confirmation; the member list reflects the new role label immediately.
-  2. Ranks shows the latest closed week: the top member of the week and the wall of shame with the recorded counts.
+  2. Ranks shows the latest closed week: the top member of the week and an anonymous total of incomplete assignments out of all assignments.
 - **Alternate flows:** A role change or standings load fails; the failure is shown with retry and no success is implied.
 - **Postconditions:** Roles and week snapshots stay server-owned; the client only renders what the backend recorded.
 

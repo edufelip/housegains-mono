@@ -79,8 +79,7 @@ export function completionReviewedBody(locale: unknown): string {
   return COMPLETION_REVIEWED_BODY[resolveLocale(locale)];
 }
 
-// Weekly standings pushes (gamification-moderation-contract.md Part B). The en and
-// pt-BR names are fixed by the contract; the other locales use natural equivalents.
+// Weekly standings pushes (gamification-moderation-contract.md Part B).
 const WEEK_TOP_TITLE: Record<SupportedLocale, string> = {
   'en-US': 'Top member of the week',
   'pt-BR': 'Destaque da semana',
@@ -90,13 +89,13 @@ const WEEK_TOP_TITLE: Record<SupportedLocale, string> = {
   'it-IT': 'Membro della settimana',
 };
 
-const WEEK_SHAME_TITLE: Record<SupportedLocale, string> = {
-  'en-US': 'Wall of shame',
-  'pt-BR': 'Mural da vergonha',
-  'es-ES': 'Muro de la vergüenza',
-  'fr-FR': 'Mur de la honte',
-  'de-DE': 'Mauer der Schande',
-  'it-IT': 'Muro della vergogna',
+const WEEK_MISSED_ASSIGNMENTS_TITLE: Record<SupportedLocale, string> = {
+  'en-US': 'Household chore summary',
+  'pt-BR': 'Resumo das tarefas da casa',
+  'es-ES': 'Resumen de tareas del hogar',
+  'fr-FR': 'Bilan des tâches du foyer',
+  'de-DE': 'Aufgabenübersicht für den Haushalt',
+  'it-IT': 'Riepilogo delle faccende di casa',
 };
 
 const WEEK_TOP_BODY: Record<SupportedLocale, string> = {
@@ -108,21 +107,21 @@ const WEEK_TOP_BODY: Record<SupportedLocale, string> = {
   'it-IT': '{name} ha guadagnato {xp} XP questa settimana.',
 };
 
-const WEEK_SHAME_BODY: Record<SupportedLocale, string> = {
-  'en-US': '{name} missed {missed} of their chores this week.',
-  'pt-BR': '{name} deixou {missed} tarefa(s) para trás nesta semana.',
-  'es-ES': '{name} dejó {missed} tarea(s) sin hacer esta semana.',
-  'fr-FR': '{name} a laissé {missed} tâche(s) inachevée(s) cette semaine.',
-  'de-DE': '{name} hat diese Woche {missed} Aufgabe(n) verpasst.',
-  'it-IT': '{name} ha lasciato {missed} attività da fare questa settimana.',
+const WEEK_MISSED_ASSIGNMENTS_BODY: Record<SupportedLocale, string> = {
+  'en-US': 'Assignments left incomplete: {missed} of {assigned}',
+  'pt-BR': 'Atribuições não concluídas: {missed} de {assigned}',
+  'es-ES': 'Asignaciones sin completar: {missed} de {assigned}',
+  'fr-FR': 'Attributions non terminées : {missed} sur {assigned}',
+  'de-DE': 'Offene Aufgabenzuweisungen: {missed} von {assigned}',
+  'it-IT': 'Assegnazioni non completate: {missed} su {assigned}',
 };
 
 export function weekTopTitle(locale: unknown): string {
   return WEEK_TOP_TITLE[resolveLocale(locale)];
 }
 
-export function weekShameTitle(locale: unknown): string {
-  return WEEK_SHAME_TITLE[resolveLocale(locale)];
+export function weekMissedAssignmentsTitle(locale: unknown): string {
+  return WEEK_MISSED_ASSIGNMENTS_TITLE[resolveLocale(locale)];
 }
 
 export function weekTopBody(locale: unknown, name: string, xp: number): string {
@@ -131,10 +130,14 @@ export function weekTopBody(locale: unknown, name: string, xp: number): string {
     .replace('{xp}', String(xp));
 }
 
-export function weekShameBody(locale: unknown, name: string, missed: number): string {
-  return WEEK_SHAME_BODY[resolveLocale(locale)]
-    .replace('{name}', name)
-    .replace('{missed}', String(missed));
+export function weekMissedAssignmentsBody(
+  locale: unknown,
+  missed: number,
+  assigned: number,
+): string {
+  return WEEK_MISSED_ASSIGNMENTS_BODY[resolveLocale(locale)]
+    .replace('{missed}', String(missed))
+    .replace('{assigned}', String(assigned));
 }
 
 // Gamification pushes (gamification-moderation-contract.md Part C). Brand names

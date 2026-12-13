@@ -184,7 +184,7 @@ const houseGainsScreensEnUS = {
   'housegains.screens.dashboard.addFirstChore': 'Add your first chore',
   'housegains.screens.dashboard.openChore': 'Open {name}',
   'housegains.screens.dashboard.unassigned': 'Open to anyone',
-  'housegains.screens.dashboard.sharedBy': 'Helped by {members}',
+  'housegains.screens.dashboard.assignedToMultiple': 'Assigned to {members}',
   'housegains.screens.dashboard.yours': 'Yours',
   'housegains.screens.dashboard.assignedTo': 'Assigned to {member}',
   'housegains.screens.dashboard.completedSegment': '{task} · +{xp} XP by {member}',
@@ -197,7 +197,6 @@ const houseGainsScreensEnUS = {
     '{member} leads by {lead} points. Earn {points} to take the lead.',
   'housegains.screens.dashboard.greeting': 'Hey, {name}!',
   'housegains.screens.dashboard.todaysChores': "Today's to-dos",
-  'housegains.screens.dashboard.upForGrabs': 'Up for grabs',
   'housegains.screens.dashboard.remainingXp': '{xp} XP remaining',
   'housegains.screens.dashboard.softGreeting': 'Good evening, {name}',
   'housegains.screens.dashboard.todaySets': 'Your turn today',
@@ -264,8 +263,7 @@ const houseGainsScreensEnUS = {
   'housegains.screens.invite.linkCopied': 'Invite link copied',
   'housegains.screens.invite.codeCopied': 'Invite code copied',
   'housegains.screens.invite.memberCount': '{count} household members',
-  'housegains.screens.invite.membersLocalStatus':
-    'Household members are stored on this device in demo mode.',
+  'housegains.screens.invite.unusable': 'Invite code unavailable',
   'housegains.screens.invite.inviteCapacity': '{uses} invite uses remaining',
   'housegains.screens.invite.nextAssignments': 'Continue to assignments',
   'housegains.screens.invite.shareMessage': 'Join my HouseGains household: {link}',
@@ -273,9 +271,8 @@ const houseGainsScreensEnUS = {
   'housegains.screens.join.description':
     'Enter the six-character invite code from your household creator.',
   'housegains.screens.join.householdPreview': '{creator} · {members} members · {chores} chores',
-  'housegains.screens.join.previewUnavailable': 'Household preview unavailable',
-  'housegains.screens.join.previewUnavailableDetail':
-    'This local demo cannot look up a household created on another device.',
+  'housegains.screens.join.previewAfterJoining':
+    'Join to see this household’s members and chores.',
   'housegains.screens.join.codeLabel': 'Six-character invite code',
   'housegains.screens.join.codeHint':
     'Enter six letters or numbers. The letters I and O are not used.',
@@ -459,8 +456,8 @@ const houseGainsScreensEnUS = {
   'housegains.screens.ranks.lastWeekTitle': 'Last week',
   'housegains.screens.ranks.topMemberTitle': 'Top member of the week',
   'housegains.screens.ranks.topMemberDetail': '{subtasks} steps done · {xp} XP',
-  'housegains.screens.ranks.wallOfShameTitle': 'Wall of shame',
-  'housegains.screens.ranks.wallOfShameDetail': '{missed} of {assigned} chores missed',
+  'housegains.screens.ranks.missedAssignmentsTitle': 'Household chore summary',
+  'housegains.screens.ranks.missedAssignmentsDetail': 'Assignments left incomplete: {missed} of {assigned}',
   'housegains.screens.ranks.noWeekYet': 'No week has closed yet.',
 } as const;
 

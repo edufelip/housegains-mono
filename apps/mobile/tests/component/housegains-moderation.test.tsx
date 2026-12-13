@@ -119,14 +119,15 @@ function makeDispute(overrides: Partial<Dispute> = {}): Dispute {
 
 function makeWeek(
   top: WeekStandings['topMember'],
-  shame: WeekStandings['wallOfShame'],
+  missedRecord: WeekStandings['wallOfShame'],
+  members: WeekStandings['members'] = {},
 ): WeekStandings {
   return {
     weekStart: '2026-11-16',
     weekEnd: '2026-11-22',
     topMember: top,
-    wallOfShame: shame,
-    members: {},
+    wallOfShame: missedRecord,
+    members,
   };
 }
 
@@ -906,7 +907,7 @@ describe('HouseGains ranks last-week card', () => {
     );
   }
 
-  test('shows the top member and the wall of shame from the latest closed week', async () => {
+  test('shows the top member and anonymous household assignment totals from the latest closed week', async () => {
     const view = await renderRanks(
       makeWeek(
         { memberId: 'bia', xp: 40, subtasks: 8 },
@@ -915,6 +916,10 @@ describe('HouseGains ranks last-week card', () => {
           missed: 3,
           assignedDue: 5,
         },
+        {
+          gone: { xp: 0, subtasks: 0, missed: 3, assignedDue: 5 },
+          bia: { xp: 40, subtasks: 8, missed: 1, assignedDue: 4 },
+        },
       ),
     );
     expect(view.getByTestId('housegains.ranks.lastWeek.top')).toHaveTextContent(
@@ -922,23 +927,27 @@ describe('HouseGains ranks last-week card', () => {
     );
     expect(view.getByTestId('housegains.ranks.lastWeek.topName')).toHaveTextContent(/Bia/);
     expect(view.getByTestId('housegains.ranks.lastWeek.top')).toHaveTextContent(/8 steps done/);
-    expect(view.getByTestId('housegains.ranks.lastWeek.shame')).toHaveTextContent(/Wall of shame/i);
-    // A tombstoned member keeps their name in the closed-week snapshot.
-    expect(view.getByTestId('housegains.ranks.lastWeek.shameName')).toHaveTextContent(/Gone/);
-    expect(view.getByTestId('housegains.ranks.lastWeek.shame')).toHaveTextContent(/3 of 5/);
+    const summary = view.getByTestId('housegains.ranks.lastWeek.missedAssignments');
+    expect(summary).toHaveTextContent(/Household chore summary/);
+    expect(summary).toHaveTextContent(/Assignments left incomplete: 4 of 9$/);
+    expect(summary).not.toHaveTextContent(/Gone|Bia|Wall of shame/i);
   });
 
   test('hides each part when it is null', async () => {
     const onlyTop = await renderRanks(makeWeek({ memberId: 'bia', xp: 40, subtasks: 8 }, null));
     expect(onlyTop.getByTestId('housegains.ranks.lastWeek.top')).toBeTruthy();
-    expect(onlyTop.queryByTestId('housegains.ranks.lastWeek.shame')).toBeNull();
+    expect(onlyTop.queryByTestId('housegains.ranks.lastWeek.missedAssignments')).toBeNull();
 
-    const onlyShame = await renderRanks(
-      makeWeek(null, { memberId: 'rafa', missed: 2, assignedDue: 4 }),
+    const onlySummary = await renderRanks(
+      makeWeek(null, { memberId: 'rafa', missed: 2, assignedDue: 3 }, {
+        rafa: { xp: 0, subtasks: 0, missed: 2, assignedDue: 3 },
+        bia: { xp: 0, subtasks: 0, missed: 0, assignedDue: 1 },
+      }),
     );
-    expect(onlyShame.queryByTestId('housegains.ranks.lastWeek.top')).toBeNull();
-    expect(onlyShame.getByTestId('housegains.ranks.lastWeek.shame')).toBeTruthy();
-    expect(onlyShame.getByTestId('housegains.ranks.lastWeek.shameName')).toHaveTextContent(/Rafa/);
+    expect(onlySummary.queryByTestId('housegains.ranks.lastWeek.top')).toBeNull();
+    const summary = onlySummary.getByTestId('housegains.ranks.lastWeek.missedAssignments');
+    expect(summary).toHaveTextContent(/Assignments left incomplete: 2 of 4$/);
+    expect(summary).not.toHaveTextContent(/Rafa/i);
   });
 
   test('shows the empty state before any week has closed', async () => {
@@ -947,7 +956,7 @@ describe('HouseGains ranks last-week card', () => {
       /No week has closed yet/i,
     );
     expect(view.queryByTestId('housegains.ranks.lastWeek.top')).toBeNull();
-    expect(view.queryByTestId('housegains.ranks.lastWeek.shame')).toBeNull();
+    expect(view.queryByTestId('housegains.ranks.lastWeek.missedAssignments')).toBeNull();
   });
 });
 
@@ -998,6 +1007,10 @@ describe('HouseGains moderation in all three themes', () => {
         lastWeek={makeWeek(
           { memberId: 'bia', xp: 40, subtasks: 8 },
           { memberId: 'rafa', missed: 1, assignedDue: 4 },
+          {
+            rafa: { xp: 0, subtasks: 0, missed: 1, assignedDue: 4 },
+            bia: { xp: 40, subtasks: 8, missed: 0, assignedDue: 4 },
+          },
         )}
         onNavigate={jest.fn()}
       />,
@@ -1005,7 +1018,9 @@ describe('HouseGains moderation in all three themes', () => {
     expect(view.getByTestId('housegains.ranks.lastWeek.top')).toHaveTextContent(
       /Top member of the week/i,
     );
-    expect(view.getByTestId('housegains.ranks.lastWeek.shame')).toHaveTextContent(/Wall of shame/i);
+    expect(view.getByTestId('housegains.ranks.lastWeek.missedAssignments')).toHaveTextContent(
+      /Assignments left incomplete: 1 of 8$/,
+    );
     expect(view.getByTestId('housegains.tab.ranks').props.style[1].backgroundColor).toBe(
       getThemeTokens(themeId).canvas,
     );

@@ -8,6 +8,7 @@ import {
   deriveWeeklyGoal,
   resolveInstanceChore,
   choreDisplayName,
+  dashboardAssigneeLabel,
   subtaskDisplayName,
 } from '@/features/housegains-screens/screen-model';
 import { useHouseGainsTranslation } from '@/localization/housegains';
@@ -139,144 +140,153 @@ export function StickerDashboard(props: DashboardProps) {
               {t('housegains.screens.dashboard.greeting', { name: props.currentMember.name })}
             </Label>
           </View>
-          <View
-            style={{
-              alignItems: 'center',
-              alignSelf: 'flex-start',
-              backgroundColor: tokens.accent,
-              borderColor: tokens.border,
-              borderRadius: 15,
-              borderWidth: 2,
-              flexDirection: 'row',
-              gap: 5,
-              paddingHorizontal: 11,
-              paddingVertical: 9,
-              shadowColor: tokens.shadow.color,
-              shadowOffset: tokens.shadow.offset,
-              shadowOpacity: tokens.shadow.opacity,
-              shadowRadius: tokens.shadow.radius,
-              elevation: tokens.shadow.elevation,
-              transform: [{ rotate: '4deg' }],
-            }}
-          >
-            <Ionicons color={tokens.text} name="flame" size={16} />
-            <Label style={{ color: tokens.text, fontWeight: '900' }}>
-              {t('housegains.screens.dashboard.streakDays', { count: props.streak })}
-            </Label>
-          </View>
+          {!props.scoreUnavailable ? (
+            <View
+              style={{
+                alignItems: 'center',
+                alignSelf: 'flex-start',
+                backgroundColor: tokens.accent,
+                borderColor: tokens.border,
+                borderRadius: 15,
+                borderWidth: 2,
+                flexDirection: 'row',
+                gap: 5,
+                paddingHorizontal: 11,
+                paddingVertical: 9,
+                shadowColor: tokens.shadow.color,
+                shadowOffset: tokens.shadow.offset,
+                shadowOpacity: tokens.shadow.opacity,
+                shadowRadius: tokens.shadow.radius,
+                elevation: tokens.shadow.elevation,
+                transform: [{ rotate: '4deg' }],
+              }}
+            >
+              <Ionicons color={tokens.text} name="flame" size={16} />
+              <Label style={{ color: tokens.text, fontWeight: '900' }}>
+                {t('housegains.screens.dashboard.streakDays', { count: props.streak })}
+              </Label>
+            </View>
+          ) : null}
         </View>
 
         {props.ganhosChip}
         {props.ratingBanner}
 
-        <View style={{ marginRight: 4 }}>
-          <Card
-            style={{
-              backgroundColor: tokens.primary,
-              borderColor: tokens.border,
-              gap: 8,
-              minHeight: 164,
-              padding: 18,
-            }}
-          >
-            <Label style={{ color: tokens.onPrimary, fontWeight: '800' }}>
-              {t('housegains.screens.dashboard.pointsThisWeek')}
-            </Label>
-            {weeklyGoal.goal === null ? (
-              <Label variant="caption" style={{ color: tokens.onPrimary }}>
-                {t('housegains.screens.dashboard.goalNotSet')}
-              </Label>
-            ) : null}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Label
-                style={{
-                  color: tokens.onPrimary,
-                  fontFamily: tokens.typography.bold,
-                  fontSize: 52,
-                  fontWeight: '900',
-                  lineHeight: 60,
-                }}
-              >
-                {summary.weeklyPoints}
-              </Label>
-              <View
-                style={{
-                  alignItems: 'center',
-                  backgroundColor: tokens.success,
-                  borderColor: tokens.border,
-                  borderRadius: 40,
-                  borderWidth: 2,
-                  height: 72,
-                  justifyContent: 'center',
-                  marginRight: 4,
-                  marginTop: -26,
-                  transform: [{ rotate: '8deg' }],
-                  width: 72,
-                }}
-              >
-                <Label style={{ color: tokens.text, fontSize: 11, fontWeight: '700' }}>
-                  {t('housegains.screens.dashboard.rank')}
-                </Label>
-                <Label
-                  style={{ color: tokens.text, fontSize: 25, fontWeight: '900', lineHeight: 27 }}
-                >
-                  #{summary.rank}
-                </Label>
-              </View>
-            </View>
-            <View
+        {props.syncError}
+        {props.scoreState}
+        {!props.scoreUnavailable && (
+          <View style={{ marginRight: 4 }}>
+            <Card
               style={{
-                backgroundColor: tokens.surface,
+                backgroundColor: tokens.primary,
                 borderColor: tokens.border,
-                borderRadius: 99,
-                borderWidth: 2,
-                height: 16,
-                overflow: 'hidden',
+                gap: 8,
+                minHeight: 164,
+                padding: 18,
               }}
             >
+              <Label style={{ color: tokens.onPrimary, fontWeight: '800' }}>
+                {t('housegains.screens.dashboard.pointsThisWeek')}
+              </Label>
+              {weeklyGoal.goal === null ? (
+                <Label variant="caption" style={{ color: tokens.onPrimary }}>
+                  {t('housegains.screens.dashboard.goalNotSet')}
+                </Label>
+              ) : null}
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Label
+                  style={{
+                    color: tokens.onPrimary,
+                    fontFamily: tokens.typography.bold,
+                    fontSize: 52,
+                    fontWeight: '900',
+                    lineHeight: 60,
+                  }}
+                >
+                  {summary.weeklyPoints}
+                </Label>
+                <View
+                  style={{
+                    alignItems: 'center',
+                    backgroundColor: tokens.success,
+                    borderColor: tokens.border,
+                    borderRadius: 40,
+                    borderWidth: 2,
+                    height: 72,
+                    justifyContent: 'center',
+                    marginRight: 4,
+                    marginTop: -26,
+                    transform: [{ rotate: '8deg' }],
+                    width: 72,
+                  }}
+                >
+                  <Label style={{ color: tokens.text, fontSize: 11, fontWeight: '700' }}>
+                    {t('housegains.screens.dashboard.rank')}
+                  </Label>
+                  <Label
+                    style={{ color: tokens.text, fontSize: 25, fontWeight: '900', lineHeight: 27 }}
+                  >
+                    #{summary.rank}
+                  </Label>
+                </View>
+              </View>
               <View
                 style={{
-                  backgroundColor: tokens.accent,
-                  height: '100%',
-                  width: `${Math.min(progressRatio, 1) * 100}%`,
+                  backgroundColor: tokens.surface,
+                  borderColor: tokens.border,
+                  borderRadius: 99,
+                  borderWidth: 2,
+                  height: 16,
+                  overflow: 'hidden',
                 }}
-              />
-            </View>
-            <Label style={{ color: tokens.onPrimary, fontSize: 13, fontWeight: '700' }}>
-              {!summary.leader
-                ? t('housegains.screens.dashboard.noLeaderboardYet')
-                : summary.pointsToOvertake === 0
-                  ? t('housegains.screens.dashboard.leadingBy', {
-                      member: summary.leader.name,
-                      points: summary.weeklyPoints - summary.leader.points,
-                    })
-                  : summary.weeklyPoints === summary.leader.points
-                    ? t('housegains.screens.dashboard.tiedForLead', {
+              >
+                <View
+                  style={{
+                    backgroundColor: tokens.accent,
+                    height: '100%',
+                    width: `${Math.min(progressRatio, 1) * 100}%`,
+                  }}
+                />
+              </View>
+              <Label style={{ color: tokens.onPrimary, fontSize: 13, fontWeight: '700' }}>
+                {!summary.leader
+                  ? t('housegains.screens.dashboard.noLeaderboardYet')
+                  : summary.pointsToOvertake === 0
+                    ? t('housegains.screens.dashboard.leadingBy', {
                         member: summary.leader.name,
-                        points: summary.pointsToOvertake,
+                        points: summary.weeklyPoints - summary.leader.points,
                       })
-                    : t('housegains.screens.dashboard.behindLeader', {
-                        member: summary.leader.name,
-                        lead: summary.leader.points - summary.weeklyPoints,
-                        points: summary.pointsToOvertake,
-                      })}
-            </Label>
-          </Card>
-        </View>
+                    : summary.weeklyPoints === summary.leader.points
+                      ? t('housegains.screens.dashboard.tiedForLead', {
+                          member: summary.leader.name,
+                          points: summary.pointsToOvertake,
+                        })
+                      : t('housegains.screens.dashboard.behindLeader', {
+                          member: summary.leader.name,
+                          lead: summary.leader.points - summary.weeklyPoints,
+                          points: summary.pointsToOvertake,
+                        })}
+              </Label>
+            </Card>
+          </View>
+        )}
 
         <View
           style={{ alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between' }}
         >
           <Label variant="heading">{t('housegains.screens.dashboard.todaysChores')}</Label>
-          <Label variant="caption">
-            {t('housegains.screens.dashboard.doneCount', {
-              done: summary.completedSubtasks,
-              total: summary.totalSubtasks,
-            })}
-          </Label>
+          {!props.instancesUnavailable ? (
+            <Label variant="caption">
+              {t('housegains.screens.dashboard.doneCount', {
+                done: summary.completedSubtasks,
+                total: summary.totalSubtasks,
+              })}
+            </Label>
+          ) : null}
         </View>
 
-        {summary.orderedInstances.length === 0 ? (
+        {props.workState}
+        {summary.orderedInstances.length === 0 && !props.workUnavailable ? (
           <Card style={{ alignItems: 'flex-start', gap: 12 }}>
             <Label variant="heading">{t('housegains.screens.dashboard.emptyTitle')}</Label>
             <Label>{t('housegains.screens.dashboard.emptyBody')}</Label>
@@ -322,18 +332,12 @@ export function StickerDashboard(props: DashboardProps) {
                         {title}
                       </Label>
                       <Label variant="caption">
-                        {isUnassigned
-                          ? t('housegains.screens.dashboard.upForGrabs')
-                          : instance.assigneeIds.length > 1
-                            ? t('housegains.screens.dashboard.sharedBy', {
-                                members: instance.assigneeIds
-                                  .map(
-                                    (id) => props.members.find((member) => member.id === id)?.name,
-                                  )
-                                  .filter(Boolean)
-                                  .join(', '),
-                              })
-                            : t('housegains.screens.dashboard.yours')}
+                        {dashboardAssigneeLabel(
+                          instance.assigneeIds,
+                          props.currentMember.id,
+                          props.members,
+                          t,
+                        )}
                       </Label>
                     </View>
                     <Label

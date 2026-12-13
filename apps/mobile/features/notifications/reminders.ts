@@ -21,19 +21,14 @@ async function requestPermission(): Promise<boolean> {
   );
 }
 
-/** Saves a device token (dropping the oldest past the limit) and the preference, in one write. */
-async function writeToken(uid: string, token: string, remindersEnabled: boolean): Promise<void> {
-  const ref = firestore().doc(`users/${uid}`);
-  const snapshot = await ref.get();
-  const tokens = snapshot.data()?.fcmTokens;
+/** Prepare a device token update, dropping the oldest past the limit. */
+function tokenUpdate(tokens: unknown, token: string) {
   const existing = Array.isArray(tokens)
     ? tokens.filter((value): value is string => typeof value === 'string')
     : [];
-  const update =
-    existing.length > 10 || (existing.length === 10 && !existing.includes(token))
-      ? { fcmTokens: nextFcmTokens(existing, token) }
-      : { fcmTokens: firestore.FieldValue.arrayUnion(token) };
-  await ref.update({ ...update, remindersEnabled });
+  return existing.length > 10 || (existing.length === 10 && !existing.includes(token))
+    ? { fcmTokens: nextFcmTokens(existing, token) }
+    : { fcmTokens: firestore.FieldValue.arrayUnion(token) };
 }
 
 function isReminderOn(data: Record<string, unknown> | undefined): boolean {
@@ -46,7 +41,10 @@ export async function enableReminders(): Promise<boolean> {
   const uid = auth().currentUser?.uid;
   if (!uid) return false;
   if (!(await requestPermission())) return false;
-  await writeToken(uid, await messaging().getToken(), true);
+  const token = await messaging().getToken();
+  const ref = firestore().doc(`users/${uid}`);
+  const snapshot = await ref.get();
+  await ref.update({ ...tokenUpdate(snapshot.data()?.fcmTokens, token), remindersEnabled: true });
   return true;
 }
 
@@ -61,17 +59,30 @@ export async function disableReminders(): Promise<void> {
  * Live `users/{uid}`. New profiles start with `remindersEnabled: true` and no tokens, so
  * the toggle counts as on only when the flag is true and a device token is stored.
  */
-export function useReminderPreference(): { enabled: boolean; ready: boolean } {
-  const [state, setState] = useState({ enabled: false, ready: false });
+export function useReminderPreference() {
+  const [state, setState] = useState<{
+    enabled: boolean;
+    status: 'loading' | 'ready' | 'unavailable';
+  }>({ enabled: false, status: 'loading' });
   useEffect(() => {
     const uid = auth().currentUser?.uid;
-    if (!uid) return undefined;
-    return firestore()
-      .doc(`users/${uid}`)
-      .onSnapshot(
-        (snapshot) => setState({ enabled: isReminderOn(snapshot.data()), ready: true }),
-        () => setState((current) => ({ ...current, ready: true })),
-      );
+    const unavailable = () => setState({ enabled: false, status: 'unavailable' });
+    if (!uid) {
+      unavailable();
+      return undefined;
+    }
+    try {
+      return firestore()
+        .doc(`users/${uid}`)
+        .onSnapshot((snapshot) => {
+          const data = snapshot.data();
+          if (data) setState({ enabled: isReminderOn(data), status: 'ready' });
+          else unavailable();
+        }, unavailable);
+    } catch {
+      unavailable();
+      return undefined;
+    }
   }, []);
   return state;
 }
@@ -84,16 +95,23 @@ export function useReminderTokenSync(): void {
       unsubscribeRefresh?.();
       unsubscribeRefresh = undefined;
       if (!user) return;
-      void firestore()
-        .doc(`users/${user.uid}`)
-        .get()
-        .then((snapshot) => {
-          if (snapshot.data()?.remindersEnabled !== true) return;
-          unsubscribeRefresh = messaging().onTokenRefresh((token) => {
-            void writeToken(user.uid, token, true).catch(() => undefined);
-          });
-        })
-        .catch(() => undefined);
+      let active = true;
+      const stopRefresh = messaging().onTokenRefresh((token) => {
+        const ref = firestore().doc(`users/${user.uid}`);
+        void ref
+          .get()
+          .then(async (snapshot) => {
+            const data = snapshot.data();
+            if (!active || !isReminderOn(data)) return;
+            // A concurrent opt-out can safely update the preference independently.
+            await ref.update(tokenUpdate(data?.fcmTokens, token));
+          })
+          .catch(() => undefined);
+      });
+      unsubscribeRefresh = () => {
+        active = false;
+        stopRefresh();
+      };
     });
     return () => {
       unsubscribeRefresh?.();
