@@ -268,6 +268,19 @@ test('catalog translations preserve custom renames and subtask edits', () => {
   assert.equal(subtaskDisplayName({ ...template.subtasks[0], name: 'My dishes' }, t), 'My dishes');
 });
 
+void test('older catalog titles need both the exact default name and catalog step IDs', () => {
+  const template = CATALOG[0];
+  const t = (key: string) => `translated:${key}`;
+  const olderCopy = { ...template, id: 'household-kitchen' };
+  assert.equal(choreDisplayName(olderCopy, t), `translated:housegains.catalog.${template.id}.name`);
+  assert.equal(choreDisplayName({ ...olderCopy, name: 'My kitchen' }, t), 'My kitchen');
+  const customChore = {
+    ...olderCopy,
+    subtasks: olderCopy.subtasks.map((step) => ({ ...step, id: `custom-${step.id}` })),
+  };
+  assert.equal(choreDisplayName(customChore, t), template.name);
+});
+
 test('deleted definitions retain snapshot display and rules', () => {
   const template = CATALOG[0];
   const restored = resolveInstanceChore(
