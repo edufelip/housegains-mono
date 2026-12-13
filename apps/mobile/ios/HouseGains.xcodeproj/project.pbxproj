@@ -418,20 +418,24 @@
 		};
 		E7A0C0DE0E7449D0A1B2C3D6 /* Use Firebase config */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			inputPaths = (
 				"$(SRCROOT)/HouseGains/Firebase/GoogleService-Info.dev.plist",
 				"$(SRCROOT)/HouseGains/Firebase/GoogleService-Info.prod.plist",
+				"$(SRCROOT)/HouseGains/Info.plist",
+				"$(SRCROOT)/../../../scripts/prepare_ios_info_plist.py",
 			);
 			name = "Use Firebase config";
 			outputPaths = (
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(DERIVED_FILE_DIR)/HouseGains-$(PRODUCT_BUNDLE_IDENTIFIER)-Info.plist",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -euo pipefail\ncase \"$CONFIGURATION\" in\n  Debug) env=dev ;;\n  Release) env=prod ;;\n  *) echo \"error: no Firebase config for configuration $CONFIGURATION\" >&2; exit 1 ;;\nesac\nenv=\"${FIREBASE_ENV:-$env}\"\ncp \"$SRCROOT/HouseGains/Firebase/GoogleService-Info.$env.plist\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/GoogleService-Info.plist\"\n";
+			shellScript = "set -eu\ncase \"$CONFIGURATION\" in\n  Debug) env=dev ;;\n  Release) env=prod ;;\n  *) echo \"error: no Firebase config for configuration $CONFIGURATION\" >&2; exit 1 ;;\nesac\nenv=\"${FIREBASE_ENV:-$env}\"\ncase \"$env\" in\n  dev) firebase_config=\"$SCRIPT_INPUT_FILE_0\" ;;\n  prod) firebase_config=\"$SCRIPT_INPUT_FILE_1\" ;;\n  *) echo \"error: unsupported Firebase environment\" >&2; exit 1 ;;\nesac\npython3 -B \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_1\" \"$env\" \"$PRODUCT_BUNDLE_IDENTIFIER\"\ncp \"$firebase_config\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -482,7 +486,7 @@
 					"$(inherited)",
 					"FB_SONARKIT_ENABLED=1",
 				);
-				INFOPLIST_FILE = HouseGains/Info.plist;
+				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/HouseGains-$(PRODUCT_BUNDLE_IDENTIFIER)-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -518,7 +522,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L4N9Z3Z82V;
-				INFOPLIST_FILE = HouseGains/Info.plist;
+				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/HouseGains-$(PRODUCT_BUNDLE_IDENTIFIER)-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

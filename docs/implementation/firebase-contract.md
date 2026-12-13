@@ -5,10 +5,20 @@ local-only `HouseholdClient` adapter. Decided 2026-11-13.
 
 ## Projects
 
-| Variant | Firebase project | iOS bundle | Android package |
+| Variant | Current Firebase project | iOS bundle | Android package |
 | --- | --- | --- | --- |
-| dev | `housegains-dev` | `com.housegains.app.dev` | `com.housegains.app.dev` |
-| prod | `housegains-prod` | `com.housegains.app` | `com.housegains.app` |
+| dev | HouseGains Dev (`housegains-dev`, `988651433934`) | `com.housegains.app.dev` | `com.housegains.app.dev` |
+| release | HouseGains (`housegains-prod`, `911919552410`) | `com.housegains.app` | `com.housegains.app` |
+
+Both dev app IDs are registered in HouseGains Dev, where Firebase Auth is
+uninitialized. HouseGains has billing, Apple sign-in enabled, and an active
+`ensureProfile` in `us-central1`. Its iOS and Android registrations cover only
+`com.housegains.app`.
+
+The intended setup is for both variants to use HouseGains. Switching the dev
+variant requires its iOS and Android registrations and matching Firebase config
+from HouseGains. Once linked to the same project, both variants share Firebase
+Auth users and Firestore data.
 
 Region for Functions: `us-central1`. Firestore: `(default)` database, `nam5`.
 Hosting serves `https://housegains.app` (prod) from `apps/firebase/hosting/public`.
@@ -32,6 +42,32 @@ apps/firebase/
 
 Firebase Auth providers: Apple, Google, Email/Password (Firebase sends the reset email).
 Every callable requires `request.auth`. `uid` is the member id everywhere.
+
+Google Sign-In uses the trimmed `EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID`
+from `apps/mobile/app.config.ts`. Expo passes it through `extra.googleAuth.webClientId`
+to `googleWebClientId()` and `GoogleSignin.configure`. An empty value hides the
+Google button. CI and Android App Distribution pass the repository variable
+`GOOGLE_OAUTH_WEB_CLIENT_ID` to the production preflight.
+
+Run `python3 -B scripts/check_android_google_sign_in.py` from the repo root with
+Bun on PATH. It requires both a type-3 web client and a type-1 Android client
+under the `com.housegains.app` entry in the production `google-services.json`.
+A configured web ID must match a type-3 client there. This strict check runs
+in a separate CI job and blocks Android App Distribution before signing, even
+for a dev APK. It does not change the Firebase project used by that APK.
+
+On iOS, the Xcode Firebase phase uses Python 3 to match the production
+`REVERSED_CLIENT_ID` by scheme value. Only the production Firebase environment
+and `com.housegains.app` bundle together retain the callback in the derived
+Info.plist. The offline `python3 -B scripts/check_ios_google_sign_in.py` check
+exercises the phase with fixtures and validates the native and Expo schemes.
+
+For iOS App Distribution, native Apple sign-in requires initialized Firebase
+Auth and the Apple provider enabled in the project targeted by the build.
+After sign-in, the app reads the user's own `users/{uid}` document and calls
+`ensureProfile` in `us-central1` if the document is missing. The iOS workflow
+checks Auth initialization only. Apple provider enablement and deployment of
+`ensureProfile` require separate verification.
 
 ## Data model (Firestore)
 
