@@ -1,5 +1,5 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Share } from 'react-native';
+import { Share, View as MockCamera } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { contrastRatio, getThemeTokens, ThemeProvider } from '@/features/appearance';
 import { AuthContext, type AuthValue } from '@/features/auth';
@@ -50,11 +50,7 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('expo-camera', () => ({
-  CameraView: (props: object) =>
-    jest.requireActual<typeof import('react')>('react').createElement('View', {
-      ...props,
-      testID: 'mock-camera',
-    }),
+  CameraView: (props: object) => <MockCamera {...props} testID="mock-camera" />,
   useCameraPermissions: () => [
     { granted: mockCameraGranted },
     jest.fn(() => Promise.resolve({ granted: mockCameraGranted })),
@@ -314,7 +310,6 @@ describe('HouseGains invitations', () => {
   test('Sticker Pop uses readable text for join and scanner errors', async () => {
     mockThemeId = 'sticker';
     mockRouteParams = { code: 'HG7K2P' };
-    mockCameraGranted = true;
     const joinHousehold = jest.fn().mockRejectedValue(new Error('Expired invite'));
     const view = await renderApp(fakeModel({ ...joinModel, joinHousehold }));
     await fireEvent.press(await findByTestId(view, 'housegains.join.submit'));
@@ -322,6 +317,11 @@ describe('HouseGains invitations', () => {
     expect(view.getByText('Expired invite')).toHaveStyle({ color: tokens.text });
     expect(contrastRatio(tokens.text, tokens.surface)).toBeGreaterThanOrEqual(4.5);
 
+    await fireEvent.press(view.getByText('Scan invite QR code'));
+    expect(view.getByText('Camera unavailable. Enter the code instead.')).toHaveStyle({
+      color: tokens.text,
+    });
+    mockCameraGranted = true;
     await fireEvent.press(view.getByText('Scan invite QR code'));
     await fireEvent(view.getByTestId('mock-camera'), 'barcodeScanned', { data: 'invalid' });
     expect(view.getByText('The camera could not scan this code.')).toHaveStyle({

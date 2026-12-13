@@ -1,16 +1,16 @@
 import { render } from '@testing-library/react-native';
-import { createContext, type PropsWithChildren } from 'react';
+import * as React from 'react';
 import { Text as MockScreenText } from 'react-native';
 import RootLayout from '../../housegains-app/_layout';
 import MockStackHomeEntry from '../../housegains-app/index';
 import MockStackInviteEntry from '../../housegains-app/j/[code]';
 
-const mockRouteCode = createContext<string | undefined>(undefined);
-const mockShowInvite = createContext(false);
+const mockRouteCode = React.createContext<string | undefined>(undefined);
+const mockShowInvite = React.createContext(false);
 const mockRefreshListeners = new Set<(token: string) => void>();
 
 jest.mock('expo-router', () => {
-  const { useContext } = jest.requireActual<typeof import('react')>('react');
+  const { useContext } = jest.requireActual<typeof React>('react');
   return {
     Stack: function MockStack() {
       const showInvite = useContext(mockShowInvite);
@@ -30,7 +30,7 @@ jest.mock('expo-router', () => {
   };
 });
 
-function mockProvider({ children }: PropsWithChildren) {
+function mockProvider({ children }: React.PropsWithChildren) {
   return children;
 }
 
