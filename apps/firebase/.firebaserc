@@ -1,6 +1,5 @@
 {
   "projects": {
-    "default": "housegains-prod",
     "dev": "housegains-prod",
     "prod": "housegains-prod"
   },

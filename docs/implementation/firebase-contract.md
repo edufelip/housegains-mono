@@ -16,6 +16,10 @@ package and matching native Firebase config from HouseGains. For QA on shared
 Firebase, use dedicated test accounts and households. Use emulators for tests
 that reset data or exercise destructive flows.
 
+The CLI has no default project in source control. Both `dev` and `prod` select
+the live project. Always specify `--project prod` for an approved deployment.
+Use `--project demo-housegains` for local emulators.
+
 Emulator tests use `demo-housegains` by default and require Auth and Firestore
 emulator hosts and a `demo-` project ID.
 
@@ -27,7 +31,7 @@ Hosting serves `https://housegains.app` (prod) from `apps/firebase/hosting/publi
 ```
 apps/firebase/
   firebase.json            # firestore, functions, hosting, emulators
-  .firebaserc              # default, dev and prod all resolve to housegains-prod
+  .firebaserc              # dev and prod resolve to housegains-prod, no default
   firestore.rules
   firestore.indexes.json
   functions/               # TypeScript, Node 22, firebase-functions v6 (2nd gen)
@@ -293,7 +297,7 @@ admin app's Vite build writes (Hosting only serves folders inside the Firebase p
 TypeScript SPA; every route rewrites to `/index.html`). The `admin` target maps to
 `housegains-admin-prod` in `.firebaserc`; the main site is target `site`.
 The admin site must be created in the Firebase console before the first
-`npx --yes firebase-tools@15.36.0 deploy --only hosting:admin`. The app signs in with Firebase Auth (Google) and
+`npx --yes firebase-tools@15.36.0 deploy --only hosting:admin --project prod`. The app signs in with Firebase Auth (Google) and
 only ID tokens carrying the `admin: true` custom claim may call the `admin*` callables.
 
 ## Remote Config
