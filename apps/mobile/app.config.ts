@@ -92,6 +92,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     userInterfaceStyle: 'automatic',
     newArchEnabled: true,
     ios: {
+      ...(variant === 'prod'
+        ? { scheme: 'com.googleusercontent.apps.911919552410-n5vtapec3lepdg6djp96rojs1lcmi68m' }
+        : {}),
       supportsTablet: false,
       bundleIdentifier: iosBundleId,
       associatedDomains: ['applinks:housegains.app'],

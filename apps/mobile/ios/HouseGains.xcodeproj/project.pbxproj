@@ -414,20 +414,23 @@
 		};
 		E7A0C0DE0E7449D0A1B2C3D6 /* Use Firebase config */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			inputPaths = (
 				"$(SRCROOT)/HouseGains/Firebase/GoogleService-Info.dev.plist",
 				"$(SRCROOT)/HouseGains/Firebase/GoogleService-Info.prod.plist",
+				"$(SRCROOT)/HouseGains/Info.plist",
 			);
 			name = "Use Firebase config";
 			outputPaths = (
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(DERIVED_FILE_DIR)/HouseGains-$(PRODUCT_BUNDLE_IDENTIFIER)-Info.plist",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -euo pipefail\ncase \"$CONFIGURATION\" in\n  Debug) env=dev ;;\n  Release) env=prod ;;\n  *) echo \"error: no Firebase config for configuration $CONFIGURATION\" >&2; exit 1 ;;\nesac\nenv=\"${FIREBASE_ENV:-$env}\"\ncp \"$SRCROOT/HouseGains/Firebase/GoogleService-Info.$env.plist\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/GoogleService-Info.plist\"\n";
+			shellScript = "set -euo pipefail\ncase \"$CONFIGURATION\" in\n  Debug) env=dev ;;\n  Release) env=prod ;;\n  *) echo \"error: no Firebase config for configuration $CONFIGURATION\" >&2; exit 1 ;;\nesac\nenv=\"${FIREBASE_ENV:-$env}\"\ncp \"$SRCROOT/HouseGains/Firebase/GoogleService-Info.$env.plist\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/GoogleService-Info.plist\"\n\ncp \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_1\"\nif [ \"$env\" != prod ] || [ \"$PRODUCT_BUNDLE_IDENTIFIER\" != com.housegains.app ]; then\n  if ! url_type_name=$(/usr/bin/plutil -extract CFBundleURLTypes.1.CFBundleURLName raw -expect string \"$SCRIPT_INPUT_FILE_2\" 2>/dev/null) ||\n     [ \"$url_type_name\" != \"Google Sign-In\" ]; then\n    echo \"error: expected Google Sign-In at CFBundleURLTypes.1 in HouseGains/Info.plist\" >&2\n    exit 1\n  fi\n  /usr/bin/plutil -remove CFBundleURLTypes.1 \"$SCRIPT_OUTPUT_FILE_1\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -478,7 +481,7 @@
 					"$(inherited)",
 					"FB_SONARKIT_ENABLED=1",
 				);
-				INFOPLIST_FILE = HouseGains/Info.plist;
+				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/HouseGains-$(PRODUCT_BUNDLE_IDENTIFIER)-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -515,7 +518,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L4N9Z3Z82V;
-				INFOPLIST_FILE = HouseGains/Info.plist;
+				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/HouseGains-$(PRODUCT_BUNDLE_IDENTIFIER)-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
