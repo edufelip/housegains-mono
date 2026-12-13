@@ -293,7 +293,7 @@ admin app's Vite build writes (Hosting only serves folders inside the Firebase p
 TypeScript SPA; every route rewrites to `/index.html`). The `admin` target maps to
 `housegains-admin-prod` in `.firebaserc`; the main site is target `site`.
 The admin site must be created in the Firebase console before the first
-`npx --yes firebase-tools@15.36.0deploy --only hosting:admin`. The app signs in with Firebase Auth (Google) and
+`npx --yes firebase-tools@15.36.0 deploy --only hosting:admin`. The app signs in with Firebase Auth (Google) and
 only ID tokens carrying the `admin: true` custom claim may call the `admin*` callables.
 
 ## Remote Config

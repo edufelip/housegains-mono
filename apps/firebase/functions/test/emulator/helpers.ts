@@ -6,7 +6,7 @@ import { expect } from 'vitest';
 
 // Require the emulator hosts and a demo project so tests use emulated Firebase services.
 if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
-  throw new Error('Emulator tests must run under `npx --yes firebase-tools@15.36.0emulators:exec --only auth,firestore,functions`.');
+  throw new Error('Emulator tests must run under `npx --yes firebase-tools@15.36.0 emulators:exec --only auth,firestore,functions --project demo-housegains`.');
 }
 
 export const PROJECT_ID = process.env.GCLOUD_PROJECT ?? 'demo-housegains';

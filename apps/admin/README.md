@@ -83,7 +83,7 @@ cd apps/admin && VITE_USE_EMULATORS=1 bun run dev
 ```
 
 The backend tests for every callable are `apps/firebase/functions/test/emulator/admin-gamification.test.ts`
-(run with `npm run test:emulator` under `npx --yes firebase-tools@15.36.0emulators:exec`).
+(run with `npm run test:emulator` under `npx --yes firebase-tools@15.36.0 emulators:exec`).
 
 ## Deploy
 
@@ -94,7 +94,7 @@ Build with the target project's web app config in `VITE_FIREBASE_*` (see `.env.e
 
 ```bash
 cd apps/firebase
-npx --yes firebase-tools@15.36.0deploy --only hosting:admin --project prod
+npx --yes firebase-tools@15.36.0 deploy --only hosting:admin --project prod
 ```
 
 The admin Hosting sites must exist first (Firebase console → Hosting → Add site)
