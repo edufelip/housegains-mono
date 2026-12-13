@@ -9,7 +9,8 @@ import sys
 
 MOBILE_DIR = Path(__file__).resolve().parents[1] / "apps/mobile"
 FIREBASE_PATH = "android/app/src/production/google-services.json"
-PROJECT_ID = "housegains-prod"
+PROJECT_ID = "housegains"
+PROJECT_NUMBER = "1096770967095"
 PACKAGE_NAME = "com.housegains.app"
 EXPO_CONFIG = """
 import configure from './app.config.ts';
@@ -31,8 +32,12 @@ def production_oauth_clients(path):
     except (OSError, ValueError, RecursionError):
         raise CheckError("Could not read production google-services.json.") from None
 
-    if field(field(config, "project_info"), "project_id") != PROJECT_ID:
+    project_info = field(config, "project_info")
+    if field(project_info, "project_id") != PROJECT_ID:
         raise CheckError(f"Production google-services.json must use Firebase project {PROJECT_ID}.")
+
+    if field(project_info, "project_number") != PROJECT_NUMBER:
+        raise CheckError(f"Production google-services.json must use Firebase project number {PROJECT_NUMBER}.")
 
     clients = config.get("client")
     matches = [

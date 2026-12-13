@@ -1,9 +1,9 @@
 name: Firebase App Distribution
 
 # Manual only: builds the signed dev variant (com.housegains.app.dev) and uploads it to
-# Firebase App Distribution in the housegains-prod project.
+# Firebase App Distribution in the housegains project.
 #
-# Needs the FIREBASE_SERVICE_ACCOUNT_JSON secret (a housegains-prod service account with the
+# Needs the FIREBASE_SERVICE_ACCOUNT_JSON secret (a housegains service account with the
 # "Firebase App Distribution Admin" role). Optional repo variable FIREBASE_TESTER_GROUPS is a
 # comma-separated list of App Distribution group aliases; when empty the release is uploaded
 # without notifying anyone.
@@ -28,8 +28,8 @@ permissions:
   contents: read
 
 env:
-  FIREBASE_ANDROID_APP_ID: 1:911919552410:android:10e02f336bd535ec2f4c23
-  FIREBASE_IOS_APP_ID: 1:911919552410:ios:4de0babcf1b3b93a2f4c23
+  FIREBASE_ANDROID_APP_ID: 1:1096770967095:android:f429ec5e7ba25ce207d1b2
+  FIREBASE_IOS_APP_ID: 1:1096770967095:ios:cdfc6b6f7cf10b1907d1b2
 
 jobs:
   android:
@@ -96,15 +96,19 @@ jobs:
           [[ -n "$SERVICE_ACCOUNT_JSON" ]] || { echo "FIREBASE_SERVICE_ACCOUNT_JSON secret is missing." >&2; exit 1; }
           printf '%s' "$SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
-          if ! jq -e '.project_id == "housegains-prod" and (.client_email | endswith("@housegains-prod.iam.gserviceaccount.com"))' "$GOOGLE_APPLICATION_CREDENTIALS" >/dev/null 2>&1; then
-            echo "FIREBASE_SERVICE_ACCOUNT_JSON must identify a housegains-prod service account." >&2
+          if ! jq -e '.project_id == "housegains" and (.client_email | endswith("@housegains.iam.gserviceaccount.com"))' "$GOOGLE_APPLICATION_CREDENTIALS" >/dev/null 2>&1; then
+            echo "FIREBASE_SERVICE_ACCOUNT_JSON must identify a housegains service account." >&2
             exit 1
           fi
-          echo "Verified housegains-prod service account ownership."
+          echo "Verified housegains service account ownership."
           args=(--app "$FIREBASE_ANDROID_APP_ID" --release-notes "Dev build ${{ github.run_number }} (${GITHUB_SHA::7})")
           [[ -z "$TESTER_GROUPS" ]] || args+=(--groups "$TESTER_GROUPS")
           apk=$(ls android/app/build/outputs/apk/dev/release/*.apk | head -n 1)
-          npx --yes firebase-tools@15.36.0 appdistribution:distribute --project housegains-prod "$apk" "${args[@]}"
+          if ! npx --yes firebase-tools@15.36.0 appdistribution:distribute --project housegains "$apk" "${args[@]}" >/dev/null 2>&1; then
+            echo "Firebase App Distribution upload failed." >&2
+            exit 1
+          fi
+          echo "Firebase App Distribution upload succeeded."
 
       - name: Remove keys
         if: always()
@@ -223,15 +227,19 @@ jobs:
           [[ -n "$SERVICE_ACCOUNT_JSON" ]] || { echo "FIREBASE_SERVICE_ACCOUNT_JSON secret is missing." >&2; exit 1; }
           printf '%s' "$SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
-          if ! jq -e '.project_id == "housegains-prod" and (.client_email | endswith("@housegains-prod.iam.gserviceaccount.com"))' "$GOOGLE_APPLICATION_CREDENTIALS" >/dev/null 2>&1; then
-            echo "FIREBASE_SERVICE_ACCOUNT_JSON must identify a housegains-prod service account." >&2
+          if ! jq -e '.project_id == "housegains" and (.client_email | endswith("@housegains.iam.gserviceaccount.com"))' "$GOOGLE_APPLICATION_CREDENTIALS" >/dev/null 2>&1; then
+            echo "FIREBASE_SERVICE_ACCOUNT_JSON must identify a housegains service account." >&2
             exit 1
           fi
-          echo "Verified housegains-prod service account ownership."
+          echo "Verified housegains service account ownership."
           args=(--app "$FIREBASE_IOS_APP_ID" --release-notes "Dev build ${{ github.run_number }} (${GITHUB_SHA::7})")
           [[ -z "$TESTER_GROUPS" ]] || args+=(--groups "$TESTER_GROUPS")
           ipa=$(ls "$RUNNER_TEMP"/export/*.ipa | head -n 1)
-          npx --yes firebase-tools@15.36.0 appdistribution:distribute --project housegains-prod "$ipa" "${args[@]}"
+          if ! npx --yes firebase-tools@15.36.0 appdistribution:distribute --project housegains "$ipa" "${args[@]}" >/dev/null 2>&1; then
+            echo "Firebase App Distribution upload failed." >&2
+            exit 1
+          fi
+          echo "Firebase App Distribution upload succeeded."
 
       - name: Upload build logs
         if: failure()
