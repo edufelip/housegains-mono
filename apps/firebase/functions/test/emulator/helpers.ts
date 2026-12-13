@@ -4,13 +4,15 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { expect } from 'vitest';
 
-// Runs only under `firebase emulators:exec`. Refusing to run without the emulator hosts
-// means these tests can never reach a real project.
+// Require the emulator hosts and a demo project so tests use emulated Firebase services.
 if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
-  throw new Error('Emulator tests must run under `firebase emulators:exec --only auth,firestore,functions`.');
+  throw new Error('Emulator tests must run under `npx --yes firebase-tools@15.36.0 emulators:exec --only auth,firestore,functions --project demo-housegains`.');
 }
 
-export const PROJECT_ID = process.env.GCLOUD_PROJECT ?? 'housegains-dev';
+export const PROJECT_ID = process.env.GCLOUD_PROJECT ?? 'demo-housegains';
+if (!PROJECT_ID.startsWith('demo-')) {
+  throw new Error('Emulator tests require a demo project. Use --project demo-housegains.');
+}
 const FUNCTIONS_HOST = process.env.FUNCTIONS_EMULATOR_HOST ?? '127.0.0.1:5001';
 const AUTH_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST;
 

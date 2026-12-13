@@ -1,4 +1,4 @@
-"""Check the production Google Sign-In URL scheme without network access."""
+"""Check both Google Sign-In URL schemes without network access."""
 
 import json
 import os
@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-from prepare_ios_info_plist import CheckError, prepare_info_plist, production_callback, read_plist
+from prepare_ios_info_plist import CheckError, google_callback, prepare_info_plist, read_plist
 
 
 MOBILE_DIR = Path(__file__).resolve().parents[1] / "apps/mobile"
@@ -83,6 +83,8 @@ def check_build_phase(mobile_dir):
     # Exercise the checked-in script with synthetic inputs and no Xcode installation.
     client = "offline.fixture.invalid"
     callback = "invalid.fixture.offline"
+    dev_client = "development.fixture.invalid"
+    dev_callback = "invalid.fixture.development"
     other_type = {"CFBundleURLName": "Google Sign-In", "CFBundleURLSchemes": ["app"]}
     renamed_type = {"CFBundleURLName": "Renamed", "CFBundleURLSchemes": ["another", callback]}
     inputs = {"CFBundleURLTypes": [renamed_type, other_type], "Unrelated": True}
@@ -90,12 +92,17 @@ def check_build_phase(mobile_dir):
         **inputs,
         "CFBundleURLTypes": [{**renamed_type, "CFBundleURLSchemes": ["another"]}, other_type],
     }
+    development = {
+        **inputs,
+        "CFBundleURLTypes": [{**renamed_type, "CFBundleURLSchemes": ["another", dev_callback]}, other_type],
+    }
     configurations = [
         ("Debug", "", "com.housegains.app", "dev", filtered),
         ("Release", "", "com.housegains.app", "prod", inputs),
-        ("Debug", "", "com.housegains.app.dev", "dev", filtered),
+        ("Debug", "", "com.housegains.app.dev", "dev", development),
         ("Release", "", "com.housegains.app.dev", "prod", filtered),
         ("Release", "dev", "com.housegains.app", "dev", filtered),
+        ("Release", "dev", "com.housegains.app.dev", "dev", development),
         ("Debug", "prod", "com.housegains.app", "prod", inputs),
     ]
     with tempfile.TemporaryDirectory() as directory:
@@ -117,7 +124,7 @@ def check_build_phase(mobile_dir):
             srcroot / "HouseGains/Info.plist",
         ]
         files[0].parent.mkdir(parents=True)
-        files[0].write_bytes(plistlib.dumps({"Fixture": "dev"}))
+        files[0].write_bytes(plistlib.dumps({"CLIENT_ID": dev_client, "REVERSED_CLIENT_ID": dev_callback}))
         files[1].write_bytes(plistlib.dumps({"CLIENT_ID": client, "REVERSED_CLIENT_ID": callback}))
         files[2].write_bytes(plistlib.dumps(inputs))
         helper = root / "scripts/prepare_ios_info_plist.py"
@@ -157,18 +164,19 @@ def check_build_phase(mobile_dir):
 
 def check(mobile_dir):
     native_dir = mobile_dir / "ios/HouseGains"
-    firebase = read_plist(native_dir / "Firebase/GoogleService-Info.prod.plist")
-    reversed_id = production_callback(firebase)
-    prepare_info_plist(read_plist(native_dir / "Info.plist"), reversed_id, "prod", "com.housegains.app")
+    prod = google_callback(read_plist(native_dir / "Firebase/GoogleService-Info.prod.plist"), "Production")
+    dev = google_callback(read_plist(native_dir / "Firebase/GoogleService-Info.dev.plist"), "Development")
+    prepare_info_plist(read_plist(native_dir / "Info.plist"), prod, dev, "prod", "com.housegains.app")
     check_build_phase(mobile_dir)
 
-    for variant in ("prod", "dev"):
+    for variant, label, expected, unexpected in (
+        ("prod", "production", prod, dev),
+        ("dev", "development", dev, prod),
+    ):
         scheme = expo_ios_scheme(mobile_dir, variant)
-        matches = reversed_id in scheme if isinstance(scheme, list) else scheme == reversed_id
-        if variant == "prod" and not matches:
-            raise CheckError("Expo production ios.scheme is missing the production Google Sign-In URL scheme.")
-        if variant == "dev" and matches:
-            raise CheckError("Expo development ios.scheme includes the production Google Sign-In URL scheme.")
+        schemes = scheme if isinstance(scheme, list) else [scheme]
+        if expected not in schemes or unexpected in schemes:
+            raise CheckError(f"Expo {label} ios.scheme must include only its own Google Sign-In URL scheme.")
 
 
 def main():

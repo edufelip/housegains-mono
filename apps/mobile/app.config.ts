@@ -64,7 +64,7 @@ const VARIANT_IDENTIFIERS: Record<AppVariant, VariantConfig> = {
     name: 'HouseGains Dev',
     iosBundleId: 'com.housegains.app.dev',
     androidPackage: 'com.housegains.app.dev',
-    firebaseProject: 'housegains-dev',
+    firebaseProject: 'housegains-prod',
   },
   prod: {
     name: 'HouseGains',
@@ -92,9 +92,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     userInterfaceStyle: 'automatic',
     newArchEnabled: true,
     ios: {
-      ...(variant === 'prod'
-        ? { scheme: 'com.googleusercontent.apps.911919552410-n5vtapec3lepdg6djp96rojs1lcmi68m' }
-        : {}),
+      scheme:
+        variant === 'prod'
+          ? 'com.googleusercontent.apps.911919552410-n5vtapec3lepdg6djp96rojs1lcmi68m'
+          : 'com.googleusercontent.apps.911919552410-lvi3j63jjn3vup5h6a2pthfr3d0t5qgv',
       supportsTablet: false,
       bundleIdentifier: iosBundleId,
       associatedDomains: ['applinks:housegains.app'],

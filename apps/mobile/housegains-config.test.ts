@@ -12,17 +12,21 @@ test('HouseGains build identity is isolated from the source product', () => {
   assert.ok(config.android?.package?.startsWith('com.housegains.app'));
 });
 
-test('iPhone-only build with the HouseGains Firebase project per variant', () => {
+test('both variants share Firebase and keep separate native app IDs', () => {
   const previous = process.env.APP_VARIANT;
   try {
     process.env.APP_VARIANT = 'dev';
     const dev = configure({ config: {} } as never);
     assert.equal(dev.ios?.supportsTablet, false);
-    assert.equal((dev.extra as Record<string, unknown>).firebaseProject, 'housegains-dev');
+    assert.equal(dev.extra?.firebaseProject, 'housegains-prod');
+    assert.equal(dev.ios?.bundleIdentifier, 'com.housegains.app.dev');
+    assert.equal(dev.android?.package, 'com.housegains.app.dev');
     process.env.APP_VARIANT = 'prod';
     const prod = configure({ config: {} } as never);
-    assert.equal((prod.extra as Record<string, unknown>).firebaseProject, 'housegains-prod');
+    assert.equal(prod.ios?.supportsTablet, false);
+    assert.equal(prod.extra?.firebaseProject, 'housegains-prod');
     assert.equal(prod.ios?.bundleIdentifier, 'com.housegains.app');
+    assert.equal(prod.android?.package, 'com.housegains.app');
   } finally {
     if (previous === undefined) delete process.env.APP_VARIANT;
     else process.env.APP_VARIANT = previous;

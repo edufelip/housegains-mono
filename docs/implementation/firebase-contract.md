@@ -5,20 +5,23 @@ local-only `HouseholdClient` adapter. Decided 2026-11-13.
 
 ## Projects
 
-| Variant | Current Firebase project | iOS bundle | Android package |
+| Variant | Firebase project | iOS bundle | Android package |
 | --- | --- | --- | --- |
-| dev | HouseGains Dev (`housegains-dev`, `988651433934`) | `com.housegains.app.dev` | `com.housegains.app.dev` |
+| dev | HouseGains (`housegains-prod`, `911919552410`) | `com.housegains.app.dev` | `com.housegains.app.dev` |
 | release | HouseGains (`housegains-prod`, `911919552410`) | `com.housegains.app` | `com.housegains.app` |
 
-Both dev app IDs are registered in HouseGains Dev, where Firebase Auth is
-uninitialized. HouseGains has billing, Apple sign-in enabled, and an active
-`ensureProfile` in `us-central1`. Its iOS and Android registrations cover only
-`com.housegains.app`.
+Both variants share Firebase Auth users, Firestore data, Cloud Functions, and
+Remote Config. Each native build requires a registered app for its bundle ID or
+package and matching native Firebase config from HouseGains. For QA on shared
+Firebase, use dedicated test accounts and households. Use emulators for tests
+that reset data or exercise destructive flows.
 
-The intended setup is for both variants to use HouseGains. Switching the dev
-variant requires its iOS and Android registrations and matching Firebase config
-from HouseGains. Once linked to the same project, both variants share Firebase
-Auth users and Firestore data.
+The CLI has no default project in source control. Both `dev` and `prod` select
+the live project. Always specify `--project prod` for an approved deployment.
+Use `--project demo-housegains` for local emulators.
+
+Emulator tests use `demo-housegains` by default and require Auth and Firestore
+emulator hosts and a `demo-` project ID.
 
 Region for Functions: `us-central1`. Firestore: `(default)` database, `nam5`.
 Hosting serves `https://housegains.app` (prod) from `apps/firebase/hosting/public`.
@@ -28,7 +31,7 @@ Hosting serves `https://housegains.app` (prod) from `apps/firebase/hosting/publi
 ```
 apps/firebase/
   firebase.json            # firestore, functions, hosting, emulators
-  .firebaserc              # aliases: dev -> housegains-dev, prod -> housegains-prod
+  .firebaserc              # dev and prod resolve to housegains-prod, no default
   firestore.rules
   firestore.indexes.json
   functions/               # TypeScript, Node 22, firebase-functions v6 (2nd gen)
@@ -47,19 +50,22 @@ Google Sign-In uses the trimmed `EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID`
 from `apps/mobile/app.config.ts`. Expo passes it through `extra.googleAuth.webClientId`
 to `googleWebClientId()` and `GoogleSignin.configure`. An empty value hides the
 Google button. CI and Android App Distribution pass the repository variable
-`GOOGLE_OAUTH_WEB_CLIENT_ID` to the production preflight.
+`EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID` to the release-package preflight.
 
 Run `python3 -B scripts/check_android_google_sign_in.py` from the repo root with
 Bun on PATH. It requires both a type-3 web client and a type-1 Android client
 under the `com.housegains.app` entry in the production `google-services.json`.
 A configured web ID must match a type-3 client there. This strict check runs
 in a separate CI job and blocks Android App Distribution before signing, even
-for a dev APK. It does not change the Firebase project used by that APK.
+for a dev APK. Its validation covers `com.housegains.app` only. Google Sign-In for
+`com.housegains.app.dev` requires its own Android OAuth client for the signing
+certificate in the shared project.
 
 On iOS, the Xcode Firebase phase uses Python 3 to match the production
-`REVERSED_CLIENT_ID` by scheme value. Only the production Firebase environment
-and `com.housegains.app` bundle together retain the callback in the derived
-Info.plist. The offline `python3 -B scripts/check_ios_google_sign_in.py` check
+`REVERSED_CLIENT_ID` by scheme value. The derived Info.plist keeps
+the production callback for `prod` with `com.housegains.app` and substitutes
+the dev plist's callback for `dev` with `com.housegains.app.dev`. A mismatched
+pair gets neither callback. The offline `python3 -B scripts/check_ios_google_sign_in.py` check
 exercises the phase with fixtures and validates the native and Expo schemes.
 
 For iOS App Distribution, native Apple sign-in requires initialized Firebase
@@ -290,10 +296,10 @@ Paths: `gamification/config` (the rule-set pointer, written by publish/rollback 
 A second Firebase Hosting site serves the gamification admin app (contract Part C10):
 `firebase.json` maps hosting target `admin` to `apps/firebase/hosting/admin`, where the
 admin app's Vite build writes (Hosting only serves folders inside the Firebase project; a Vite + React +
-TypeScript SPA; every route rewrites to `/index.html`). The site ids are linked in
-`.firebaserc` (`housegains-admin-dev` / `housegains-admin-prod`; the main site is target
-`site`). The admin sites must be created in the Firebase console before the first
-`firebase deploy --only hosting:admin`. The app signs in with Firebase Auth (Google) and
+TypeScript SPA; every route rewrites to `/index.html`). The `admin` target maps to
+`housegains-admin-prod` in `.firebaserc`; the main site is target `site`.
+The admin site must be created in the Firebase console before the first
+`npx --yes firebase-tools@15.36.0 deploy --only hosting:admin --project prod`. The app signs in with Firebase Auth (Google) and
 only ID tokens carrying the `admin: true` custom claim may call the `admin*` callables.
 
 ## Remote Config

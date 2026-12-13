@@ -22,22 +22,25 @@ def read_plist(path):
     return config
 
 
-def production_callback(firebase):
+def google_callback(firebase, variant):
     for field in ("CLIENT_ID", "REVERSED_CLIENT_ID"):
         value = firebase.get(field)
         if not isinstance(value, str) or not value.strip():
-            raise CheckError(f"Production Firebase plist requires a nonempty {field}.")
+            raise CheckError(f"{variant} Firebase plist requires a nonempty {field}.")
     client_id = firebase["CLIENT_ID"]
     callback = firebase["REVERSED_CLIENT_ID"]
     if (
         not re.fullmatch(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+", client_id)
         or callback != ".".join(reversed(client_id.split(".")))
     ):
-        raise CheckError("Production Firebase REVERSED_CLIENT_ID does not reverse CLIENT_ID.")
+        raise CheckError(f"{variant} Firebase REVERSED_CLIENT_ID does not reverse CLIENT_ID.")
     return callback
 
 
-def prepare_info_plist(info, callback, firebase_env, bundle_id):
+def prepare_info_plist(info, callback, dev_callback, firebase_env, bundle_id):
+    if callback == dev_callback:
+        raise CheckError("Production and development Google Sign-In callbacks must differ.")
+
     url_types = info.get("CFBundleURLTypes")
     if not isinstance(url_types, list):
         raise CheckError("Native Info.plist requires a CFBundleURLTypes array.")
@@ -47,6 +50,8 @@ def prepare_info_plist(info, callback, firebase_env, bundle_id):
         schemes = url_type.get("CFBundleURLSchemes") if isinstance(url_type, dict) else None
         if not isinstance(schemes, list) or any(not isinstance(scheme, str) for scheme in schemes):
             raise CheckError("Native Info.plist contains an invalid URL scheme list.")
+        if dev_callback in schemes:
+            raise CheckError("Native Info.plist already contains the development callback.")
         matches.extend([index] * schemes.count(callback))
 
     if len(matches) != 1:
@@ -57,7 +62,11 @@ def prepare_info_plist(info, callback, firebase_env, bundle_id):
     index = matches[0]
     updated_types = url_types.copy()
     url_type = updated_types[index]
-    schemes = [scheme for scheme in url_type["CFBundleURLSchemes"] if scheme != callback]
+    schemes = url_type["CFBundleURLSchemes"].copy()
+    if firebase_env == "dev" and bundle_id == "com.housegains.app.dev":
+        schemes[schemes.index(callback)] = dev_callback
+    else:
+        schemes.remove(callback)
     if schemes:
         updated_types[index] = {**url_type, "CFBundleURLSchemes": schemes}
     else:
@@ -67,8 +76,13 @@ def prepare_info_plist(info, callback, firebase_env, bundle_id):
 
 def main(firebase_path, input_path, output_path, firebase_env, bundle_id):
     try:
-        callback = production_callback(read_plist(Path(firebase_path)))
-        info = prepare_info_plist(read_plist(Path(input_path)), callback, firebase_env, bundle_id)
+        prod_path = Path(firebase_path)
+        dev_path = prod_path.with_name("GoogleService-Info.dev.plist")
+        callback = google_callback(read_plist(prod_path), "Production")
+        dev_callback = google_callback(read_plist(dev_path), "Development")
+        info = prepare_info_plist(
+            read_plist(Path(input_path)), callback, dev_callback, firebase_env, bundle_id
+        )
         Path(output_path).write_bytes(plistlib.dumps(info))
     except CheckError as error:
         print(error, file=sys.stderr)

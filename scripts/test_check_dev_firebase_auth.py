@@ -14,9 +14,10 @@ class FirebaseAuthCheckTest(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.plist = Path(directory.name) / "dev.plist"
         self.config = {
-            "PROJECT_ID": "housegains-dev",
-            "GCM_SENDER_ID": "988651433934",
+            "PROJECT_ID": "housegains-prod",
+            "GCM_SENDER_ID": "911919552410",
             "BUNDLE_ID": "com.housegains.app.dev",
+            "GOOGLE_APP_ID": "1:911919552410:ios:4de0babcf1b3b93a2f4c23",
             "API_KEY": "mock-key",
         }
         connection = patch("check_dev_firebase_auth.http.client.HTTPSConnection")
@@ -35,7 +36,7 @@ class FirebaseAuthCheckTest(unittest.TestCase):
         return response
 
     def test_initialized_project(self):
-        for body in (b'{"projectId":"housegains-dev"}', b'{"projectId":"988651433934"}'):
+        for body in (b'{"projectId":"housegains-prod"}', b'{"projectId":"911919552410"}'):
             with self.subTest(body=body):
                 response = self.set_response(200, body)
                 self.assertIsNone(self.run_check())
@@ -51,7 +52,7 @@ class FirebaseAuthCheckTest(unittest.TestCase):
         self.set_response(400, b'{"error":{"message":"CONFIGURATION_NOT_FOUND"}}')
         self.assertEqual(
             self.run_check(),
-            "Firebase Auth configuration is missing in the plist's current project, housegains-dev. "
+            "Firebase Auth configuration is missing in the plist's current project, housegains-prod. "
             "Verify that com.housegains.app.dev is registered as an iOS app in the intended Firebase project "
             "and that the plist comes from that registration.",
         )
@@ -69,7 +70,7 @@ class FirebaseAuthCheckTest(unittest.TestCase):
         self.assertEqual(self.connection.request.call_count, 1)
 
     def test_unexpected_success_response(self):
-        for body in (b"mock-key", b"{}", b'{"projectId":"wrong-project"}'):
+        for body in (b"mock-key", b"{}", b'{"projectId":"wrong-project"}', b'{"projectId":"123456789012"}'):
             with self.subTest(body=body):
                 self.set_response(200, body)
                 self.assertEqual(self.run_check(), "Firebase Auth returned an unexpected response.")
@@ -79,6 +80,7 @@ class FirebaseAuthCheckTest(unittest.TestCase):
             ("PROJECT_ID", "target project"),
             ("GCM_SENDER_ID", "target project"),
             ("BUNDLE_ID", "target bundle"),
+            ("GOOGLE_APP_ID", "target the registered iOS dev Firebase app"),
             ("API_KEY", "missing or invalid API_KEY"),
         ):
             with self.subTest(field=field), patch.dict(self.config, {field: ""}):
