@@ -1,4 +1,7 @@
+import auth from '@react-native-firebase/auth';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
 import React from 'react';
 import { Pressable, Text } from 'react-native';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
@@ -29,6 +32,7 @@ function AuthProbe() {
         onPress={() => void value.signInWithEmail('member@example.com', 'pw')}
       />
       <Pressable testID="auth.clearProblem" onPress={() => value.clearSignInProblem()} />
+      <Pressable testID="auth.apple" onPress={() => value.signInWithApple()} />
       <Pressable
         testID="auth.register"
         onPress={() => void value.createAccountWithEmail('New Name', 'member@example.com', 'pw')}
@@ -65,6 +69,61 @@ it('creates a missing profile once through the central auth-state path', async (
 
   await waitFor(() => expect(view.getByText('signedIn')).toBeTruthy());
   expect(fake.calls.map(({ name }: { name: string }) => name)).toEqual(['ensureProfile']);
+});
+
+it('exchanges the Apple credential and creates a missing profile with the first sign-in name', async () => {
+  const rawNonce = '123456781234423482341234567890ab';
+  const hashedNonce = 'hashed-nonce';
+  jest.mocked(Crypto.randomUUID).mockReturnValueOnce('12345678-1234-4234-8234-1234567890ab');
+  jest.mocked(Crypto.digestStringAsync).mockResolvedValueOnce(hashedNonce);
+  jest.mocked(AppleAuthentication.signInAsync).mockResolvedValueOnce({
+    user: 'apple-user',
+    state: null,
+    email: null,
+    identityToken: 'apple-identity-token',
+    authorizationCode: null,
+    realUserStatus: 1,
+    fullName: {
+      givenName: 'Avery',
+      familyName: 'Morgan',
+      namePrefix: null,
+      middleName: null,
+      nameSuffix: null,
+      nickname: null,
+    },
+  });
+  const appleUser = { ...user, displayName: null };
+  fake.currentUser = null;
+  const exchange = jest.mocked(auth().signInWithCredential);
+  const view = await renderAuth();
+  await waitFor(() => expect(fake.authStateListener).toBeDefined());
+  await fireEvent.press(view.getByTestId('auth.apple'));
+
+  expect(Crypto.digestStringAsync).toHaveBeenCalledWith(
+    Crypto.CryptoDigestAlgorithm.SHA256,
+    rawNonce,
+  );
+  expect(AppleAuthentication.signInAsync).toHaveBeenCalledWith({
+    requestedScopes: [
+      AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+      AppleAuthentication.AppleAuthenticationScope.EMAIL,
+    ],
+    nonce: hashedNonce,
+  });
+  const credential = jest.mocked(auth.AppleAuthProvider.credential);
+  expect(credential).toHaveBeenCalledWith('apple-identity-token', rawNonce);
+  expect(exchange).toHaveBeenCalledWith(credential.mock.results[0]?.value);
+
+  fake.currentUser = appleUser;
+  await act(async () => fake.authStateListener?.(appleUser));
+
+  await waitFor(() => expect(view.getByText('signedIn')).toBeTruthy());
+  expect(fake.calls).toEqual([
+    {
+      name: 'ensureProfile',
+      data: { displayName: 'Avery Morgan', locale: 'en-US', themeId: 'soft' },
+    },
+  ]);
 });
 
 it('ignores a late auth-state result for a different current account', async () => {

@@ -33,6 +33,13 @@ apps/firebase/
 Firebase Auth providers: Apple, Google, Email/Password (Firebase sends the reset email).
 Every callable requires `request.auth`. `uid` is the member id everywhere.
 
+For iOS App Distribution, Firebase Auth must be initialized in the dev project,
+with the Apple provider enabled for native iOS sign-in only. After sign-in, the
+app reads the user's own `users/{uid}` document and calls `ensureProfile` in
+`us-central1` if the document is missing. The iOS workflow checks Auth
+initialization only. Apple provider enablement and deployment of `ensureProfile`
+require separate verification.
+
 ## Data model (Firestore)
 
 All timestamps are Firestore `Timestamp`. Ids are Firestore auto-ids unless stated.

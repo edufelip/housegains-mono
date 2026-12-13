@@ -121,6 +121,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check dev Firebase Auth initialization
+        run: python3 ../../scripts/check_dev_firebase_auth.py ios/HouseGains/Firebase/GoogleService-Info.dev.plist
+
       - name: Select Xcode 26
         shell: bash
         run: |
