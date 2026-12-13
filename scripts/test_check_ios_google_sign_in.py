@@ -11,6 +11,8 @@ from check_ios_google_sign_in import MOBILE_DIR, CheckError, check, check_build_
 
 CLIENT_ID = "offline.fixture.invalid"
 REVERSED_ID = "invalid.fixture.offline"
+DEV_CLIENT_ID = "development.fixture.invalid"
+DEV_REVERSED_ID = "invalid.fixture.development"
 
 
 class GoogleSignInCheckTest(unittest.TestCase):
@@ -23,6 +25,7 @@ class GoogleSignInCheckTest(unittest.TestCase):
         self.firebase.parent.mkdir(parents=True)
         self.info = native / "Info.plist"
         self.write_firebase(CLIENT_ID, REVERSED_ID)
+        self.write_firebase(DEV_CLIENT_ID, DEV_REVERSED_ID, variant="dev")
         self.app_type = {"CFBundleURLSchemes": ["housegains", "app", "expo"]}
         self.google_type = {
             "CFBundleURLName": "Google Sign-In",
@@ -35,16 +38,17 @@ class GoogleSignInCheckTest(unittest.TestCase):
         self.project.parent.mkdir()
         shutil.copyfile(MOBILE_DIR / project_path, self.project)
 
-    def write_firebase(self, client, reversed_id):
+    def write_firebase(self, client, reversed_id, variant="prod"):
         values = {"CLIENT_ID": client, "REVERSED_CLIENT_ID": reversed_id}
-        self.firebase.write_bytes(plistlib.dumps({
+        path = self.firebase.with_name(f"GoogleService-Info.{variant}.plist")
+        path.write_bytes(plistlib.dumps({
             key: value for key, value in values.items() if value is not None
         }))
 
     def write_info(self, url_types):
         self.info.write_bytes(plistlib.dumps({"CFBundleURLTypes": url_types}))
 
-    def write_expo(self, prod=REVERSED_ID, dev=None):
+    def write_expo(self, prod=REVERSED_ID, dev=DEV_REVERSED_ID):
         (self.mobile / "app.config.ts").write_text(
             "export default () => ({ ios: { scheme: process.env.APP_VARIANT === 'prod'"
             f" ? {json.dumps(prod)} : {json.dumps(dev)} }} }});\n",
@@ -144,8 +148,23 @@ class GoogleSignInCheckTest(unittest.TestCase):
                     check(self.mobile)
 
     def test_production_scheme_in_development(self):
-        self.write_expo(dev=[REVERSED_ID])
+        self.write_expo(dev=[DEV_REVERSED_ID, REVERSED_ID])
         with self.assertRaisesRegex(CheckError, "Expo development ios.scheme"):
+            check(self.mobile)
+
+    def test_missing_development_scheme(self):
+        self.write_expo(dev=None)
+        with self.assertRaisesRegex(CheckError, "Expo development ios.scheme"):
+            check(self.mobile)
+
+    def test_development_scheme_in_production(self):
+        self.write_expo(prod=[REVERSED_ID, DEV_REVERSED_ID])
+        with self.assertRaisesRegex(CheckError, "Expo production ios.scheme"):
+            check(self.mobile)
+
+    def test_shared_callback(self):
+        self.write_firebase(CLIENT_ID, REVERSED_ID, variant="dev")
+        with self.assertRaisesRegex(CheckError, "callbacks must differ"):
             check(self.mobile)
 
     def test_bun_failure_hides_output(self):

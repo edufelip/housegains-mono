@@ -14,6 +14,6 @@
     "mobile:start": "cd apps/mobile && bunx expo start",
     "mobile:android": "cd apps/mobile && bunx expo run:android",
     "mobile:ios": "cd apps/mobile && bunx expo run:ios",
-    "firebase:emulators": "cd apps/firebase && npx -y firebase-tools@14 emulators:start"
+    "firebase:emulators": "cd apps/firebase && npx --yes firebase-tools@15.36.0 emulators:start --project demo-housegains"
   }
 }

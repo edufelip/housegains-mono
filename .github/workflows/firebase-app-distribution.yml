@@ -1,9 +1,9 @@
 name: Firebase App Distribution
 
 # Manual only: builds the signed dev variant (com.housegains.app.dev) and uploads it to
-# Firebase App Distribution in the housegains-dev project.
+# Firebase App Distribution in the housegains-prod project.
 #
-# Needs the FIREBASE_SERVICE_ACCOUNT_JSON secret (a housegains-dev service account with the
+# Needs the FIREBASE_SERVICE_ACCOUNT_JSON secret (a housegains-prod service account with the
 # "Firebase App Distribution Admin" role). Optional repo variable FIREBASE_TESTER_GROUPS is a
 # comma-separated list of App Distribution group aliases; when empty the release is uploaded
 # without notifying anyone.
@@ -28,9 +28,8 @@ permissions:
   contents: read
 
 env:
-  FIREBASE_TOOLS_VERSION: 15.35.0
-  FIREBASE_ANDROID_APP_ID: 1:988651433934:android:4144650996abfff83a459f
-  FIREBASE_IOS_APP_ID: 1:988651433934:ios:1af966a3195281063a459f
+  FIREBASE_ANDROID_APP_ID: 1:911919552410:android:10e02f336bd535ec2f4c23
+  FIREBASE_IOS_APP_ID: 1:911919552410:ios:4de0babcf1b3b93a2f4c23
 
 jobs:
   android:
@@ -44,7 +43,7 @@ jobs:
     env:
       APP_VARIANT: dev
       EXPO_PUBLIC_GOOGLE_OAUTH_ANDROID_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_ANDROID_CLIENT_ID }}
-      EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_WEB_CLIENT_ID }}
+      EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
 
@@ -85,7 +84,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: housegains-dev-${{ github.run_number }}.apk
+          name: housegains-qa-${{ github.run_number }}.apk
           path: apps/mobile/android/app/build/outputs/apk/dev/release/*.apk
 
       - name: Upload to Firebase App Distribution
@@ -97,10 +96,15 @@ jobs:
           [[ -n "$SERVICE_ACCOUNT_JSON" ]] || { echo "FIREBASE_SERVICE_ACCOUNT_JSON secret is missing." >&2; exit 1; }
           printf '%s' "$SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          if ! jq -e '.project_id == "housegains-prod" and (.client_email | endswith("@housegains-prod.iam.gserviceaccount.com"))' "$GOOGLE_APPLICATION_CREDENTIALS" >/dev/null 2>&1; then
+            echo "FIREBASE_SERVICE_ACCOUNT_JSON must identify a housegains-prod service account." >&2
+            exit 1
+          fi
+          echo "Verified housegains-prod service account ownership."
           args=(--app "$FIREBASE_ANDROID_APP_ID" --release-notes "Dev build ${{ github.run_number }} (${GITHUB_SHA::7})")
           [[ -z "$TESTER_GROUPS" ]] || args+=(--groups "$TESTER_GROUPS")
           apk=$(ls android/app/build/outputs/apk/dev/release/*.apk | head -n 1)
-          npx --yes "firebase-tools@$FIREBASE_TOOLS_VERSION" appdistribution:distribute "$apk" "${args[@]}"
+          npx --yes firebase-tools@15.36.0 appdistribution:distribute --project housegains-prod "$apk" "${args[@]}"
 
       - name: Remove keys
         if: always()
@@ -117,7 +121,7 @@ jobs:
     env:
       APP_VARIANT: dev
       EXPO_PUBLIC_GOOGLE_OAUTH_IOS_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_IOS_CLIENT_ID }}
-      EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_WEB_CLIENT_ID }}
+      EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID }}
       ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
       TEAM_ID: L4N9Z3Z82V
@@ -207,7 +211,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: housegains-dev-${{ github.run_number }}.ipa
+          name: housegains-qa-${{ github.run_number }}.ipa
           path: ${{ runner.temp }}/export/*.ipa
 
       - name: Upload to Firebase App Distribution
@@ -219,10 +223,15 @@ jobs:
           [[ -n "$SERVICE_ACCOUNT_JSON" ]] || { echo "FIREBASE_SERVICE_ACCOUNT_JSON secret is missing." >&2; exit 1; }
           printf '%s' "$SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          if ! jq -e '.project_id == "housegains-prod" and (.client_email | endswith("@housegains-prod.iam.gserviceaccount.com"))' "$GOOGLE_APPLICATION_CREDENTIALS" >/dev/null 2>&1; then
+            echo "FIREBASE_SERVICE_ACCOUNT_JSON must identify a housegains-prod service account." >&2
+            exit 1
+          fi
+          echo "Verified housegains-prod service account ownership."
           args=(--app "$FIREBASE_IOS_APP_ID" --release-notes "Dev build ${{ github.run_number }} (${GITHUB_SHA::7})")
           [[ -z "$TESTER_GROUPS" ]] || args+=(--groups "$TESTER_GROUPS")
           ipa=$(ls "$RUNNER_TEMP"/export/*.ipa | head -n 1)
-          npx --yes "firebase-tools@$FIREBASE_TOOLS_VERSION" appdistribution:distribute "$ipa" "${args[@]}"
+          npx --yes firebase-tools@15.36.0 appdistribution:distribute --project housegains-prod "$ipa" "${args[@]}"
 
       - name: Upload build logs
         if: failure()

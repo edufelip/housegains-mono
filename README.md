@@ -66,7 +66,7 @@ Firebase emulator tests (needs Java):
 
 ```bash
 cd apps/firebase
-npx -y firebase-tools@14 emulators:exec --only auth,firestore,functions --project demo-housegains "cd functions && npm run test:emulator"
+npx --yes firebase-tools@15.36.0 emulators:exec --only auth,firestore,functions --project demo-housegains "cd functions && npm run test:emulator"
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the mobile, Firebase and admin checks on every pull request and on pushes to `main`.
