@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1096770967095-pvoebkqr8cc076kccthk3nb9r9h6fd9e.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.housegains.app",
+            "certificate_hash": "8968a0f67a2ac50d2c3e820e226a7be5b642fc4e"
+          }
+        },
+        {
           "client_id": "1096770967095-qg1n37qfg8gippu38vf18rk27lvhmjer.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -49,6 +57,14 @@
         }
       },
       "oauth_client": [
+        {
+          "client_id": "1096770967095-il9jcjb987avur8ld6bchgilkol7tamj.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.housegains.app.dev",
+            "certificate_hash": "8968a0f67a2ac50d2c3e820e226a7be5b642fc4e"
+          }
+        },
         {
           "client_id": "1096770967095-qg1n37qfg8gippu38vf18rk27lvhmjer.apps.googleusercontent.com",
           "client_type": 3
