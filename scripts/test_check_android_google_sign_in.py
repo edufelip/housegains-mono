@@ -44,9 +44,12 @@ class AndroidGoogleSignInCheckTest(unittest.TestCase):
         )
         self.write_firebase([client(PACKAGE, [WEB, ANDROID])])
 
-    def write_firebase(self, clients, project="housegains-prod"):
+    def write_firebase(self, clients, project="housegains", project_number="1096770967095"):
         self.firebase.write_text(
-            json.dumps({"project_info": {"project_id": project}, "client": clients}),
+            json.dumps({
+                "project_info": {"project_id": project, "project_number": project_number},
+                "client": clients,
+            }),
             encoding="utf-8",
         )
 
@@ -129,7 +132,14 @@ class AndroidGoogleSignInCheckTest(unittest.TestCase):
     def test_wrong_project(self):
         self.write_firebase([client(PACKAGE, [WEB, ANDROID])], project="fixture-private")
         with self.assertRaisesRegex(
-            CheckError, r"^Production google-services\.json must use Firebase project housegains-prod\.$"
+            CheckError, r"^Production google-services\.json must use Firebase project housegains\.$"
+        ):
+            check(self.mobile)
+
+    def test_wrong_project_number(self):
+        self.write_firebase([client(PACKAGE, [WEB, ANDROID])], project_number="000000000000")
+        with self.assertRaisesRegex(
+            CheckError, r"^Production google-services\.json must use Firebase project number 1096770967095\.$"
         ):
             check(self.mobile)
 

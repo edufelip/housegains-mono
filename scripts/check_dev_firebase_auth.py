@@ -19,11 +19,11 @@ def check(plist_path):
 
     if not isinstance(config, dict):
         return "Invalid iOS dev Firebase plist."
-    if config.get("PROJECT_ID") != "housegains-prod" or config.get("GCM_SENDER_ID") != "911919552410":
-        return "The Firebase plist must target project housegains-prod (911919552410)."
+    if config.get("PROJECT_ID") != "housegains" or config.get("GCM_SENDER_ID") != "1096770967095":
+        return "The Firebase plist must target project housegains (1096770967095)."
     if config.get("BUNDLE_ID") != "com.housegains.app.dev":
         return "The Firebase plist must target bundle com.housegains.app.dev."
-    if config.get("GOOGLE_APP_ID") != "1:911919552410:ios:4de0babcf1b3b93a2f4c23":
+    if config.get("GOOGLE_APP_ID") != "1:1096770967095:ios:cdfc6b6f7cf10b1907d1b2":
         return "The Firebase plist must target the registered iOS dev Firebase app."
     api_key = config.get("API_KEY")
     if not isinstance(api_key, str) or not api_key or not api_key.isascii() or not all(
@@ -58,7 +58,7 @@ def check(plist_path):
             )
         return "Firebase Auth readiness request failed (HTTP 400)."
 
-    if isinstance(payload, dict) and payload.get("projectId") in ("housegains-prod", "911919552410"):
+    if isinstance(payload, dict) and payload.get("projectId") in ("housegains", "1096770967095"):
         return None
     return "Firebase Auth returned an unexpected response."
 
@@ -70,7 +70,7 @@ def main():
     if error:
         print(error, file=sys.stderr)
         return 1
-    print("Firebase Auth is initialized in housegains-prod. Provider enablement is outside this check.")
+    print("Firebase Auth is initialized in housegains. Provider enablement is outside this check.")
     return 0
 
 

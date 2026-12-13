@@ -7,8 +7,8 @@ local-only `HouseholdClient` adapter. Decided 2026-11-13.
 
 | Variant | Firebase project | iOS bundle | Android package |
 | --- | --- | --- | --- |
-| dev | HouseGains (`housegains-prod`, `911919552410`) | `com.housegains.app.dev` | `com.housegains.app.dev` |
-| release | HouseGains (`housegains-prod`, `911919552410`) | `com.housegains.app` | `com.housegains.app` |
+| dev | HouseGains (`housegains`, `1096770967095`) | `com.housegains.app.dev` | `com.housegains.app.dev` |
+| release | HouseGains (`housegains`, `1096770967095`) | `com.housegains.app` | `com.housegains.app` |
 
 Both variants share Firebase Auth users, Firestore data, Cloud Functions, and
 Remote Config. Each native build requires a registered app for its bundle ID or
@@ -16,22 +16,22 @@ package and matching native Firebase config from HouseGains. For QA on shared
 Firebase, use dedicated test accounts and households. Use emulators for tests
 that reset data or exercise destructive flows.
 
-The CLI has no default project in source control. Both `dev` and `prod` select
-the live project. Always specify `--project prod` for an approved deployment.
+The CLI aliases `default`, `dev`, and `prod` all select the live project `housegains`. Always specify `--project prod` for an approved deployment.
 Use `--project demo-housegains` for local emulators.
 
 Emulator tests use `demo-housegains` by default and require Auth and Firestore
 emulator hosts and a `demo-` project ID.
 
 Region for Functions: `us-central1`. Firestore: `(default)` database, `nam5`.
-Hosting serves `https://housegains.app` (prod) from `apps/firebase/hosting/public`.
+The Hosting target `site` maps to the primary site ID `housegains` and uses
+`apps/firebase/hosting/public`. The public domain is `https://housegains.app`.
 
 ## Repository layout
 
 ```
 apps/firebase/
   firebase.json            # firestore, functions, hosting, emulators
-  .firebaserc              # dev and prod resolve to housegains-prod, no default
+  .firebaserc              # default, dev, and prod resolve to housegains
   firestore.rules
   firestore.indexes.json
   functions/               # TypeScript, Node 22, firebase-functions v6 (2nd gen)
@@ -53,7 +53,8 @@ Google button. CI and Android App Distribution pass the repository variable
 `EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID` to the release-package preflight.
 
 Run `python3 -B scripts/check_android_google_sign_in.py` from the repo root with
-Bun on PATH. It requires both a type-3 web client and a type-1 Android client
+Bun on PATH. It checks the Firebase project ID and number and requires both
+a type-3 web client and a type-1 Android client
 under the `com.housegains.app` entry in the production `google-services.json`.
 A configured web ID must match a type-3 client there. This strict check runs
 in a separate CI job and blocks Android App Distribution before signing, even
@@ -293,13 +294,16 @@ Paths: `gamification/config` (the rule-set pointer, written by publish/rollback 
 
 ### Admin site (target `admin`)
 
-A second Firebase Hosting site serves the gamification admin app (contract Part C10):
+The gamification admin app uses a separate Firebase Hosting target (contract Part C10).
 `firebase.json` maps hosting target `admin` to `apps/firebase/hosting/admin`, where the
 admin app's Vite build writes (Hosting only serves folders inside the Firebase project; a Vite + React +
-TypeScript SPA; every route rewrites to `/index.html`). The `admin` target maps to
-`housegains-admin-prod` in `.firebaserc`; the main site is target `site`.
-The admin site must be created in the Firebase console before the first
-`npx --yes firebase-tools@15.36.0 deploy --only hosting:admin --project prod`. The app signs in with Firebase Auth (Google) and
+TypeScript SPA; every route rewrites to `/index.html`). The `admin` target is
+unbound in `.firebaserc`. Before an approved admin deployment, verify the admin
+site ID in the `housegains` project, create the site if needed, and bind that
+site ID to `admin`. Scope approved main-site deployments to `hosting:site`
+while the admin target is unbound.
+
+The app signs in with Firebase Auth (Google) and
 only ID tokens carrying the `admin: true` custom claim may call the `admin*` callables.
 
 ## Remote Config

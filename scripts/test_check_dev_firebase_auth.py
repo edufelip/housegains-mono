@@ -14,10 +14,10 @@ class FirebaseAuthCheckTest(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.plist = Path(directory.name) / "dev.plist"
         self.config = {
-            "PROJECT_ID": "housegains-prod",
-            "GCM_SENDER_ID": "911919552410",
+            "PROJECT_ID": "housegains",
+            "GCM_SENDER_ID": "1096770967095",
             "BUNDLE_ID": "com.housegains.app.dev",
-            "GOOGLE_APP_ID": "1:911919552410:ios:4de0babcf1b3b93a2f4c23",
+            "GOOGLE_APP_ID": "1:1096770967095:ios:cdfc6b6f7cf10b1907d1b2",
             "API_KEY": "mock-key",
         }
         connection = patch("check_dev_firebase_auth.http.client.HTTPSConnection")
@@ -36,7 +36,7 @@ class FirebaseAuthCheckTest(unittest.TestCase):
         return response
 
     def test_initialized_project(self):
-        for body in (b'{"projectId":"housegains-prod"}', b'{"projectId":"911919552410"}'):
+        for body in (b'{"projectId":"housegains"}', b'{"projectId":"1096770967095"}'):
             with self.subTest(body=body):
                 response = self.set_response(200, body)
                 self.assertIsNone(self.run_check())
@@ -52,7 +52,7 @@ class FirebaseAuthCheckTest(unittest.TestCase):
         self.set_response(400, b'{"error":{"message":"CONFIGURATION_NOT_FOUND"}}')
         self.assertEqual(
             self.run_check(),
-            "Firebase Auth configuration is missing in the plist's current project, housegains-prod. "
+            "Firebase Auth configuration is missing in the plist's current project, housegains. "
             "Verify that com.housegains.app.dev is registered as an iOS app in the intended Firebase project "
             "and that the plist comes from that registration.",
         )

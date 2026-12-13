@@ -1,45 +1,37 @@
 {
   "project_info": {
-    "project_number": "911919552410",
-    "project_id": "housegains-prod",
-    "storage_bucket": "housegains-prod.firebasestorage.app"
+    "project_number": "1096770967095",
+    "project_id": "housegains",
+    "storage_bucket": "housegains.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:911919552410:android:08aefe28edd691bd2f4c23",
+        "mobilesdk_app_id": "1:1096770967095:android:4bfa791cb670741d07d1b2",
         "android_client_info": {
           "package_name": "com.housegains.app"
         }
       },
       "oauth_client": [
         {
-          "client_id": "911919552410-qf8jq0gv73vg81idteceor18t08p0074.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.housegains.app",
-            "certificate_hash": "8968a0f67a2ac50d2c3e820e226a7be5b642fc4e"
-          }
-        },
-        {
-          "client_id": "911919552410-tiocgaf54f6qu1fmdnie6779ugid6kam.apps.googleusercontent.com",
+          "client_id": "1096770967095-qg1n37qfg8gippu38vf18rk27lvhmjer.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyDXqRtagLMSxzhIo2XRqgzSt5us11izKRc"
+          "current_key": "AIzaSyC23ZiGnGW0xb1Tp0gU8n5zLhlVTd8wyxg"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "911919552410-tiocgaf54f6qu1fmdnie6779ugid6kam.apps.googleusercontent.com",
+              "client_id": "1096770967095-qg1n37qfg8gippu38vf18rk27lvhmjer.apps.googleusercontent.com",
               "client_type": 3
             },
             {
-              "client_id": "911919552410-lvi3j63jjn3vup5h6a2pthfr3d0t5qgv.apps.googleusercontent.com",
+              "client_id": "1096770967095-0ubdh84a5vgi87b35ol7l5hphj69fuaa.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
                 "bundle_id": "com.housegains.app.dev"
@@ -51,39 +43,31 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:911919552410:android:10e02f336bd535ec2f4c23",
+        "mobilesdk_app_id": "1:1096770967095:android:f429ec5e7ba25ce207d1b2",
         "android_client_info": {
           "package_name": "com.housegains.app.dev"
         }
       },
       "oauth_client": [
         {
-          "client_id": "911919552410-m2131t54p0odforeqhl8e360rm3q4mni.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.housegains.app.dev",
-            "certificate_hash": "8968a0f67a2ac50d2c3e820e226a7be5b642fc4e"
-          }
-        },
-        {
-          "client_id": "911919552410-tiocgaf54f6qu1fmdnie6779ugid6kam.apps.googleusercontent.com",
+          "client_id": "1096770967095-qg1n37qfg8gippu38vf18rk27lvhmjer.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyDXqRtagLMSxzhIo2XRqgzSt5us11izKRc"
+          "current_key": "AIzaSyC23ZiGnGW0xb1Tp0gU8n5zLhlVTd8wyxg"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "911919552410-tiocgaf54f6qu1fmdnie6779ugid6kam.apps.googleusercontent.com",
+              "client_id": "1096770967095-qg1n37qfg8gippu38vf18rk27lvhmjer.apps.googleusercontent.com",
               "client_type": 3
             },
             {
-              "client_id": "911919552410-lvi3j63jjn3vup5h6a2pthfr3d0t5qgv.apps.googleusercontent.com",
+              "client_id": "1096770967095-0ubdh84a5vgi87b35ol7l5hphj69fuaa.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
                 "bundle_id": "com.housegains.app.dev"

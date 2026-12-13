@@ -18,13 +18,13 @@ test('both variants share Firebase and keep separate native app IDs', () => {
     process.env.APP_VARIANT = 'dev';
     const dev = configure({ config: {} } as never);
     assert.equal(dev.ios?.supportsTablet, false);
-    assert.equal(dev.extra?.firebaseProject, 'housegains-prod');
+    assert.equal(dev.extra?.firebaseProject, 'housegains');
     assert.equal(dev.ios?.bundleIdentifier, 'com.housegains.app.dev');
     assert.equal(dev.android?.package, 'com.housegains.app.dev');
     process.env.APP_VARIANT = 'prod';
     const prod = configure({ config: {} } as never);
     assert.equal(prod.ios?.supportsTablet, false);
-    assert.equal(prod.extra?.firebaseProject, 'housegains-prod');
+    assert.equal(prod.extra?.firebaseProject, 'housegains');
     assert.equal(prod.ios?.bundleIdentifier, 'com.housegains.app');
     assert.equal(prod.android?.package, 'com.housegains.app');
   } finally {

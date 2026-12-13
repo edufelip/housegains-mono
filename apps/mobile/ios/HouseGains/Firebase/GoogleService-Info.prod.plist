@@ -3,21 +3,21 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>911919552410-n5vtapec3lepdg6djp96rojs1lcmi68m.apps.googleusercontent.com</string>
+	<string>1096770967095-3t1p5h5q7q3vc4r052piuj70t36eo161.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.911919552410-n5vtapec3lepdg6djp96rojs1lcmi68m</string>
+	<string>com.googleusercontent.apps.1096770967095-3t1p5h5q7q3vc4r052piuj70t36eo161</string>
 	<key>API_KEY</key>
-	<string>AIzaSyD-SKhqpZn7D3tFjytARxQign5sM6SHqj4</string>
+	<string>AIzaSyD-j6NIaAQzkjsEOn-zP5UfEdw_OUKHqSk</string>
 	<key>GCM_SENDER_ID</key>
-	<string>911919552410</string>
+	<string>1096770967095</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
 	<string>com.housegains.app</string>
 	<key>PROJECT_ID</key>
-	<string>housegains-prod</string>
+	<string>housegains</string>
 	<key>STORAGE_BUCKET</key>
-	<string>housegains-prod.firebasestorage.app</string>
+	<string>housegains.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -29,6 +29,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:911919552410:ios:1e68da88a0800d222f4c23</string>
+	<string>1:1096770967095:ios:c0fe2a8efafd581907d1b2</string>
 </dict>
 </plist>
