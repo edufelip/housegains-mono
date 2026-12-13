@@ -43,6 +43,25 @@ apps/firebase/
 Firebase Auth providers: Apple, Google, Email/Password (Firebase sends the reset email).
 Every callable requires `request.auth`. `uid` is the member id everywhere.
 
+Google Sign-In uses the trimmed `EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID`
+from `apps/mobile/app.config.ts`. Expo passes it through `extra.googleAuth.webClientId`
+to `googleWebClientId()` and `GoogleSignin.configure`. An empty value hides the
+Google button. CI and Android App Distribution pass the repository variable
+`GOOGLE_OAUTH_WEB_CLIENT_ID` to the production preflight.
+
+Run `python3 -B scripts/check_android_google_sign_in.py` from the repo root with
+Bun on PATH. It requires both a type-3 web client and a type-1 Android client
+under the `com.housegains.app` entry in the production `google-services.json`.
+A configured web ID must match a type-3 client there. This strict check runs
+in a separate CI job and blocks Android App Distribution before signing, even
+for a dev APK. It does not change the Firebase project used by that APK.
+
+On iOS, the Xcode Firebase phase uses Python 3 to match the production
+`REVERSED_CLIENT_ID` by scheme value. Only the production Firebase environment
+and `com.housegains.app` bundle together retain the callback in the derived
+Info.plist. The offline `python3 -B scripts/check_ios_google_sign_in.py` check
+exercises the phase with fixtures and validates the native and Expo schemes.
+
 For iOS App Distribution, native Apple sign-in requires initialized Firebase
 Auth and the Apple provider enabled in the project targeted by the build.
 After sign-in, the app reads the user's own `users/{uid}` document and calls

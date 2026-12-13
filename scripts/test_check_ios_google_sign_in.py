@@ -1,10 +1,12 @@
 import json
 from pathlib import Path
 import plistlib
+import re
+import shutil
 import tempfile
 import unittest
 
-from check_ios_google_sign_in import CheckError, check
+from check_ios_google_sign_in import MOBILE_DIR, CheckError, check, check_build_phase
 
 
 CLIENT_ID = "offline.fixture.invalid"
@@ -28,6 +30,10 @@ class GoogleSignInCheckTest(unittest.TestCase):
         }
         self.write_info([self.app_type, self.google_type])
         self.write_expo()
+        project_path = "ios/HouseGains.xcodeproj/project.pbxproj"
+        self.project = self.mobile / project_path
+        self.project.parent.mkdir()
+        shutil.copyfile(MOBILE_DIR / project_path, self.project)
 
     def write_firebase(self, client, reversed_id):
         values = {"CLIENT_ID": client, "REVERSED_CLIENT_ID": reversed_id}
@@ -72,32 +78,63 @@ class GoogleSignInCheckTest(unittest.TestCase):
 
     def test_reordered_native_url_types(self):
         self.write_info([self.google_type, self.app_type])
-        with self.assertRaisesRegex(CheckError, "Google Sign-In at URL type index 1"):
-            check(self.mobile)
+        check(self.mobile)
 
     def test_renamed_native_google_url_type(self):
         self.write_info([self.app_type, {**self.google_type, "CFBundleURLName": "Other"}])
-        with self.assertRaisesRegex(CheckError, "Google Sign-In at URL type index 1"):
-            check(self.mobile)
+        check(self.mobile)
 
-    def test_native_google_url_type_requires_one_scheme(self):
-        for extra_scheme in ("housegains", REVERSED_ID):
-            with self.subTest(duplicate=extra_scheme == REVERSED_ID):
-                google_type = {**self.google_type, "CFBundleURLSchemes": [REVERSED_ID, extra_scheme]}
-                self.write_info([self.app_type, google_type])
-                with self.assertRaisesRegex(CheckError, "must contain only the production callback"):
-                    check(self.mobile)
-
-    def test_duplicate_native_callback_in_another_url_type(self):
-        duplicate = {"CFBundleURLSchemes": ["housegains", REVERSED_ID]}
-        for index, url_types in (
-            (0, [duplicate, self.google_type]),
-            (2, [self.app_type, self.google_type, duplicate]),
+    def test_duplicate_native_callback(self):
+        for url_types in (
+            [self.app_type, {"CFBundleURLSchemes": [REVERSED_ID, REVERSED_ID]}],
+            [self.google_type, self.app_type, self.google_type],
         ):
-            with self.subTest(index=index):
+            with self.subTest(url_types=url_types):
                 self.write_info(url_types)
-                with self.assertRaisesRegex(CheckError, "repeats the production callback"):
+                with self.assertRaisesRegex(CheckError, "exactly one production callback"):
                     check(self.mobile)
+
+    def test_build_phase_rejects_bad_gate(self):
+        project = self.project.read_text()
+        invocation = r'\"$env\" \"$PRODUCT_BUNDLE_IDENTIFIER\"'
+        self.assertIn(invocation, project)
+        for replacement in (r'prod \"$PRODUCT_BUNDLE_IDENTIFIER\"', r'\"$env\" com.housegains.app'):
+            with self.subTest(replacement=replacement):
+                self.project.write_text(project.replace(invocation, replacement))
+                with self.assertRaisesRegex(CheckError, "incorrect configuration or callback gating"):
+                    check_build_phase(self.mobile)
+
+    def test_build_phase_rejects_plist_index_and_name_assumptions(self):
+        project = self.project.read_text()
+        invocation = "python3 -B"
+        self.assertIn(invocation, project)
+        for lookup in (
+            "url_types[1]",
+            "next(entry for entry in url_types if entry.get('CFBundleURLName') == 'Google Sign-In')",
+        ):
+            with self.subTest(lookup=lookup):
+                positional_removal = (
+                    "import plistlib, sys\n"
+                    "source, output = sys.argv[1:]\n"
+                    "with open(source, 'rb') as stream:\n"
+                    "    info = plistlib.load(stream)\n"
+                    "url_types = info['CFBundleURLTypes']\n"
+                    f"url_types.remove({lookup})\n"
+                    "with open(output, 'wb') as stream:\n"
+                    "    plistlib.dump(info, stream)"
+                )
+                command = (
+                    'if [ "$env" = prod ] && [ "$PRODUCT_BUNDLE_IDENTIFIER" = com.housegains.app ]; then\n'
+                    '  cp "$SCRIPT_INPUT_FILE_2" "$SCRIPT_OUTPUT_FILE_1"\n'
+                    'else\n'
+                    '  python3 - "$SCRIPT_INPUT_FILE_2" "$SCRIPT_OUTPUT_FILE_1" <<\"PYTHON\"\n'
+                    f"{positional_removal}\nPYTHON\nfi"
+                )
+                self.project.write_text(
+                    re.sub(r"python3 -B.*?(?=\\ncp )", lambda _: json.dumps(command)[1:-1], project)
+                )
+                with self.assertRaisesRegex(CheckError, "incorrect configuration or callback gating"):
+                    check_build_phase(self.mobile)
 
     def test_mismatched_production_expo_scheme(self):
         for scheme in (None, "unrelated"):

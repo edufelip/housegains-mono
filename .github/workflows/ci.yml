@@ -9,6 +9,21 @@ permissions:
   contents: read
 
 jobs:
+  # Keep the strict production check independent so mobile tests still run
+  # while the required Android OAuth registrations are missing.
+  android-google-sign-in:
+    name: Android Google Sign-In preflight
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - name: Check production Android OAuth clients
+        env:
+          EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_WEB_CLIENT_ID }}
+        run: python3 -B scripts/check_android_google_sign_in.py
+
   mobile:
     name: Mobile checks
     runs-on: ubuntu-latest
