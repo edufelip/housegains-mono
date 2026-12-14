@@ -195,6 +195,7 @@ const houseGainsScreensPtBR: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.dashboard.todayProgress': 'Progresso de conclusão de hoje',
   'housegains.screens.dashboard.todayQuests': 'Missões de hoje',
   'housegains.screens.dashboard.doneCount': '{done} de {total} concluídas',
+  'housegains.screens.dashboard.doneCountOne': '{done} de {total} concluída',
   'housegains.screens.dashboard.emptyTitle': 'Nenhuma tarefa por enquanto',
   'housegains.screens.dashboard.emptyBody':
     'Adicione uma tarefa para dividir o trabalho e ganhar XP juntos.',

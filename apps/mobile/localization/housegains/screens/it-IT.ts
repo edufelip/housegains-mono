@@ -193,6 +193,7 @@ const houseGainsScreensItIT: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.dashboard.todayProgress': 'Avanzamento di oggi',
   'housegains.screens.dashboard.todayQuests': 'Missioni di oggi',
   'housegains.screens.dashboard.doneCount': '{done} completate su {total}',
+  'housegains.screens.dashboard.doneCountOne': '{done} su {total}',
   'housegains.screens.dashboard.emptyTitle': 'Ancora nessuna faccenda',
   'housegains.screens.dashboard.emptyBody':
     'Aggiungi una faccenda per dividere il lavoro e guadagnare XP insieme.',

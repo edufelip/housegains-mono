@@ -193,6 +193,7 @@ const houseGainsScreensFrFR: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.dashboard.todayProgress': 'Progression des tâches du jour',
   'housegains.screens.dashboard.todayQuests': 'Missions du jour',
   'housegains.screens.dashboard.doneCount': '{done} sur {total} terminées',
+  'housegains.screens.dashboard.doneCountOne': '{done} sur {total} terminée',
   'housegains.screens.dashboard.emptyTitle': 'Pas encore de tâches',
   'housegains.screens.dashboard.emptyBody':
     'Ajoute une tâche pour partager le travail et gagner des XP ensemble.',

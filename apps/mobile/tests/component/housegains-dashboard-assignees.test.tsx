@@ -10,6 +10,7 @@ import type * as ReactModule from 'react';
 import type * as ReactNative from 'react-native';
 
 let mockThemeId: DashboardProps['themeId'];
+let mockLocale: Catalog.HouseGainsLocale = 'en-US';
 jest.mock('@/features/appearance', () => {
   const { getThemeTokens } = jest.requireActual<typeof ThemeTokens>('@/features/appearance/tokens');
   return {
@@ -18,12 +19,14 @@ jest.mock('@/features/appearance', () => {
   };
 });
 jest.mock('@/localization/housegains', () => {
-  const { translateHouseGains } = jest.requireActual<typeof Catalog>('@/localization/housegains/catalog');
+  const { translateHouseGains } = jest.requireActual<typeof Catalog>(
+    '@/localization/housegains/catalog',
+  );
   return {
     useHouseGainsTranslation: () => ({
-      locale: 'en-US',
+      locale: mockLocale,
       t: (key: string, params?: Record<string, string | number>) =>
-        translateHouseGains('en-US', key, params),
+        translateHouseGains(mockLocale, key, params),
     }),
   };
 });
@@ -110,4 +113,56 @@ test.each([
     expect(card.getByText(label)).toBeTruthy();
     expect(card.queryByText(/Helped by/)).toBeNull();
   }
+});
+
+describe('Portuguese Arcade routine card progress', () => {
+  beforeEach(() => {
+    mockThemeId = 'arcade';
+    mockLocale = 'pt-BR';
+  });
+
+  afterEach(() => {
+    mockLocale = 'en-US';
+  });
+
+  test.each([
+    { done: 0, total: 1, label: '0 de 1 concluída' },
+    { done: 1, total: 1, label: '1 de 1 concluída' },
+    { done: 1, total: 2, label: '1 de 2 concluídas' },
+  ])('renders "$label" inside the routine card', async ({ done, total, label }) => {
+    const [routine, otherRoutine] = instances;
+    const [step] = routine.subtasks;
+    const twoSteps = [step, { ...step, id: 'dry', name: 'Dry', position: 1 }];
+    const instance: DashboardProps['instances'][number] = {
+      ...routine,
+      subtasks: total === 1 ? [step] : twoSteps,
+      completions:
+        done === 0
+          ? []
+          : [
+              {
+                id: 'wipe-completion',
+                instanceId: routine.id,
+                subtaskId: step.id,
+                memberId: member.id,
+                xp: step.xp,
+                completedAt: '2999-11-13T20:00:00.000Z',
+                isAssist: false,
+              },
+            ],
+    };
+    const anotherInstance = {
+      ...otherRoutine,
+      subtasks: twoSteps,
+    };
+    const view = await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <ArcadeDashboard {...props} themeId="arcade" instances={[instance, anotherInstance]} />
+      </SafeAreaProvider>,
+    );
+
+    const card = within(view.getByTestId(`housegains.dashboard.chore.${instance.id}`));
+    expect(card.getByText(label)).toBeTruthy();
+    expect(view.getByText(`${done} de ${total + 2} concluídas`)).toBeTruthy();
+  });
 });

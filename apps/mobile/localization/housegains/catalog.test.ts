@@ -177,6 +177,7 @@ describe('HouseGains locale catalog', () => {
         'screens.assignments.assignedCount',
         'screens.assignments.unassignedCount',
         'screens.dashboard.streakDays',
+        'screens.dashboard.doneCount',
         'gamification.streak.folgas.count',
         'gamification.wallet.achievements.count',
         'gamification.organizer.streakBroken',
@@ -238,6 +239,17 @@ describe('HouseGains locale catalog', () => {
         translateHouseGains('pt-BR', key, { done: 1, total }),
         '1 de 2 etapas concluídas',
       );
+    }
+  });
+
+  void it('uses the total for Portuguese dashboard progress with numeric and string totals', () => {
+    const key = 'housegains.screens.dashboard.doneCount';
+    for (const total of [1, '1']) {
+      assert.equal(translateHouseGains('pt-BR', key, { done: 0, total }), '0 de 1 concluída');
+      assert.equal(translateHouseGains('pt-BR', key, { done: 1, total }), '1 de 1 concluída');
+    }
+    for (const total of [2, '2']) {
+      assert.equal(translateHouseGains('pt-BR', key, { done: 1, total }), '1 de 2 concluídas');
     }
   });
 

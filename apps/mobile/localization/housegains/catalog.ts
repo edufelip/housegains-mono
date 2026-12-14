@@ -87,7 +87,8 @@ export function translateHouseGains(
     localized?.[key] === undefined && localized?.[`${key}Other`] === undefined ? 'en-US' : locale;
   const dictionary = HOUSEGAINS_DICTIONARIES[templateLocale];
   const count =
-    key === 'housegains.screens.choreDetail.progress'
+    key === 'housegains.screens.choreDetail.progress' ||
+    key === 'housegains.screens.dashboard.doneCount'
       ? (params?.total ?? params?.count)
       : params?.count;
   const template =
