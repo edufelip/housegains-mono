@@ -10,6 +10,7 @@ import { AboutSection, AccountSection, ReminderSection } from './account-screens
 import { HouseholdPeopleSection } from './household-safety';
 import { MemberBadge, ScreenTitle } from './screen-elements';
 import { deriveScoreSnapshot, resolveInstanceChore, choreDisplayName } from './screen-model';
+import { SettingsCrashTrigger } from '../observability/settings-crash-trigger';
 import type { AppTab } from './screen-types';
 import type {
   Chore,
@@ -400,7 +401,9 @@ export function HouseGainsSettingsScreen({
   return (
     <MainTabShell active="me" onNavigate={onNavigate}>
       <View>
-        <Label variant="eyebrow">{household.name}</Label>
+        <SettingsCrashTrigger>
+          <Label variant="eyebrow">{household.name}</Label>
+        </SettingsCrashTrigger>
         <ScreenTitle
           title={t('housegains.screens.settings.title')}
           description={t('housegains.screens.settings.description')}

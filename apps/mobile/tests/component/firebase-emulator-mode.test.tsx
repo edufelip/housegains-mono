@@ -1,12 +1,13 @@
 import { getApp } from '@react-native-firebase/app';
 import messaging from '@react-native-firebase/messaging';
 import remoteConfig from '@react-native-firebase/remote-config';
-import { renderHook, waitFor } from '@testing-library/react-native';
-import { Platform } from 'react-native';
+import { fireEvent, render, renderHook, waitFor } from '@testing-library/react-native';
+import { Platform, Text } from 'react-native';
 import { signOut } from '@/features/account/account-api';
 import { ThemeProvider, useAppearance } from '@/features/appearance';
 import { enableReminders, useReminderTokenSync } from '@/features/notifications/reminders';
 import { HouseGainsCrashBoundary } from '@/features/observability/crashlytics';
+import { SettingsCrashTrigger } from '@/features/observability/settings-crash-trigger.dev';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
@@ -75,6 +76,16 @@ it('keeps the error boundary while skipping crash reporting', () => {
   const boundary = new HouseGainsCrashBoundary({ children: null });
   expect(HouseGainsCrashBoundary.getDerivedStateFromError()).toEqual({ failed: true });
   boundary.componentDidCatch(new Error('test render failure'), { componentStack: '' });
+});
+
+it('leaves the household name inert on the native demo project even with the dev module', async () => {
+  const { getByText } = await render(
+    <SettingsCrashTrigger>
+      <Text>Household</Text>
+    </SettingsCrashTrigger>,
+  );
+  await fireEvent(getByText('Household'), 'longPress');
+  expect(getApp).not.toHaveBeenCalled();
 });
 
 it('requires a native demo rebuild when Metro requests emulators for a shared-project app', () => {

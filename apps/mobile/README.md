@@ -64,3 +64,22 @@ Use a clean app installation on either platform so persisted SDK options start e
 
 Unset `EXPO_PUBLIC_USE_FIREBASE_EMULATORS` and rebuild to return to the usual
 Firebase dev app. Use the flag only with the dev Debug build commands above.
+
+## Crashlytics smoke test
+
+In the native dev app, open Settings and hold the household name for five
+seconds to deliberately crash the app. Set `APP_VARIANT=dev` when starting
+Metro or bundling a dev Release build. Use a dev Release build on a device
+to test reporting, since collection is enabled in Release. Reopen the app
+after the crash so Crashlytics can send the report.
+
+Metro includes the gesture only in iOS and Android bundles with explicit
+`APP_VARIANT=dev`. It omits the gesture when `EXPO_PUBLIC_ENV=prod` or
+`EXPO_PUBLIC_USE_FIREBASE_EMULATORS=1`. At runtime, the gesture also requires
+the platform's native Firebase app ID for `com.housegains.app.dev`. Production
+and demo native apps keep the gesture disabled even when connected to dev Metro.
+
+For Xcode builds, Metro requires `com.housegains.app.dev` when Xcode supplies
+`PRODUCT_BUNDLE_IDENTIFIER`. Android Gradle rejects the production Release
+JavaScript bundle task if `APP_VARIANT=dev` and pins the bundler to
+`APP_VARIANT=prod` before Expo reads dotenv files.

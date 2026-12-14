@@ -41,6 +41,20 @@ def devReleaseWithDebugSigning = providers.gradleProperty("devReleaseWithDebugSi
 def requestedTaskNames = gradle.startParameter.taskNames.collect { it.toLowerCase(Locale.ROOT) }
 def devReleaseRequested = requestedTaskNames.any { it.contains("devrelease") }
 def productionReleaseRequested = requestedTaskNames.any { it.contains("productionrelease") }
+def productionJsBundleTaskName = "createBundleProductionReleaseJsAndAssets"
+tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach {
+    ["APP_VARIANT", "EXPO_PUBLIC_ENV", "EXPO_PUBLIC_USE_FIREBASE_EMULATORS"].each { variable ->
+        inputs.property(variable, providers.environmentVariable(variable).map { [it] }.orElse([]))
+    }
+}
+// Register this action after React Native configures the bundle task's Node arguments.
+androidComponents.onVariants(androidComponents.selector().withBuildType("release").withFlavor("env", "production")) {
+    tasks.named(productionJsBundleTaskName, com.facebook.react.tasks.BundleHermesCTask) {
+        def productionBundleEnv = new File(projectRoot, "scripts/production-bundle-env.cjs")
+        inputs.file(productionBundleEnv).withPathSensitivity(PathSensitivity.RELATIVE)
+        nodeExecutableAndArgs.addAll(["--require", productionBundleEnv.absolutePath])
+    }
+}
 def ciVersionCode = providers.gradleProperty("CI_VERSION_CODE").orNull?.trim()
 Integer parsedCiVersionCode = null
 try {
@@ -55,6 +69,10 @@ try {
 }
 
 gradle.taskGraph.whenReady { taskGraph ->
+    if (providers.environmentVariable("APP_VARIANT").orNull == "dev" &&
+        taskGraph.hasTask("${project.path}:${productionJsBundleTaskName}")) {
+        throw new GradleException("Production release cannot bundle JavaScript with APP_VARIANT=dev.")
+    }
     if (!productionReleaseRequested) {
         return
     }
