@@ -51,13 +51,64 @@ test('both variants share Firebase and keep separate native app IDs', () => {
   }
 });
 
+for (const [variant, flavor, androidPackage] of [
+  ['dev', 'dev', 'com.housegains.app.dev'],
+  ['prod', 'production', 'com.housegains.app'],
+]) {
+  test(`${variant} resolves its Google web client and preserves an explicit override`, async () => {
+    const googleServices = JSON.parse(
+      await readFile(`${mobileRoot}/android/app/src/${flavor}/google-services.json`, 'utf8'),
+    );
+    const expected = googleServices.client
+      .find(
+        (client: { client_info: { android_client_info: { package_name: string } } }) =>
+          client.client_info.android_client_info.package_name === androidPackage,
+      )
+      ?.oauth_client.find((client: { client_type: number }) => client.client_type === 3)?.client_id;
+    assert.ok(typeof expected === 'string' && expected.trim(), 'Missing variant web OAuth client');
+
+    const previousEnv = { ...process.env };
+    const webClientKey = 'EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID';
+    try {
+      process.env.APP_VARIANT = variant;
+      delete process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS;
+      delete process.env[webClientKey];
+      const resolveWebClient = () =>
+        configure({
+          projectRoot: mobileRoot,
+          staticConfigPath: null,
+          packageJsonPath: null,
+          config: {},
+        }).extra?.googleAuth?.webClientId;
+      assert.ok(resolveWebClient() === expected, 'Expected the variant web OAuth client');
+      process.env[webClientKey] = '  ';
+      assert.ok(
+        resolveWebClient() === expected,
+        'Expected fallback for a whitespace-only override',
+      );
+      process.env[webClientKey] = '  test-web-client  ';
+      assert.ok(resolveWebClient() === 'test-web-client', 'Expected the trimmed override');
+    } finally {
+      for (const key of ['APP_VARIANT', 'EXPO_PUBLIC_USE_FIREBASE_EMULATORS', webClientKey]) {
+        if (previousEnv[key] === undefined) delete process.env[key];
+        else process.env[key] = previousEnv[key];
+      }
+    }
+  });
+}
+
 test('emulator config selects synthetic native SDK files only for dev', async () => {
   const previousEnv = { ...process.env };
   try {
     process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS = '1';
+    process.env.EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID = 'test-web-client';
     process.env.APP_VARIANT = 'dev';
     const dev = configure({ config: {} } as never);
     assert.equal(dev.extra?.firebaseProject, 'demo-housegains');
+    assert.ok(
+      dev.extra?.googleAuth?.webClientId === '',
+      'Expected Google Sign-In disabled in demo',
+    );
     const androidPath = './android/app/src/demo-housegains/google-services.json';
     const iosPath = './ios/HouseGains/Firebase/GoogleService-Info.demo-housegains.plist';
     assert.equal(dev.android?.googleServicesFile, androidPath);
@@ -112,7 +163,11 @@ test('emulator config selects synthetic native SDK files only for dev', async ()
       './android/app/src/production/google-services.json',
     );
   } finally {
-    for (const key of ['APP_VARIANT', 'EXPO_PUBLIC_USE_FIREBASE_EMULATORS']) {
+    for (const key of [
+      'APP_VARIANT',
+      'EXPO_PUBLIC_USE_FIREBASE_EMULATORS',
+      'EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID',
+    ]) {
       if (previousEnv[key] === undefined) delete process.env[key];
       else process.env[key] = previousEnv[key];
     }

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 const DEFAULT_TERMS_URL = 'https://housegains.app/terms';
@@ -43,11 +45,48 @@ function resolveTermsConfig(): TermsConfig {
   };
 }
 
-function resolveGoogleAuthConfig(): GoogleAuthConfig {
+type GoogleServices = {
+  project_info?: { project_id?: string };
+  client?: {
+    client_info?: { android_client_info?: { package_name?: string } };
+    oauth_client?: { client_type?: number; client_id?: string }[];
+  }[];
+};
+
+function readGoogleWebClientId(googleServicesFile: string, androidPackage: string): string {
+  try {
+    const services: GoogleServices = JSON.parse(
+      readFileSync(resolve(__dirname, googleServicesFile), 'utf8'),
+    );
+    if (services.project_info?.project_id === 'housegains') {
+      const client = services.client?.find(
+        (entry) => entry.client_info?.android_client_info?.package_name === androidPackage,
+      );
+      const webClient = client?.oauth_client?.find(
+        (entry) => entry.client_type === 3 && entry.client_id?.trim(),
+      );
+      if (webClient?.client_id) return webClient.client_id.trim();
+    }
+  } catch {
+    // Use the same value-free diagnostic for missing and malformed config.
+  }
+  throw new Error(
+    `Missing Google OAuth web client for ${androidPackage} in ${googleServicesFile}.`,
+  );
+}
+
+function resolveGoogleAuthConfig(
+  googleServicesFile: string,
+  androidPackage: string,
+  useFirebaseEmulators: boolean,
+): GoogleAuthConfig {
   return {
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_OAUTH_IOS_CLIENT_ID?.trim() ?? '',
     androidClientId: process.env.EXPO_PUBLIC_GOOGLE_OAUTH_ANDROID_CLIENT_ID?.trim() ?? '',
-    webClientId: process.env.EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID?.trim() ?? '',
+    webClientId: useFirebaseEmulators
+      ? ''
+      : process.env.EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID?.trim() ||
+        readGoogleWebClientId(googleServicesFile, androidPackage),
   };
 }
 
@@ -77,7 +116,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const useFirebaseEmulators =
     variant === 'dev' && process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS === '1';
   const terms = resolveTermsConfig();
-  const googleAuth = resolveGoogleAuthConfig();
+  const googleServicesFile = useFirebaseEmulators
+    ? './android/app/src/demo-housegains/google-services.json'
+    : `./android/app/src/${variant === 'prod' ? 'production' : 'dev'}/google-services.json`;
+  const googleAuth = resolveGoogleAuthConfig(
+    googleServicesFile,
+    androidPackage,
+    useFirebaseEmulators,
+  );
   const appleWebAuth = resolveAppleWebAuthConfig();
 
   return {
@@ -130,9 +176,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
       package: androidPackage,
-      googleServicesFile: useFirebaseEmulators
-        ? './android/app/src/demo-housegains/google-services.json'
-        : `./android/app/src/${variant === 'prod' ? 'production' : 'dev'}/google-services.json`,
+      googleServicesFile,
       blockedPermissions: [
         'android.permission.RECORD_AUDIO',
         'android.permission.READ_EXTERNAL_STORAGE',

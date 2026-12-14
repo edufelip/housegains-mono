@@ -57,11 +57,14 @@ apps/firebase/
 Firebase Auth providers: Apple, Google, Email/Password (Firebase sends the reset email).
 Every callable requires `request.auth`. `uid` is the member id everywhere.
 
-Google Sign-In uses the trimmed `EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID`
-from `apps/mobile/app.config.ts`. Expo passes it through `extra.googleAuth.webClientId`
-to `googleWebClientId()` and `GoogleSignin.configure`. An empty value hides the
-Google button. CI and Android App Distribution pass the repository variable
-`EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID` to the release-package preflight.
+Google Sign-In uses the trimmed `EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID` when
+set. When it is blank, `apps/mobile/app.config.ts` reads the type-3 web client
+from the selected variant’s Android `google-services.json`, under that variant’s
+package entry. Expo embeds the resolved value in `extra.googleAuth.webClientId`
+for both iOS and Android. Config evaluation fails if a HouseGains variant cannot
+resolve a web client. The dev emulator config leaves the web client empty and
+hides Google Sign-In. CI and Android App Distribution pass the repository
+variable `EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID` to the release-package preflight.
 
 Run `python3 -B scripts/check_android_google_sign_in.py` from the repo root with
 Bun on PATH. It checks the Firebase project ID and number and requires both
