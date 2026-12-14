@@ -62,6 +62,36 @@ test.each(['pt-BR', 'es-ES', 'fr-FR', 'de-DE', 'it-IT'] as const)(
     );
   },
 );
+test('refreshes the Sticker Pop accessibility heading and picker copy after switching to Portuguese', async () => {
+  const view = await render(app());
+  await waitFor(() => expect(view.getByTestId('theme-choose.sticker')).toBeEnabled());
+
+  const page = view.getByTestId('theme-page.sticker');
+  const heading = view.getByTestId('theme-picker.name.sticker');
+  expect(page.props.accessibilityLabel).toBe('1 of 3: Sticker Pop');
+  expect(heading).toHaveAccessibleName('1 of 3: Sticker Pop');
+  expect(heading).toHaveTextContent('Sticker Pop');
+  expect(view.getByRole('image', { name: 'Sample household preview: Sticker Pop' })).toBeTruthy();
+  expect(view.getByText('Swipe to compare all 3 styles')).toBeTruthy();
+
+  await fireEvent.press(view.getByTestId('theme-picker.language.sticker'));
+  await fireEvent.press(await view.findByTestId('housegains.onboarding.language.pt-BR'));
+  const done = await view.findByTestId('theme-picker.language.done');
+  await waitFor(() => expect(done).toHaveAccessibleName('Concluído'));
+  await fireEvent.press(done);
+
+  const localizedHeading = view.getByTestId('theme-picker.name.sticker');
+  expect(view.getByTestId('theme-page.sticker')).toBe(page);
+  expect(page.props.accessibilityLabel).toBe('1 de 3: Sticker Pop');
+  expect(localizedHeading).toHaveAccessibleName('1 de 3: Sticker Pop');
+  expect(localizedHeading).toHaveTextContent('Sticker Pop');
+  expect(
+    view.getByRole('image', { name: 'Prévia de uma casa de exemplo: Sticker Pop' }),
+  ).toBeTruthy();
+  expect(view.getByText('Deslize para comparar os 3 estilos')).toBeTruthy();
+  expect(localizedHeading).not.toBe(heading);
+});
+
 test('a failed language write keeps the saved locale and exposes a working retry', async () => {
   const view = await render(app());
   await waitFor(() => expect(view.getByTestId('theme-choose.sticker')).toBeEnabled());
