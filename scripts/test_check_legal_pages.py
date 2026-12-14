@@ -3,6 +3,7 @@ from http.client import HTTPSConnection
 from io import StringIO
 import os
 from pathlib import Path
+from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, call, patch
@@ -83,6 +84,53 @@ class LegalPagesTest(unittest.TestCase):
         self.assertIn("/pt-BR/delete-account/: expected HTTP 200, got 404", errors)
         self.assertIn("/privacy/: expected headings", errors)
         self.assertIn("/terms/: expected headings", errors)
+
+    def test_contact_on_additional_localized_page(self):
+        original = Path.read_text
+
+        def wrong_contact(path, *args, **kwargs):
+            document = original(path, *args, **kwargs)
+            if path == checker.PUBLIC_DIR / "it-IT/support/index.html":
+                return document.replace(checker.SUPPORT_EMAIL, "wrong@example.com", 1)
+            return document
+
+        with patch.object(Path, "read_text", wrong_contact):
+            self.assertEqual(checker.main(["--local"]), 1)
+        self.assertIn("/it-IT/support/: expected contact links and labels", self.stderr.getvalue())
+        self.https.assert_not_called()
+
+    def test_http_rejects_retired_contact_and_wrong_link_label(self):
+        pages = list(self.pages.values())
+        expected = checker.SUPPORT_EMAIL.encode()
+        pages[0] = pages[0].replace(expected, checker.RETIRED_SUPPORT_EMAIL.encode())
+        pages[1] = pages[1].replace(b">" + expected, b">wrong@example.com", 1)
+        response = self.connection.getresponse.return_value
+        response.status = 200
+        response.read.side_effect = pages
+        self.assertEqual(checker.main([]), 1)
+        errors = self.stderr.getvalue()
+        self.assertIn("/delete-account/: found retired contact", errors)
+        self.assertIn("/pt-BR/delete-account/: expected contact links and labels", errors)
+
+    def test_optional_mx_lookup(self):
+        domain = checker.SUPPORT_EMAIL.split("@")[1]
+        for status, answer, expected in (
+            ("NOERROR", f"{domain}. 60 IN MX 5 mx.example.com.", 0),
+            ("NXDOMAIN", "", 1),
+            ("NOERROR", f"{domain}. 60 IN MX 0 .", 1),
+            ("NOERROR", "", 1),
+        ):
+            with self.subTest(status=status, answer=answer), patch.object(
+                checker.subprocess, "run", autospec=True
+            ) as dig:
+                output = f";; ->>HEADER<<- opcode: QUERY, status: {status}, id: 1\n{answer}\n"
+                dig.return_value = CompletedProcess([], 0, stdout=output)
+                self.assertEqual(checker.main(["--local", "--check-mx"]), expected)
+                dig.assert_called_once_with(
+                    ["dig", "+noall", "+answer", "+comments", "+time=3", "+tries=1", domain, "MX"],
+                    check=True, capture_output=True, text=True, timeout=5,
+                )
+        self.https.assert_not_called()
 
     def test_invalid_origins(self):
         for url in (

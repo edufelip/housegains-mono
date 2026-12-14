@@ -18,6 +18,19 @@ python3 -B -m unittest discover -s scripts -p 'test_check_legal_pages.py'
 actionlint .github/workflows/ci.yml
 ```
 
+## Support and deletion contact
+
+The local check also verifies the visible address and mail link on all 36 public
+pages with a support contact across the six supported languages. The HTTP check verifies those
+links on the four routes above. The Settings help link opens the localized
+deletion instructions separately from the in-app deletion review.
+
+Use `python3 -B scripts/check_legal_pages.py --local` for an offline check.
+The optional `--check-mx` flag makes a DNS query with `dig` and requires a
+usable mail exchanger. Offline tests simulate successful, empty, null MX and
+NXDOMAIN responses. A successful DNS check cannot prove mailbox delivery.
+Live contact verification and publication require separate approval.
+
 ## Firebase Hosting preview
 
 To create an expiring preview of the public site, run this from the repository root.
