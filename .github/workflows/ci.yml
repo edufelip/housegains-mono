@@ -65,15 +65,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check legal pages
+      - name: Check local legal pages
+        run: python3 -B scripts/check_legal_pages.py --local
+      - name: Check public legal pages
+        if: ${{ !cancelled() }}
         env:
-          LEGAL_PAGES_BASE_URL: ${{ vars.LEGAL_PAGES_BASE_URL }}
-        run: |
-          if [ -z "$LEGAL_PAGES_BASE_URL" ]; then
-            python3 -B scripts/check_legal_pages.py --local
-          else
-            python3 -B scripts/check_legal_pages.py
-          fi
+          LEGAL_PAGES_BASE_URL: ${{ vars.LEGAL_PAGES_BASE_URL || 'https://housegains.web.app' }}
+        run: python3 -B scripts/check_legal_pages.py
 
   firebase:
     name: Firebase checks
