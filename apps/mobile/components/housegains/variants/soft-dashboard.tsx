@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Circle, Svg } from 'react-native-svg';
 import { Button, Card, Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
+import { getThemeTokens } from '@/features/appearance/tokens';
 import { HouseGainsGlyph, MemberBadge } from '@/features/housegains-screens/screen-elements';
 import {
   deriveDashboardSummary,
@@ -25,7 +26,13 @@ export function SoftDock({
 }) {
   const { tokens } = useAppearance();
   const { t } = useHouseGainsTranslation();
-  const dockSurface = '#241E37';
+  const {
+    text: dockSurface,
+    border: dockForeground,
+    surface: selectionSurface,
+  } = getThemeTokens('soft');
+  // Split the original inset so the end captions stay over the rounded dock without losing tab width.
+  const sideInset = tokens.spacing.xxs / 2;
   const tabs: {
     id: AppTab;
     icon: ComponentProps<typeof Ionicons>['name'];
@@ -43,11 +50,12 @@ export function SoftDock({
       style={{
         alignItems: 'center',
         backgroundColor: dockSurface,
-        borderRadius: 999,
+        borderRadius: tokens.spacing.sm,
         flexDirection: 'row',
         justifyContent: 'space-around',
-        marginHorizontal: tokens.spacing.xxs,
+        marginHorizontal: sideInset,
         marginTop: 8,
+        paddingHorizontal: sideInset,
         paddingVertical: tokens.spacing.xs,
       }}
       testID="housegains.dock.soft"
@@ -55,7 +63,6 @@ export function SoftDock({
       {tabs.map((tab) => {
         const isAdd = tab.id === 'add';
         const selected = tab.id === active;
-        const foregroundColor = selected ? dockSurface : '#D6D0E4';
         return (
           <Pressable
             accessibilityLabel={t(`housegains.screens.tabs.${tab.key}`)}
@@ -65,7 +72,7 @@ export function SoftDock({
             onPress={() => onNavigate(tab.id)}
             style={{
               alignItems: 'center',
-              backgroundColor: isAdd ? tokens.primary : selected ? '#FFFFFF' : 'transparent',
+              backgroundColor: isAdd ? tokens.primary : 'transparent',
               borderRadius: 999,
               flexShrink: 1,
               minHeight: 45,
@@ -74,16 +81,32 @@ export function SoftDock({
             }}
             testID={`housegains.dock.soft.${tab.id}`}
           >
-            <Ionicons
-              color={isAdd ? tokens.onPrimary : foregroundColor}
-              name={tab.icon}
-              size={isAdd ? 26 : 21}
-            />
-            {!isAdd ? (
-              <Label variant="eyebrow" style={{ color: foregroundColor, textAlign: 'center' }}>
-                {t(`housegains.screens.tabs.${tab.key}`)}
-              </Label>
-            ) : null}
+            {isAdd ? (
+              <Ionicons color={tokens.onPrimary} name={tab.icon} size={26} />
+            ) : (
+              <>
+                <View
+                  style={{
+                    alignItems: 'center',
+                    backgroundColor: selected ? selectionSurface : 'transparent',
+                    borderRadius: 999,
+                    height: tokens.iconSize.lg,
+                    justifyContent: 'center',
+                    width: tokens.iconSize.lg,
+                  }}
+                  testID={`housegains.dock.soft.${tab.id}.icon`}
+                >
+                  <Ionicons
+                    color={selected ? dockSurface : dockForeground}
+                    name={tab.icon}
+                    size={21}
+                  />
+                </View>
+                <Label variant="eyebrow" style={{ color: dockForeground, textAlign: 'center' }}>
+                  {t(`housegains.screens.tabs.${tab.key}`)}
+                </Label>
+              </>
+            )}
           </Pressable>
         );
       })}

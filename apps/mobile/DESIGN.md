@@ -33,7 +33,7 @@ The HouseGains references are three complete visual compositions. Use the suppli
 - **Color:** purple/lavender #585BDD primary and checked state, sage #10B981, and peach #FDBA74 for supporting emphasis.
 - **Type:** serif greeting and section headings with sans-serif body text. The serif hierarchy is part of this reference; do not silently substitute the app's sans family.
 - **Composition:** white score card with a purple progress ring and goal, soft streak chip, pastel household score chips, and light task rows.
-- **Navigation:** dark plum pill dock with a purple create action.
+- **Navigation:** dark plum dock with rounded corners and a purple create action. A white highlight surrounds only the selected icon. Captions remain light on the dark dock in both states.
 
 ## Appearance picker
 

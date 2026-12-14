@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { ArcadeDock, SoftDock, StickerDock } from '@/components/housegains/variants';
+import { contrastRatio } from '@/features/appearance/picker-config';
 import { THEME_IDS, type ThemeId } from '@/features/appearance/types';
 import { SUPPORTED_LOCALES } from '@/localization/core';
 import { HOUSEGAINS_DICTIONARIES, translateHouseGains } from '@/localization/housegains/catalog';
@@ -107,6 +108,59 @@ describe('bottom docks', () => {
       expect(screen.getByRole('tab', { name: caption, selected: true })).toBeTruthy();
     }
   });
+
+  test.each([
+    ['ranks', 'Classificação', 'trophy-outline'],
+    ['me', 'Configurações', 'person-outline'],
+  ] as const)(
+    'soft dock keeps %s caption on the same dark background when selected',
+    async (tab, caption, iconName) => {
+      mockTheme = 'soft';
+      mockLocale = 'pt-BR';
+      const onNavigate = jest.fn();
+      const view = await render(<SoftDock active="today" onNavigate={onNavigate} />);
+      const dockStyle = StyleSheet.flatten(
+        screen.getByTestId('housegains.dock.soft').props.style as ViewStyle,
+      );
+      const dockColor = dockStyle.backgroundColor as string;
+
+      // At the end of the dock a caption can extend to the inner padding. The
+      // bottom corner must still back the entire caption at that position.
+      const inset =
+        Number(dockStyle.paddingHorizontal ?? 0) + Number(dockStyle.marginHorizontal ?? 0);
+      expect(320 - 2 * inset).toBeGreaterThanOrEqual(312);
+      const radius = Number(dockStyle.borderRadius);
+      const x = Math.max(0, radius - Number(dockStyle.paddingHorizontal ?? 0));
+      const y = Math.max(0, radius - Number(dockStyle.paddingVertical ?? 0));
+      expect(Math.hypot(x, y)).toBeLessThanOrEqual(radius);
+
+      const tabStyle = (selected: boolean) => {
+        const control = screen.getByRole('tab', { name: caption, selected });
+        const controlStyle = StyleSheet.flatten(control.props.style as ViewStyle);
+        const label = within(control).getByText(caption);
+        const labelStyle = StyleSheet.flatten(label.props.style as TextStyle);
+        const iconPlate = within(control).getByTestId(`housegains.dock.soft.${tab}.icon`);
+        const { backgroundColor, ...iconLayout } = StyleSheet.flatten(
+          iconPlate.props.style as ViewStyle,
+        );
+        const icon = within(iconPlate).getByTestId(`ionicon.${iconName}`);
+        const iconColor = StyleSheet.flatten(icon.props.style as TextStyle).color as string;
+
+        expect(controlStyle.backgroundColor).toBe('transparent');
+        expect(within(iconPlate).queryByText(caption)).toBeNull();
+        expect(contrastRatio(labelStyle.color as string, dockColor)).toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrastRatio(iconColor, selected ? (backgroundColor as string) : dockColor),
+        ).toBeGreaterThanOrEqual(3);
+        expect(backgroundColor).toBe(selected ? '#FFFFFF' : 'transparent');
+        return { controlStyle, iconLayout, labelStyle };
+      };
+
+      const inactive = tabStyle(false);
+      await view.rerender(<SoftDock active={tab} onNavigate={onNavigate} />);
+      expect(tabStyle(true)).toEqual(inactive);
+    },
+  );
 
   test.each(THEME_IDS)(
     '%s dock shows each navigation tab name and marks the active tab',
