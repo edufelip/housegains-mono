@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@/features/appearance';
 import { HouseGainsSettingsScreen } from '@/features/housegains-screens/main-tab-screens';
@@ -128,33 +128,25 @@ describe('HouseGains member role toggle (Settings people section)', () => {
     // Rafa is an admin; the role label is visible next to the name.
     expect(view.getByTestId('housegains.members.rafa-uid')).toHaveTextContent(/Household admin/i);
 
-    await act(async () => {
-      fireEvent.press(view.getByTestId('housegains.members.setRole.rafa-uid'));
-    });
+    await fireEvent.press(view.getByTestId('housegains.members.setRole.rafa-uid'));
     expect(view.getByTestId('housegains.members.roleSheet')).toHaveTextContent(
       /Remove Rafa as admin\?/i,
     );
     expect(view.getByTestId('housegains.members.roleSheet')).toHaveTextContent(
       /keeps their points and history/i,
     );
-    await act(async () => {
-      fireEvent.press(view.getByTestId('housegains.members.roleSheet.confirm'));
-    });
+    await fireEvent.press(view.getByTestId('housegains.members.roleSheet.confirm'));
     expect(onSetMemberRole).toHaveBeenCalledWith('rafa-uid', 'member');
 
     // Ben is a plain member; the creator can make him an admin.
-    await act(async () => {
-      fireEvent.press(view.getByTestId('housegains.members.setRole.ben-uid'));
-    });
+    await fireEvent.press(view.getByTestId('housegains.members.setRole.ben-uid'));
     expect(view.getByTestId('housegains.members.roleSheet')).toHaveTextContent(
       /Make Ben an admin\?/i,
     );
     expect(view.getByTestId('housegains.members.roleSheet')).toHaveTextContent(
       /Admins review reported completions/i,
     );
-    await act(async () => {
-      fireEvent.press(view.getByTestId('housegains.members.roleSheet.confirm'));
-    });
+    await fireEvent.press(view.getByTestId('housegains.members.roleSheet.confirm'));
     expect(onSetMemberRole).toHaveBeenCalledWith('ben-uid', 'admin');
   });
 
@@ -164,12 +156,8 @@ describe('HouseGains member role toggle (Settings people section)', () => {
     });
     const view = await renderSettings({ onSetMemberRole });
 
-    await act(async () => {
-      fireEvent.press(view.getByTestId('housegains.members.setRole.ben-uid'));
-    });
-    await act(async () => {
-      fireEvent.press(view.getByTestId('housegains.members.roleSheet.confirm'));
-    });
+    await fireEvent.press(view.getByTestId('housegains.members.setRole.ben-uid'));
+    await fireEvent.press(view.getByTestId('housegains.members.roleSheet.confirm'));
     await waitFor(() =>
       expect(view.getByTestId('housegains.members.roleSheet.error')).toHaveTextContent(/creator/i),
     );
@@ -181,7 +169,7 @@ describe('HouseGains member role toggle (Settings people section)', () => {
     const view = await renderSettings({ currentMember: admin, openDisputeCount: 2, onOpenReports });
 
     expect(view.getByTestId('housegains.settings.reports.count')).toHaveTextContent(/2 to review/i);
-    fireEvent.press(view.getByTestId('housegains.settings.reports'));
+    await fireEvent.press(view.getByTestId('housegains.settings.reports'));
     expect(onOpenReports).toHaveBeenCalledTimes(1);
 
     // A plain member neither sees the entry nor the badge.

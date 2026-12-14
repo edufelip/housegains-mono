@@ -41,8 +41,9 @@ test.each(['pt-BR', 'es-ES', 'fr-FR', 'de-DE', 'it-IT'] as const)(
   'can select %s before onboarding and retain it after remount',
   async (locale) => {
     const view = await render(app());
+    await waitFor(() => expect(view.getByTestId('theme-choose.sticker')).toBeEnabled());
     await fireEvent.press(view.getByTestId('theme-picker.next.sticker'));
-    await fireEvent.press(view.getByTestId('theme-picker.language.arcade'));
+    await fireEvent.press(await view.findByTestId('theme-picker.language.arcade'));
     const button = await view.findByTestId(`housegains.onboarding.language.${locale}`);
     await fireEvent.press(button);
     await waitFor(() =>
@@ -63,6 +64,7 @@ test.each(['pt-BR', 'es-ES', 'fr-FR', 'de-DE', 'it-IT'] as const)(
 );
 test('a failed language write keeps the saved locale and exposes a working retry', async () => {
   const view = await render(app());
+  await waitFor(() => expect(view.getByTestId('theme-choose.sticker')).toBeEnabled());
   await fireEvent.press(view.getByTestId('theme-picker.language.sticker'));
   const button = await view.findByTestId('housegains.onboarding.language.fr-FR');
   jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('storage unavailable'));

@@ -1,7 +1,8 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { StatePanel, type StatePanelKind } from '@/components/housegains/ui';
-import { ThemeProvider } from '@/features/appearance';
+import { ThemeProvider, useAppearance } from '@/features/appearance';
+import type { ReactNode } from 'react';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null, MaterialIcons: () => null }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -13,34 +14,43 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 
+function HydrationProbe() {
+  const { hydrated } = useAppearance();
+  return hydrated ? <Text testID="appearance-ready" /> : null;
+}
+
+async function renderPanel(children: ReactNode) {
+  await render(
+    <ThemeProvider>
+      <HydrationProbe />
+      {children}
+    </ThemeProvider>,
+  );
+  await screen.findByTestId('appearance-ready');
+}
+
 const KINDS: StatePanelKind[] = ['loading', 'empty', 'error', 'demo', 'unavailable'];
 
 describe('StatePanel', () => {
   test.each(KINDS)('%s shows its title as text, not color alone', async (kind) => {
-    await render(
-      <ThemeProvider>
-        <StatePanel kind={kind} title={`Title ${kind}`} description="Why this happened" />
-      </ThemeProvider>,
+    await renderPanel(
+      <StatePanel kind={kind} title={`Title ${kind}`} description="Why this happened" />,
     );
     expect(screen.getByText(`Title ${kind}`)).toBeTruthy();
     expect(screen.getByText('Why this happened')).toBeTruthy();
   });
 
   test('announces an error as an alert', async () => {
-    await render(
-      <ThemeProvider>
-        <StatePanel kind="error" testID="panel" title="Could not load" />
-      </ThemeProvider>,
-    );
+    await renderPanel(<StatePanel kind="error" testID="panel" title="Could not load" />);
     expect(screen.getByTestId('panel').props.accessibilityRole).toBe('alert');
   });
 
   test('only the error kind is an alert, and only loading is a live region', async () => {
-    await render(
-      <ThemeProvider>
+    await renderPanel(
+      <>
         <StatePanel kind="empty" testID="empty" title="Nothing here" />
         <StatePanel kind="loading" testID="loading" title="Loading" />
-      </ThemeProvider>,
+      </>,
     );
     expect(screen.getByTestId('empty').props.accessibilityRole).toBeUndefined();
     expect(screen.getByTestId('loading').props.accessibilityLiveRegion).toBe('polite');
@@ -48,17 +58,13 @@ describe('StatePanel', () => {
   });
 
   test('the title is a heading for screen readers', async () => {
-    await render(
-      <ThemeProvider>
-        <StatePanel kind="empty" title="Nothing here" />
-      </ThemeProvider>,
-    );
+    await renderPanel(<StatePanel kind="empty" title="Nothing here" />);
     expect(screen.getByRole('header', { name: 'Nothing here' })).toBeTruthy();
   });
 
   test('the action is primary for an error and secondary otherwise', async () => {
-    await render(
-      <ThemeProvider>
+    await renderPanel(
+      <>
         <StatePanel
           kind="error"
           testID="e"
@@ -73,7 +79,7 @@ describe('StatePanel', () => {
           actionTitle="Create"
           onAction={() => undefined}
         />
-      </ThemeProvider>,
+      </>,
     );
     const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
     expect(flat('e.action').backgroundColor).not.toBe(flat('m.action').backgroundColor);
@@ -81,8 +87,8 @@ describe('StatePanel', () => {
 
   test('renders the action only when both a title and a handler are provided', async () => {
     const onAction = jest.fn();
-    await render(
-      <ThemeProvider>
+    await renderPanel(
+      <>
         <StatePanel
           kind="error"
           testID="with"
@@ -92,7 +98,7 @@ describe('StatePanel', () => {
         />
         <StatePanel kind="empty" testID="title-only" title="Nothing here" actionTitle="Create" />
         <StatePanel kind="empty" testID="handler-only" title="Nothing here" onAction={onAction} />
-      </ThemeProvider>,
+      </>,
     );
     expect(screen.getByTestId('with.action')).toBeTruthy();
     expect(screen.queryByTestId('title-only.action')).toBeNull();
