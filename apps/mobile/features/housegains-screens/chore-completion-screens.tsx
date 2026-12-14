@@ -70,6 +70,15 @@ function getUndoDeadline(completion: Completion): number {
   return Date.parse(completion.completedAt) + UNDO_WINDOW_MS;
 }
 
+type DisplayDeadlines = Map<Completion['id'], { deadline: number; completedAt: string }>;
+
+function displayRemaining(completion: Completion, deadlines: DisplayDeadlines, now: number) {
+  const anchor = deadlines.get(completion.id);
+  const deadline =
+    anchor?.completedAt === completion.completedAt ? anchor.deadline : getUndoDeadline(completion);
+  return Math.min(UNDO_WINDOW_MS, deadline - now);
+}
+
 function isUndoAvailable(completion: Completion, memberId: string, now: number): boolean {
   const completedAt = Date.parse(completion.completedAt);
   return (
@@ -79,25 +88,52 @@ function isUndoAvailable(completion: Completion, memberId: string, now: number):
   );
 }
 
-function useEligibilityClock(instance: Instance, memberId: string) {
-  const [now, setNow] = useState(() => Date.now());
+function useEligibilityClock(instance: Instance, memberId: string, retired: boolean) {
+  const [, setTick] = useState(0);
+  const [displayDeadlines, setDisplayDeadlines] = useState<DisplayDeadlines>(() => new Map());
+  const now = Date.now();
 
   useEffect(() => {
-    const transitions = [Date.parse(instance.dueAt)];
+    const observedAt = Date.now();
+    setDisplayDeadlines((previous) => {
+      // Anchor future-dated receipts once for display. Eligibility still uses the receipt deadline.
+      const next: typeof previous = new Map();
+      for (const completion of instance.completions) {
+        if (completion.memberId !== memberId) continue;
+        const existing = previous.get(completion.id);
+        if (existing?.completedAt === completion.completedAt) {
+          next.set(completion.id, existing);
+        } else if (Date.parse(completion.completedAt) > observedAt) {
+          next.set(completion.id, {
+            deadline: observedAt + UNDO_WINDOW_MS,
+            completedAt: completion.completedAt,
+          });
+        }
+      }
+      return next.size === 0 && previous.size === 0 ? previous : next;
+    });
+  }, [instance.completions, memberId]);
+
+  const dueAt = Date.parse(instance.dueAt);
+  let nextTransition = dueAt > now ? dueAt : Infinity;
+  if (!retired) {
     for (const completion of instance.completions) {
-      if (completion.memberId === memberId) transitions.push(getUndoDeadline(completion) + 1);
+      if (isUndoAvailable(completion, memberId, now)) {
+        const remaining = displayRemaining(completion, displayDeadlines, now);
+        const nextTick = remaining > 0 ? now + (remaining % 1000 || 1000) : Infinity;
+        nextTransition = Math.min(nextTransition, nextTick, getUndoDeadline(completion) + 1);
+      }
     }
-    const nextTransition = transitions
-      .filter((timestamp) => Number.isFinite(timestamp) && timestamp > now)
-      .sort((left, right) => left - right)[0];
-    if (nextTransition === undefined) return undefined;
+  }
 
-    const delay = Math.min(MAX_TIMEOUT_MS, Math.max(1, nextTransition - now));
-    const timer = setTimeout(() => setNow(Date.now()), delay);
+  useEffect(() => {
+    if (!Number.isFinite(nextTransition)) return;
+    const delay = Math.min(MAX_TIMEOUT_MS, Math.max(1, nextTransition - Date.now()));
+    const timer = setTimeout(() => setTick((tick) => tick + 1), delay);
     return () => clearTimeout(timer);
-  }, [instance.completions, instance.dueAt, memberId, now]);
+  }, [now, nextTransition]);
 
-  return now;
+  return { now, displayDeadlines };
 }
 
 function formatDateTime(value: string, locale: string): string {
@@ -188,12 +224,12 @@ export function ChoreDetailScreen({
 }: ChoreDetailScreenProps) {
   const { themeId, tokens } = useAppearance();
   const { t, locale } = useHouseGainsTranslation();
-  const now = useEligibilityClock(instance, currentMember.id);
+  // A retired instance (its chore was deleted or paused) is a read-only history record.
+  const retired = isRetiredInstance(instance);
+  const { now, displayDeadlines } = useEligibilityClock(instance, currentMember.id, retired);
   const { pending, actionError, run } = usePendingActions();
   const progress = progressFor(instance);
   const isPastDue = instance.status !== 'done' && Date.parse(instance.dueAt) <= now;
-  // A retired instance (its chore was deleted or paused) is a read-only history record.
-  const retired = isRetiredInstance(instance);
   const isClosed = isPastDue;
   const ownCompletions = instance.completions.filter(
     (completion) => completion.memberId === currentMember.id,
@@ -375,6 +411,7 @@ export function ChoreDetailScreen({
             pending.has(`undo:${subtask.id}`) || pending.has(`complete:${subtask.id}`);
           const canUndo =
             !retired && completion ? isUndoAvailable(completion, currentMember.id, now) : false;
+          const remaining = completion ? displayRemaining(completion, displayDeadlines, now) : 0;
           const undoExpired = !retired && completion?.memberId === currentMember.id && !canUndo;
           const doneLabel = t('housegains.screens.choreDetail.doneButton', { xp: subtask.xp });
 
@@ -452,9 +489,13 @@ export function ChoreDetailScreen({
                       void run(`undo:${subtask.id}`, () => onUndo(instance.id, subtask.id))
                     }
                     testID={`housegains.choreDetail.undo.${subtask.id}`}
-                    title={t('housegains.screens.choreDetail.undoRemaining', {
-                      time: formatRemaining(getUndoDeadline(completion) - now),
-                    })}
+                    title={
+                      remaining > 0
+                        ? t('housegains.screens.choreDetail.undoRemaining', {
+                            time: formatRemaining(remaining),
+                          })
+                        : t('housegains.screens.choreDetail.undoButton')
+                    }
                     variant="secondary"
                   />
                 ) : null

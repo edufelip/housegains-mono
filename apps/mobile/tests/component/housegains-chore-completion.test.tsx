@@ -78,65 +78,68 @@ describe('HouseGains chore completion screens', () => {
     jest.useRealTimers();
   });
 
-  test.each(['sticker', 'soft'] as const)('%s uses text for XP, assist, and errors', async (themeId) => {
-    mockStorage[APPEARANCE_STORAGE_KEY] = JSON.stringify({ version: 1, themeId });
-    const tokens = getThemeTokens(themeId);
-    const instance: Instance = {
-      ...openInstance,
-      dueAt: '2026-11-12T00:00:00.000Z',
-      completions: [
-        {
-          id: 'completion-edu-feed',
-          instanceId: openInstance.id,
-          subtaskId: 'feed',
-          memberId: currentMember.id,
-          xp: 10,
-          completedAt: '2026-11-11T20:00:00.000Z',
-          isAssist: true,
-        },
-      ],
-    };
+  test.each(['sticker', 'soft'] as const)(
+    '%s uses text for XP, assist, and errors',
+    async (themeId) => {
+      mockStorage[APPEARANCE_STORAGE_KEY] = JSON.stringify({ version: 1, themeId });
+      const tokens = getThemeTokens(themeId);
+      const instance: Instance = {
+        ...openInstance,
+        dueAt: '2026-11-12T00:00:00.000Z',
+        completions: [
+          {
+            id: 'completion-edu-feed',
+            instanceId: openInstance.id,
+            subtaskId: 'feed',
+            memberId: currentMember.id,
+            xp: 10,
+            completedAt: '2026-11-11T20:00:00.000Z',
+            isAssist: true,
+          },
+        ],
+      };
 
-    const detail = (instance: Instance) => (
-      <ChoreDetailScreen
-        householdId="household-1"
-        chore={chore}
-        currentMember={currentMember}
-        hasError
-        instance={instance}
-        members={members}
-        onBack={jest.fn()}
-        onComplete={jest.fn()}
-        onUndo={jest.fn()}
-      />
-    );
-
-    try {
-      const view = await renderWithTheme(detail(instance));
-
-      expect(view.getByTestId('housegains.choreDetail.subtask.feed.receipt')).toHaveStyle({
-        color: tokens.text,
-      });
-      expect(view.getByText('Assist')).toHaveStyle({ color: tokens.text });
-      expect(view.getByText('Past due')).toHaveStyle({ color: tokens.text });
-      expect(view.getByText('Could not update this chore. Try again.')).toHaveStyle({
-        color: tokens.text,
-      });
-      expect(view.getByText('10 of 45 XP earned')).toHaveStyle({ color: tokens.onPrimary });
-
-      await view.rerender(
-        <ThemeProvider>
-          {detail({ ...instance, status: 'done', bonusAwards: { edu: 15 } })}
-        </ThemeProvider>,
+      const detail = (instance: Instance) => (
+        <ChoreDetailScreen
+          householdId="household-1"
+          chore={chore}
+          currentMember={currentMember}
+          hasError
+          instance={instance}
+          members={members}
+          onBack={jest.fn()}
+          onComplete={jest.fn()}
+          onUndo={jest.fn()}
+        />
       );
-      expect(view.getByText('Completion bonus: +15 XP')).toHaveStyle({ color: tokens.text });
-      expect(view.getByTestId('housegains.choreDetail.bonusAwarded')).toHaveStyle({
-        backgroundColor: themeId === 'soft' ? tokens.surface : tokens.success,
-      });
-    } finally {
-      delete mockStorage[APPEARANCE_STORAGE_KEY];
-    }
-  });
+
+      try {
+        const view = await renderWithTheme(detail(instance));
+
+        expect(view.getByTestId('housegains.choreDetail.subtask.feed.receipt')).toHaveStyle({
+          color: tokens.text,
+        });
+        expect(view.getByText('Assist')).toHaveStyle({ color: tokens.text });
+        expect(view.getByText('Past due')).toHaveStyle({ color: tokens.text });
+        expect(view.getByText('Could not update this chore. Try again.')).toHaveStyle({
+          color: tokens.text,
+        });
+        expect(view.getByText('10 of 45 XP earned')).toHaveStyle({ color: tokens.onPrimary });
+
+        await view.rerender(
+          <ThemeProvider>
+            {detail({ ...instance, status: 'done', bonusAwards: { edu: 15 } })}
+          </ThemeProvider>,
+        );
+        expect(view.getByText('Completion bonus: +15 XP')).toHaveStyle({ color: tokens.text });
+        expect(view.getByTestId('housegains.choreDetail.bonusAwarded')).toHaveStyle({
+          backgroundColor: themeId === 'soft' ? tokens.surface : tokens.success,
+        });
+      } finally {
+        delete mockStorage[APPEARANCE_STORAGE_KEY];
+      }
+    },
+  );
 
   test('lets an unassigned helper complete a subtask and prevents duplicate taps while pending', async () => {
     let finishCompletion: (() => void) | undefined;
@@ -240,6 +243,77 @@ describe('HouseGains chore completion screens', () => {
     );
 
     expect(isDisabled(screen.getByTestId('housegains.choreDetail.done.walk'))).toBe(true);
+  });
+
+  test('ticks new undo countdowns after idle, including a future-dated receipt', async () => {
+    const detail = (instance: Instance) => (
+      <ThemeProvider>
+        <ChoreDetailScreen
+          householdId="household-1"
+          chore={chore}
+          currentMember={currentMember}
+          hasError={false}
+          instance={instance}
+          members={members}
+          onBack={jest.fn()}
+          onComplete={jest.fn()}
+          onUndo={jest.fn()}
+        />
+      </ThemeProvider>
+    );
+    const instance = { ...openInstance, dueAt: new Date(Date.now() + 61_500).toISOString() };
+    const view = await render(detail(instance));
+    const advance = (milliseconds: number) =>
+      act(async () => {
+        jest.advanceTimersByTime(milliseconds);
+      });
+
+    await advance(49_000);
+    const feed = {
+      id: 'completion-edu-feed',
+      instanceId: instance.id,
+      subtaskId: 'feed',
+      memberId: currentMember.id,
+      xp: 10,
+      completedAt: new Date(Date.now()).toISOString(),
+      isAssist: true,
+    };
+    await view.rerender(detail({ ...instance, completions: [feed] }));
+    expect(screen.getByTestId('housegains.choreDetail.undo.feed')).toHaveTextContent(/05:00$/);
+
+    await advance(1_000);
+    expect(screen.getByTestId('housegains.choreDetail.undo.feed')).toHaveTextContent(/04:59$/);
+
+    const walk = {
+      ...feed,
+      id: 'completion-edu-walk',
+      subtaskId: 'walk',
+      completedAt: new Date(Date.now() + 7_000).toISOString(),
+    };
+    await view.rerender(detail({ ...instance, completions: [feed, walk] }));
+    expect(screen.getByTestId('housegains.choreDetail.undo.walk')).toHaveTextContent(/05:00$/);
+
+    await advance(1_000);
+    expect(screen.getByTestId('housegains.choreDetail.undo.feed')).toHaveTextContent(/04:58$/);
+    expect(screen.getByTestId('housegains.choreDetail.undo.walk')).toHaveTextContent(/04:59$/);
+
+    await advance(10_499);
+    expect(screen.getByTestId('housegains.choreDetail.undo.feed')).toHaveTextContent(/04:48$/);
+    expect(isDisabled(screen.getByTestId('housegains.choreDetail.done.paws'))).toBe(false);
+    await advance(1);
+    expect(isDisabled(screen.getByTestId('housegains.choreDetail.done.paws'))).toBe(true);
+
+    await advance(287_501);
+    expect(screen.queryByTestId('housegains.choreDetail.undo.feed')).toBeNull();
+    const walkUndo = () => screen.getByTestId('housegains.choreDetail.undo.walk');
+    expect(walkUndo()).toHaveTextContent(/00:01$/);
+    await advance(999);
+    expect(walkUndo()).toHaveTextContent('Undo completion');
+    await advance(7_000);
+    expect(walkUndo()).toHaveTextContent('Undo completion');
+    expect(isDisabled(walkUndo())).toBe(false);
+    await advance(1);
+    expect(screen.queryByTestId('housegains.choreDetail.undo.walk')).toBeNull();
   });
 
   test('expires the current member undo control at the five-minute deadline', async () => {
