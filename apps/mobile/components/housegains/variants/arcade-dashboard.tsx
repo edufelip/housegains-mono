@@ -43,9 +43,8 @@ export function ArcadeDock({
         borderWidth: 1,
         flexDirection: 'row',
         justifyContent: 'space-around',
-        marginHorizontal: 14,
+        marginHorizontal: tokens.spacing.xxs,
         marginTop: 8,
-        paddingHorizontal: 5,
         paddingVertical: 6,
       }}
       testID="housegains.dock.arcade"
@@ -64,9 +63,10 @@ export function ArcadeDock({
               alignItems: 'center',
               backgroundColor: isAdd ? tokens.primary : 'transparent',
               borderRadius: isAdd ? 13 : 10,
-              height: isAdd ? 50 : 46,
+              flexShrink: 1,
+              minHeight: isAdd ? 50 : 46,
               justifyContent: 'center',
-              width: isAdd ? 54 : 52,
+              minWidth: tokens.touchTarget.min,
             }}
             testID={`housegains.dock.arcade.${tab.id}`}
           >
@@ -76,7 +76,10 @@ export function ArcadeDock({
               size={isAdd ? 28 : 21}
             />
             {!isAdd ? (
-              <Label style={{ color: selected ? tokens.primary : tokens.muted, fontSize: 10 }}>
+              <Label
+                variant="eyebrow"
+                style={{ color: selected ? tokens.primary : tokens.muted, textAlign: 'center' }}
+              >
                 {t(`housegains.screens.tabs.${tab.key}`)}
               </Label>
             ) : null}

@@ -24,7 +24,8 @@ export function SoftDock({
   onNavigate(tab: AppTab): void;
 }) {
   const { tokens } = useAppearance();
-  const { t, locale } = useHouseGainsTranslation();
+  const { t } = useHouseGainsTranslation();
+  const dockSurface = '#241E37';
   const tabs: {
     id: AppTab;
     icon: ComponentProps<typeof Ionicons>['name'];
@@ -41,19 +42,20 @@ export function SoftDock({
       accessibilityRole="tablist"
       style={{
         alignItems: 'center',
-        backgroundColor: '#241E37',
+        backgroundColor: dockSurface,
         borderRadius: 999,
         flexDirection: 'row',
         justifyContent: 'space-around',
-        marginHorizontal: 18,
+        marginHorizontal: tokens.spacing.xxs,
         marginTop: 8,
-        padding: 7,
+        paddingVertical: tokens.spacing.xs,
       }}
       testID="housegains.dock.soft"
     >
       {tabs.map((tab) => {
         const isAdd = tab.id === 'add';
         const selected = tab.id === active;
+        const foregroundColor = selected ? dockSurface : '#D6D0E4';
         return (
           <Pressable
             accessibilityLabel={t(`housegains.screens.tabs.${tab.key}`)}
@@ -65,19 +67,20 @@ export function SoftDock({
               alignItems: 'center',
               backgroundColor: isAdd ? tokens.primary : selected ? '#FFFFFF' : 'transparent',
               borderRadius: 999,
-              height: 45,
+              flexShrink: 1,
+              minHeight: 45,
               justifyContent: 'center',
-              width: 48,
+              minWidth: tokens.touchTarget.min,
             }}
             testID={`housegains.dock.soft.${tab.id}`}
           >
             <Ionicons
-              color={isAdd ? tokens.onPrimary : selected ? '#241E37' : '#D6D0E4'}
+              color={isAdd ? tokens.onPrimary : foregroundColor}
               name={tab.icon}
               size={isAdd ? 26 : 21}
             />
-            {!isAdd && !selected ? (
-              <Label style={{ color: '#D6D0E4', fontSize: 9 }}>
+            {!isAdd ? (
+              <Label variant="eyebrow" style={{ color: foregroundColor, textAlign: 'center' }}>
                 {t(`housegains.screens.tabs.${tab.key}`)}
               </Label>
             ) : null}

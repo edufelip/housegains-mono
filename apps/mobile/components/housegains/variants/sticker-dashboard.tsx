@@ -46,9 +46,8 @@ export function StickerDock({
         borderWidth: 2,
         flexDirection: 'row',
         justifyContent: 'space-around',
-        marginHorizontal: 14,
+        marginHorizontal: tokens.spacing.xxs,
         marginTop: 8,
-        paddingHorizontal: 2,
         paddingVertical: 5,
         shadowColor: tokens.shadow.color,
         shadowOffset: tokens.shadow.offset,
@@ -74,10 +73,11 @@ export function StickerDock({
               borderColor: isAdd ? tokens.border : 'transparent',
               borderRadius: isAdd ? 15 : 11,
               borderWidth: isAdd ? 2 : 0,
-              height: isAdd ? 53 : 46,
+              flexShrink: 1,
+              minHeight: isAdd ? 53 : 46,
               justifyContent: 'center',
               marginTop: isAdd ? -16 : 0,
-              width: isAdd ? 56 : 52,
+              minWidth: tokens.touchTarget.min,
               shadowColor: isAdd ? tokens.shadow.color : 'transparent',
               shadowOffset: isAdd ? tokens.shadow.offset : { width: 0, height: 0 },
               shadowOpacity: isAdd ? tokens.shadow.opacity : 0,
@@ -93,11 +93,8 @@ export function StickerDock({
             />
             {!isAdd ? (
               <Label
-                style={{
-                  color: selected ? tokens.primary : tokens.text,
-                  fontSize: 10,
-                  fontWeight: '800',
-                }}
+                variant="eyebrow"
+                style={{ color: selected ? tokens.primary : tokens.text, textAlign: 'center' }}
               >
                 {t(`housegains.screens.tabs.${tab.key}`)}
               </Label>
