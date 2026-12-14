@@ -9,6 +9,9 @@ const mockRouteCode = React.createContext<string | undefined>(undefined);
 const mockShowInvite = React.createContext(false);
 const mockRefreshListeners = new Set<(token: string) => void>();
 
+// These tests exercise the standard Firebase service paths with mocks.
+jest.mock('@/features/firebase/emulator-mode', () => ({ firebaseEmulatorsEnabled: false }));
+
 jest.mock('expo-router', () => {
   const { useContext } = jest.requireActual<typeof React>('react');
   return {
@@ -97,6 +100,7 @@ jest.mock('@/features/housegains-screens/household-flow-screens', () => ({
 jest.mock('@react-native-firebase/auth', () => {
   const user = { uid: 'signed-in-user' };
   return () => ({
+    useEmulator: () => undefined,
     currentUser: user,
     onAuthStateChanged: (listener: (currentUser: typeof user) => void) => {
       listener(user);
@@ -105,6 +109,7 @@ jest.mock('@react-native-firebase/auth', () => {
   });
 });
 jest.mock('@react-native-firebase/firestore', () => () => ({
+  useEmulator: () => undefined,
   doc: () => ({
     onSnapshot: (
       listener: (snapshot: { data(): { remindersEnabled: boolean; fcmTokens: string[] } }) => void,

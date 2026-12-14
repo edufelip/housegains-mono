@@ -13,6 +13,9 @@ const mockSubscribe = jest.fn<
 let mockRefresh: (token: string) => void;
 const mockStopRefresh = jest.fn();
 
+// These tests exercise the standard Firebase service paths with mocks.
+jest.mock('@/features/firebase/emulator-mode', () => ({ firebaseEmulatorsEnabled: false }));
+
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
   default: { getItem: jest.fn().mockResolvedValue(null) },
@@ -21,6 +24,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 jest.mock('@react-native-firebase/auth', () => ({
   __esModule: true,
   default: () => ({
+    useEmulator: () => undefined,
     currentUser: { uid: 'test-user' },
     onAuthStateChanged: (listener: (user: { uid: string }) => void) => {
       listener({ uid: 'test-user' });
@@ -32,7 +36,10 @@ jest.mock('@react-native-firebase/auth', () => ({
 jest.mock('@react-native-firebase/firestore', () => ({
   __esModule: true,
   default: Object.assign(
-    () => ({ doc: () => ({ get: mockRead, update: mockUpdate, onSnapshot: mockSubscribe }) }),
+    () => ({
+      useEmulator: () => undefined,
+      doc: () => ({ get: mockRead, update: mockUpdate, onSnapshot: mockSubscribe }),
+    }),
     { FieldValue: { arrayUnion: (token: string) => [token] } },
   ),
 }));

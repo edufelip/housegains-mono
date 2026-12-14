@@ -11,7 +11,6 @@ type VariantConfig = {
   name: string;
   iosBundleId: string;
   androidPackage: string;
-  firebaseProject: string;
 };
 
 type TermsConfig = {
@@ -64,19 +63,19 @@ const VARIANT_IDENTIFIERS: Record<AppVariant, VariantConfig> = {
     name: 'HouseGains Dev',
     iosBundleId: 'com.housegains.app.dev',
     androidPackage: 'com.housegains.app.dev',
-    firebaseProject: 'housegains',
   },
   prod: {
     name: 'HouseGains',
     iosBundleId: 'com.housegains.app',
     androidPackage: 'com.housegains.app',
-    firebaseProject: 'housegains',
   },
 };
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = process.env.APP_VARIANT === 'prod' ? 'prod' : 'dev';
-  const { name, iosBundleId, androidPackage, firebaseProject } = VARIANT_IDENTIFIERS[variant];
+  const { name, iosBundleId, androidPackage } = VARIANT_IDENTIFIERS[variant];
+  const useFirebaseEmulators =
+    variant === 'dev' && process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS === '1';
   const terms = resolveTermsConfig();
   const googleAuth = resolveGoogleAuthConfig();
   const appleWebAuth = resolveAppleWebAuthConfig();
@@ -96,6 +95,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         variant === 'prod'
           ? 'com.googleusercontent.apps.1096770967095-3t1p5h5q7q3vc4r052piuj70t36eo161'
           : 'com.googleusercontent.apps.1096770967095-0ubdh84a5vgi87b35ol7l5hphj69fuaa',
+      googleServicesFile: useFirebaseEmulators
+        ? './ios/HouseGains/Firebase/GoogleService-Info.demo-housegains.plist'
+        : `./ios/HouseGains/Firebase/GoogleService-Info.${variant}.plist`,
       supportsTablet: false,
       bundleIdentifier: iosBundleId,
       associatedDomains: ['applinks:housegains.app'],
@@ -128,6 +130,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
       package: androidPackage,
+      googleServicesFile: useFirebaseEmulators
+        ? './android/app/src/demo-housegains/google-services.json'
+        : `./android/app/src/${variant === 'prod' ? 'production' : 'dev'}/google-services.json`,
       blockedPermissions: [
         'android.permission.RECORD_AUDIO',
         'android.permission.READ_EXTERNAL_STORAGE',
@@ -177,7 +182,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     extra: {
       appVariant: variant,
-      firebaseProject,
+      firebaseProject: useFirebaseEmulators ? 'demo-housegains' : 'housegains',
       terms,
       supportUrl: SUPPORT_URL,
       deleteAccountUrl: DELETE_ACCOUNT_URL,

@@ -1,0 +1,2 @@
+$(SRCROOT)/HouseGains/Firebase/GoogleService-Info.demo-housegains.plist
+$(SRCROOT)/HouseGains/Firebase/prepare-emulator-info.sh

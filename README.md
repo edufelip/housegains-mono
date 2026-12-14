@@ -40,7 +40,11 @@ Open the app in Expo Go (SDK 54) or in a development build. For a native build, 
 bun run firebase:emulators
 ```
 
-This starts Auth (port 9099), Firestore (8080) and Functions (5001). To point a debug app at them, set `EXPO_PUBLIC_USE_FIREBASE_EMULATORS=1` in `apps/mobile/.env`.
+This starts Auth (port 9099), Firestore (8080) and Functions (5001). From
+`apps/mobile`, export `EXPO_PUBLIC_USE_FIREBASE_EMULATORS=1` before rebuilding
+with `bun run android:dev` or `bun run ios:dev`. Use the same flag when starting
+Metro separately. A flagged development bundle requires a native build configured
+for `demo-housegains`. See the [mobile emulator setup](apps/mobile/README.md#run-a-native-build-against-the-firebase-emulators).
 
 ## Run the tests
 

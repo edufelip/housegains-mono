@@ -40,7 +40,10 @@ jest.mock('@react-native-firebase/firestore', () => {
       };
     },
   });
-  const firestore = () => ({ collection: (name: string) => query(name) });
+  const firestore = () => ({
+    useEmulator: () => undefined,
+    collection: (name: string) => query(name),
+  });
   firestore.Timestamp = { fromDate: (date: Date) => date };
   return firestore;
 });

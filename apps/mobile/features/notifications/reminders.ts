@@ -4,6 +4,7 @@ import firestore from '@react-native-firebase/firestore';
 import messaging from '@react-native-firebase/messaging';
 import { useEffect, useState } from 'react';
 import { PermissionsAndroid, Platform } from 'react-native';
+import { firebaseEmulatorsEnabled } from '@/features/firebase/emulator-mode';
 import { nextFcmTokens } from './reminder-rules';
 
 async function requestPermission(): Promise<boolean> {
@@ -38,6 +39,7 @@ function isReminderOn(data: Record<string, unknown> | undefined): boolean {
 
 /** Asks for permission, then stores this device's token. Resolves false when permission is denied. */
 export async function enableReminders(): Promise<boolean> {
+  if (firebaseEmulatorsEnabled) return false;
   const uid = auth().currentUser?.uid;
   if (!uid) return false;
   if (!(await requestPermission())) return false;
@@ -90,6 +92,7 @@ export function useReminderPreference() {
 /** While signed in with reminders on, keeps the stored device token current. */
 export function useReminderTokenSync(): void {
   useEffect(() => {
+    if (firebaseEmulatorsEnabled) return;
     const session = auth();
     let disposed = false;
     let activeUid: string | undefined;

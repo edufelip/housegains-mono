@@ -2,6 +2,7 @@ import auth from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
 import { firebase } from '@react-native-firebase/functions';
 import { Platform } from 'react-native';
+import { firebaseEmulatorsEnabled } from './emulator-mode';
 
 export const FUNCTIONS_REGION = 'us-central1';
 
@@ -28,8 +29,8 @@ export async function callFunction<T>(name: string, payload: Record<string, unkn
   }
 }
 
-// Dev-only: point the SDKs at the local emulators (npm run firebase:emulators in the repo root).
-if (__DEV__ && process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS === '1') {
+// Route the SDKs before providers start listening for session and data changes.
+if (firebaseEmulatorsEnabled) {
   const host = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
   auth().useEmulator(`http://${host}:9099`);
   firestore().useEmulator(host, 8080);

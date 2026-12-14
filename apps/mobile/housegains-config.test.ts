@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { fileURLToPath, URL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import configure from './app.config';
 const mobileRoot = fileURLToPath(new URL('.', import.meta.url));
 test('HouseGains build identity is isolated from the source product', () => {
@@ -14,22 +15,107 @@ test('HouseGains build identity is isolated from the source product', () => {
 
 test('both variants share Firebase and keep separate native app IDs', () => {
   const previous = process.env.APP_VARIANT;
+  const previousEmulators = process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS;
   try {
+    delete process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS;
     process.env.APP_VARIANT = 'dev';
     const dev = configure({ config: {} } as never);
     assert.equal(dev.ios?.supportsTablet, false);
     assert.equal(dev.extra?.firebaseProject, 'housegains');
     assert.equal(dev.ios?.bundleIdentifier, 'com.housegains.app.dev');
     assert.equal(dev.android?.package, 'com.housegains.app.dev');
+    assert.equal(
+      dev.ios?.googleServicesFile,
+      './ios/HouseGains/Firebase/GoogleService-Info.dev.plist',
+    );
+    assert.equal(dev.android?.googleServicesFile, './android/app/src/dev/google-services.json');
     process.env.APP_VARIANT = 'prod';
     const prod = configure({ config: {} } as never);
     assert.equal(prod.ios?.supportsTablet, false);
     assert.equal(prod.extra?.firebaseProject, 'housegains');
     assert.equal(prod.ios?.bundleIdentifier, 'com.housegains.app');
     assert.equal(prod.android?.package, 'com.housegains.app');
+    assert.equal(
+      prod.ios?.googleServicesFile,
+      './ios/HouseGains/Firebase/GoogleService-Info.prod.plist',
+    );
+    assert.equal(
+      prod.android?.googleServicesFile,
+      './android/app/src/production/google-services.json',
+    );
   } finally {
     if (previous === undefined) delete process.env.APP_VARIANT;
     else process.env.APP_VARIANT = previous;
+    if (previousEmulators === undefined) delete process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS;
+    else process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS = previousEmulators;
+  }
+});
+
+test('emulator config selects synthetic native SDK files only for dev', async () => {
+  const previousEnv = { ...process.env };
+  try {
+    process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS = '1';
+    process.env.APP_VARIANT = 'dev';
+    const dev = configure({ config: {} } as never);
+    assert.equal(dev.extra?.firebaseProject, 'demo-housegains');
+    const androidPath = './android/app/src/demo-housegains/google-services.json';
+    const iosPath = './ios/HouseGains/Firebase/GoogleService-Info.demo-housegains.plist';
+    assert.equal(dev.android?.googleServicesFile, androidPath);
+    assert.equal(dev.ios?.googleServicesFile, iosPath);
+    const android = JSON.parse(await readFile(`${mobileRoot}/${androidPath}`, 'utf8'));
+    assert.deepEqual(android.project_info, {
+      project_number: '000000000000',
+      project_id: 'demo-housegains',
+    });
+    const androidKey = android.client?.[0]?.api_key?.[0]?.current_key;
+    assert.ok(
+      typeof androidKey === 'string' &&
+        /^A[A-Za-z0-9_-]{38}$/.test(androidKey) &&
+        androidKey.includes('demo-housegains-placeholder') &&
+        !androidKey.startsWith('AIza'),
+      'Expected an SDK-valid Android demo placeholder',
+    );
+    const demoClient = [
+      {
+        client_info: {
+          mobilesdk_app_id: '1:000000000000:android:0000000000000000000000',
+          android_client_info: { package_name: dev.android?.package },
+        },
+        api_key: [{ current_key: androidKey }],
+      },
+    ];
+    assert.ok(
+      isDeepStrictEqual(android.client, demoClient),
+      'Expected only the Android demo client and placeholder key',
+    );
+    const ios = await readFile(`${mobileRoot}/${iosPath}`, 'utf8');
+    assert.ok(
+      /<key>PROJECT_ID<\/key>\s*<string>demo-housegains<\/string>/.test(ios),
+      'Expected the iOS demo project',
+    );
+    const iosKey = ios.match(/<key>API_KEY<\/key>\s*<string>([^<]+)<\/string>/)?.[1];
+    assert.ok(iosKey === androidKey, 'Expected the same demo placeholder on iOS and Android');
+    assert.ok(
+      /<key>BUNDLE_ID<\/key>\s*<string>com\.housegains\.app\.dev<\/string>/.test(ios),
+      'Expected the iOS development bundle ID',
+    );
+
+    process.env.APP_VARIANT = 'prod';
+    const prod = configure({ config: {} } as never);
+    assert.equal(prod.extra?.firebaseProject, 'housegains');
+    assert.equal(
+      prod.ios?.googleServicesFile,
+      './ios/HouseGains/Firebase/GoogleService-Info.prod.plist',
+    );
+    assert.equal(
+      prod.android?.googleServicesFile,
+      './android/app/src/production/google-services.json',
+    );
+  } finally {
+    for (const key of ['APP_VARIANT', 'EXPO_PUBLIC_USE_FIREBASE_EMULATORS']) {
+      if (previousEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = previousEnv[key];
+    }
   }
 });
 

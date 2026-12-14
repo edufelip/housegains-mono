@@ -79,6 +79,7 @@ const mockFirebase = {
   reads: [] as string[],
   queries: [] as { path: string; op: string; args: unknown[] }[],
   calls: [] as { name: string; data: unknown }[],
+  emulatorRoutes: [] as [service: string, host: string, port?: number, region?: string][],
   failures: {} as Record<string, { code: string; message?: string }>,
   signOuts: 0,
   permission: 1,
@@ -93,6 +94,15 @@ const mockFirebase = {
     | undefined,
 };
 (globalThis as { mockFirebase?: typeof mockFirebase }).mockFirebase = mockFirebase;
+
+jest.mock('@react-native-firebase/app', () => ({
+  getApp: () => ({
+    options: {
+      projectId:
+        process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS === '1' ? 'demo-housegains' : 'housegains',
+    },
+  }),
+}));
 
 jest.mock('@react-native-firebase/auth', () => {
   const signInWithCredential = jest.fn(async () => ({ user: mockFirebase.currentUser }));
@@ -113,7 +123,9 @@ jest.mock('@react-native-firebase/auth', () => {
     signInWithEmailAndPassword: async () => ({ user: mockFirebase.currentUser }),
     signInWithCredential,
     createUserWithEmailAndPassword: async () => ({ user: mockFirebase.currentUser }),
-    useEmulator: () => undefined,
+    useEmulator: (url: string) => {
+      mockFirebase.emulatorRoutes.push(['auth', url]);
+    },
   });
   return {
     __esModule: true,
@@ -159,6 +171,9 @@ jest.mock('@react-native-firebase/firestore', () => {
     },
   });
   const firestore = () => ({
+    useEmulator: (host: string, port: number) => {
+      mockFirebase.emulatorRoutes.push(['firestore', host, port]);
+    },
     doc: (path: string) => ({
       get: async () => {
         mockFirebase.reads.push(path);
@@ -241,8 +256,10 @@ jest.mock('@react-native-firebase/remote-config', () => {
 jest.mock('@react-native-firebase/functions', () => ({
   firebase: {
     app: () => ({
-      functions: () => ({
-        useEmulator: () => undefined,
+      functions: (region: string) => ({
+        useEmulator: (host: string, port: number) => {
+          mockFirebase.emulatorRoutes.push(['functions', host, port, region]);
+        },
         httpsCallable: (name: string) => async (data: unknown) => {
           mockFirebase.calls.push({ name, data });
           const failure = mockFirebase.failures[name];

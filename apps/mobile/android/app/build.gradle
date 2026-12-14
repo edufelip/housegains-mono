@@ -6,6 +6,20 @@ apply plugin: "com.google.gms.google-services"
 apply plugin: "com.google.firebase.crashlytics"
 
 
+def useFirebaseEmulators = providers.environmentVariable("EXPO_PUBLIC_USE_FIREBASE_EMULATORS")
+    .map { it == "1" }.getOrElse(false) &&
+    providers.environmentVariable("APP_VARIANT").getOrElse("dev") != "prod"
+
+if (useFirebaseEmulators) {
+    androidComponents.onVariants(androidComponents.selector().withBuildType("debug").withFlavor("env", "dev")) {
+        tasks.named("processDevDebugGoogleServices", com.google.gms.googleservices.GoogleServicesTask) {
+            googleServicesJsonFiles.set([project.file("src/demo-housegains/google-services.json")])
+        }
+    }
+    tasks.matching { it.name.startsWith("uploadCrashlytics") && it.name.endsWith("DevDebug") }
+        .configureEach { enabled = false }
+}
+
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
 def releaseKeystorePropertiesFile = rootProject.file("keystore.properties")
 def releaseKeystoreProperties = new Properties()
@@ -164,6 +178,9 @@ android {
         versionName "1.0.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
+    }
+    if (useFirebaseEmulators) {
+        sourceSets.maybeCreate("devDebug").manifest.srcFile("src/demo-housegains/AndroidManifest.xml")
     }
     flavorDimensions "env"
     productFlavors {

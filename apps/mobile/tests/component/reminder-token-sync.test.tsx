@@ -34,6 +34,7 @@ const mockSubscribeRefresh = jest.fn((callback: (token: string) => void) => {
 });
 let mockAuthListener: ((user: User | null) => void) | undefined;
 const mockAuth = {
+  useEmulator: () => undefined,
   currentUser: null as User | null,
   onAuthStateChanged(callback: (user: User | null) => void) {
     mockAuthListener = callback;
@@ -43,11 +44,15 @@ const mockAuth = {
   },
 };
 
+// These tests exercise the standard Firebase service paths with mocks.
+jest.mock('@/features/firebase/emulator-mode', () => ({ firebaseEmulatorsEnabled: false }));
+
 jest.mock('@react-native-firebase/auth', () => ({ default: () => mockAuth, __esModule: true }));
 jest.mock('@react-native-firebase/firestore', () => ({
   __esModule: true,
   default: Object.assign(
     () => ({
+      useEmulator: () => undefined,
       doc: (path: string) => ({
         get: () => mockGet(path),
         update: (patch: Partial<Profile>) => mockUpdate(path, patch),

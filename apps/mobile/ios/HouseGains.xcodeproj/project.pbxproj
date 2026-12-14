@@ -414,13 +414,16 @@
 			name = "[CP-User] [RNFB] Crashlytics Configuration";
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "#!/usr/bin/env bash\n#\n# Copyright (c) 2016-present Invertase Limited & Contributors\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this library except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#   http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\nset -e\n\nif [[ ${PODS_ROOT} ]]; then\n  echo \"info: Exec FirebaseCrashlytics Run from Pods\"\n  \"${PODS_ROOT}/FirebaseCrashlytics/run\"\nelse\n  echo \"info: Exec FirebaseCrashlytics Run from framework\"\n  \"${PROJECT_DIR}/FirebaseCrashlytics.framework/run\"\nfi\n";
+			shellScript = "if [ \"${EXPO_PUBLIC_USE_FIREBASE_EMULATORS:-}\" = 1 ] &&\n   [ \"${APP_VARIANT:-dev}\" != prod ] &&\n   [ \"$CONFIGURATION\" = Debug ] &&\n   [ \"$PRODUCT_BUNDLE_IDENTIFIER\" = com.housegains.app.dev ]; then\n  exit 0\nfi\n\n#!/usr/bin/env bash\n#\n# Copyright (c) 2016-present Invertase Limited & Contributors\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this library except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#   http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\nset -e\n\nif [[ ${PODS_ROOT} ]]; then\n  echo \"info: Exec FirebaseCrashlytics Run from Pods\"\n  \"${PODS_ROOT}/FirebaseCrashlytics/run\"\nelse\n  echo \"info: Exec FirebaseCrashlytics Run from framework\"\n  \"${PROJECT_DIR}/FirebaseCrashlytics.framework/run\"\nfi\n";
 		};
 		E7A0C0DE0E7449D0A1B2C3D6 /* Use Firebase config */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			inputFileListPaths = (
+				"$(SRCROOT)/HouseGains/Firebase/EmulatorInputs.xcfilelist",
 			);
 			inputPaths = (
 				"$(SRCROOT)/HouseGains/Firebase/GoogleService-Info.dev.plist",
@@ -435,7 +438,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -eu\ncase \"$CONFIGURATION\" in\n  Debug) env=dev ;;\n  Release) env=prod ;;\n  *) echo \"error: no Firebase config for configuration $CONFIGURATION\" >&2; exit 1 ;;\nesac\nenv=\"${FIREBASE_ENV:-$env}\"\ncase \"$env\" in\n  dev) firebase_config=\"$SCRIPT_INPUT_FILE_0\" ;;\n  prod) firebase_config=\"$SCRIPT_INPUT_FILE_1\" ;;\n  *) echo \"error: unsupported Firebase environment\" >&2; exit 1 ;;\nesac\npython3 -B \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_1\" \"$env\" \"$PRODUCT_BUNDLE_IDENTIFIER\"\ncp \"$firebase_config\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
+			shellScript = "set -eu\ncase \"$CONFIGURATION\" in\n  Debug) env=dev ;;\n  Release) env=prod ;;\n  *) echo \"error: no Firebase config for configuration $CONFIGURATION\" >&2; exit 1 ;;\nesac\nenv=\"${FIREBASE_ENV:-$env}\"\ncase \"$env\" in\n  dev) firebase_config=\"$SCRIPT_INPUT_FILE_0\" ;;\n  prod) firebase_config=\"$SCRIPT_INPUT_FILE_1\" ;;\n  *) echo \"error: unsupported Firebase environment\" >&2; exit 1 ;;\nesac\npython3 -B \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_1\" \"$env\" \"$PRODUCT_BUNDLE_IDENTIFIER\"\nif [ \"${EXPO_PUBLIC_USE_FIREBASE_EMULATORS:-}\" = 1 ] &&\n   [ \"${APP_VARIANT:-dev}\" != prod ] &&\n   [ \"$CONFIGURATION\" = Debug ] &&\n   [ \"$PRODUCT_BUNDLE_IDENTIFIER\" = com.housegains.app.dev ]; then\n  firebase_config=\"$SRCROOT/HouseGains/Firebase/GoogleService-Info.demo-housegains.plist\"\n  /bin/sh \"$SRCROOT/HouseGains/Firebase/prepare-emulator-info.sh\" \"$SCRIPT_OUTPUT_FILE_1\"\nfi\ncp \"$firebase_config\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

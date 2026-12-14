@@ -22,6 +22,17 @@ Use `--project demo-housegains` for local emulators.
 Emulator tests use `demo-housegains` by default and require Auth and Firestore
 emulator hosts and a `demo-` project ID.
 
+The mobile client routes Auth, Firestore, and regional Functions to the local
+Emulator Suite before the React providers mount when the native Firebase project
+is `demo-housegains`, including Metro sessions started without the flag. The demo
+native files use a synthetic API key placeholder that passes the Firebase SDK's
+format check. If a development bundle sets `EXPO_PUBLIC_USE_FIREBASE_EMULATORS=1`
+with any other native project, JavaScript startup stops with instructions to
+export the flag and rebuild the dev app. In emulator mode the JavaScript client uses bundled picker styles
+without initializing or fetching Remote Config, skips messaging token operations
+and subscriptions, and leaves the Crashlytics JavaScript SDK unloaded. Account sign-out still clears
+the Firebase Auth session.
+
 Region for Functions: `us-central1`. Firestore: `(default)` database, `nam5`.
 The Hosting target `site` maps to the primary site ID `housegains` and uses
 `apps/firebase/hosting/public`. The public domain is `https://housegains.app`.

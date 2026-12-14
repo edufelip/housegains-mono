@@ -35,9 +35,32 @@ Native builds (`ios:*`, `android:*`) need Xcode or the Android SDK. The `ios/` a
 
 ## Environment
 
-Variables are read in `app.config.ts` and `features/`. See `.env.example` for the full list:
+See `.env.example` for the full list of build and runtime variables:
 
 - `APP_VARIANT`: `dev` (default) or `prod`
 - `EXPO_PUBLIC_USE_FIREBASE_EMULATORS`: set to `1` to use the local Firebase emulators in debug builds
 - `EXPO_PUBLIC_GOOGLE_OAUTH_*_CLIENT_ID` and `EXPO_PUBLIC_APPLE_WEB_*`: sign-in client IDs (public values)
 - `EXPO_PUBLIC_TERMS_*` and `EXPO_PUBLIC_PRIVACY_POLICY_URL`: terms and privacy links
+
+## Run a native build against the Firebase emulators
+
+Start Auth, Firestore and Functions with `bun run firebase:emulators` from the
+repo root. From `apps/mobile`, export the emulator flag before building the dev
+Debug app and starting Metro:
+
+```bash
+export EXPO_PUBLIC_USE_FIREBASE_EMULATORS=1
+bun run android:dev  # Android emulator
+bun run ios:dev      # iOS simulator
+```
+
+Use the same flag in a separate Metro terminal. Rebuild the native app whenever
+you change this flag. Expo, Gradle's `devDebug` variant and Xcode's dev Debug
+configuration select the checked-in `demo-housegains` placeholders. Android
+disables automatic FCM initialization and excludes the Crashlytics and Sessions
+startup components in this mode. iOS disables native data collection, Firebase delegate
+proxying, automatic push registration and the Crashlytics symbol upload phase.
+Use a clean app installation on either platform so persisted SDK options start empty.
+
+Unset `EXPO_PUBLIC_USE_FIREBASE_EMULATORS` and rebuild to return to the usual
+Firebase dev app. Use the flag only with the dev Debug build commands above.
