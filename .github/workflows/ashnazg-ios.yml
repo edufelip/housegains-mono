@@ -1,0 +1,48 @@
+name: Ashnazg iOS smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/ashnazg-ios.yml'
+      - 'bun.lock'
+      - 'package.json'
+
+permissions:
+  statuses: read
+
+concurrency:
+  group: ashnazg-ios-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    if: github.repository == 'edufelip/housegains-mono' && github.ref == 'refs/heads/main' && github.actor == 'edufelip' && github.triggering_actor == 'edufelip'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    continue-on-error: true
+    steps:
+      # The private host independently verifies this event and builds the exact branch tip.
+      # No runner credentials, simulator assets or screenshots enter Actions.
+      - name: Verify signed-out HouseGains navigation on a fresh iOS simulator
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          context="ashnazg/ios-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          until_time=$((SECONDS + 1980))
+          while (( SECONDS < until_time )); do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/statuses?per_page=100" |
+              jq -r --arg ctx "$context" '
+                [.[] | select(.context == $ctx and .creator.login == "edufelip")] | first | .state // "pending"')
+            case "$result" in
+              success) echo "Navigation and simulator cleanup verified for $GITHUB_SHA"; exit 0 ;;
+              failure|error) echo "::error::Private iOS smoke failed. Inspect the runner receipts."; exit 1 ;;
+              pending) sleep 30 ;;
+              *) echo "::error::Unknown simulator status"; exit 1 ;;
+            esac
+          done
+          echo "::error::No matching iOS smoke receipt for this commit and run attempt"
+          exit 1
