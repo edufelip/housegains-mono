@@ -117,16 +117,18 @@ async function renderAccount(children: React.ReactElement) {
 async function renderSettings({
   members = [ANA, BEN],
   currentMember = ANA,
+  onDeleteAccount = jest.fn(),
 }: {
   members?: Member[];
   currentMember?: Member;
+  onDeleteAccount?: () => void;
 } = {}) {
   const view = await renderAccount(
     <HouseGainsSettingsScreen
       currentMember={currentMember}
       hasError={false}
       household={makeHousehold(members)}
-      onDeleteAccount={jest.fn()}
+      onDeleteAccount={onDeleteAccount}
       onEditHousehold={jest.fn()}
       onError={jest.fn()}
       onLeftHousehold={jest.fn()}
@@ -232,18 +234,30 @@ describe('account deletion', () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it('a failed deletion shows the mapped message and keeps the account', async () => {
-    fake.failures.deleteAccount = { code: 'functions/unavailable' };
-    const view = await renderAccount(
-      <DeleteAccountScreen household={null} currentMember={ANA} onCancel={jest.fn()} />,
-    );
-    await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
-    expect(await view.findByText(en('housegains.account.error.network'))).toBeTruthy();
-    expect(fake.signOuts).toBe(0);
-    expect(
-      view.getByTestId('housegains.deleteAccount.confirm').props.accessibilityState.disabled,
-    ).toBe(false);
-  });
+  it.each(['arcade', 'sticker', 'soft'] as const)(
+    'a failed deletion shows a readable error and keeps the account in %s',
+    async (themeId) => {
+      mockStorage['housegains.appearance.v1'] = JSON.stringify({ version: 1, themeId });
+      fake.failures.deleteAccount = { code: 'functions/unavailable' };
+      const view = await renderAccount(
+        <DeleteAccountScreen household={null} currentMember={ANA} onCancel={jest.fn()} />,
+      );
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
+      const message = await view.findByText(en('housegains.account.error.network'));
+      const card = view.getByTestId('housegains.deleteAccount.error');
+      const { backgroundColor } = StyleSheet.flatten(card.props.style as ViewStyle);
+      const { color } = StyleSheet.flatten(message.props.style as TextStyle);
+      if (typeof color !== 'string' || typeof backgroundColor !== 'string') {
+        throw new Error('Expected string colors for the deletion error');
+      }
+      expect(backgroundColor).toBe(getThemeTokens(themeId).surface);
+      expect(contrastRatio(color, backgroundColor)).toBeGreaterThanOrEqual(4.5);
+      expect(fake.signOuts).toBe(0);
+      expect(
+        view.getByTestId('housegains.deleteAccount.confirm').props.accessibilityState.disabled,
+      ).toBe(false);
+    },
+  );
 
   it('keep my account returns without calling the backend', async () => {
     const onCancel = jest.fn();
@@ -397,6 +411,32 @@ describe('settings', () => {
     expect(fake.deletedTokens).toBe(1);
     expect(fake.signOuts).toBe(1);
   });
+
+  it.each(['en-US', 'pt-BR', 'es-ES', 'fr-FR', 'de-DE', 'it-IT'] as const)(
+    'opens the public deletion help separately from account deletion in %s',
+    async (locale) => {
+      mockStorage['app.language.override'] = locale;
+      const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+      try {
+        const onDeleteAccount = jest.fn();
+        const view = await renderSettings({ onDeleteAccount });
+        const label = translateHouseGains(locale, 'housegains.account.about.deleteAccountHelp');
+        expect(await view.findByText(label)).toBeTruthy();
+        const internalDelete = view.getByTestId('housegains.settings.deleteAccount');
+        await fireEvent.press(internalDelete);
+        expect(onDeleteAccount).toHaveBeenCalledTimes(1);
+        expect(open).not.toHaveBeenCalled();
+        await fireEvent.press(view.getByTestId('housegains.settings.about.deleteAccountHelp'));
+        const prefix = locale === 'en-US' ? '' : `/${locale}`;
+        expect(open).toHaveBeenCalledTimes(1);
+        expect(open).toHaveBeenCalledWith(`https://housegains.web.app${prefix}/delete-account/`);
+        expect(onDeleteAccount).toHaveBeenCalledTimes(1);
+        expect(fake.calls).toEqual([]);
+      } finally {
+        open.mockRestore();
+      }
+    },
+  );
 
   it('privacy opens the localized HouseGains page', async () => {
     mockStorage['app.language.override'] = 'pt-BR';

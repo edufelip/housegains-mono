@@ -74,6 +74,7 @@ export const accountPtBR: Record<string, string> = {
   'housegains.account.about.privacy': 'Política de privacidade',
   'housegains.account.about.terms': 'Termos de uso',
   'housegains.account.about.support': 'Suporte',
+  'housegains.account.about.deleteAccountHelp': 'Ajuda para excluir a conta',
   'housegains.account.about.version': 'Versão {version}',
   'housegains.account.about.openError': 'Não foi possível abrir este link.',
   'housegains.account.error.generic': 'Algo deu errado. Tente novamente.',

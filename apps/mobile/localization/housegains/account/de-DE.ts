@@ -74,6 +74,7 @@ export const accountDeDE: Record<string, string> = {
   'housegains.account.about.privacy': 'Datenschutzerklärung',
   'housegains.account.about.terms': 'Nutzungsbedingungen',
   'housegains.account.about.support': 'Support',
+  'housegains.account.about.deleteAccountHelp': 'Hilfe zur Kontolöschung',
   'housegains.account.about.version': 'Version {version}',
   'housegains.account.about.openError': 'Dieser Link konnte nicht geöffnet werden.',
   'housegains.account.error.generic': 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',

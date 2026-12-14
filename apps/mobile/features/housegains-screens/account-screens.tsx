@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Linking, Switch, View } from 'react-native';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { deleteAccount, signOut } from '@/features/account/account-api';
-import { accountErrorKey, legalUrl, type LegalKind } from '@/features/account/account-rules';
+import { accountErrorKey, legalUrl } from '@/features/account/account-rules';
 import { contrastRatio, useAppearance } from '@/features/appearance';
 import {
   disableReminders,
@@ -17,6 +17,7 @@ import type { Household, Member } from '@/features/household';
 
 type ExtraConfig = {
   supportUrl?: string;
+  deleteAccountUrl?: string;
   terms?: { url?: string; privacyPolicyUrl?: string };
 };
 
@@ -130,7 +131,7 @@ export function DeleteAccountScreen({
       ) : null}
       {error ? (
         <Card style={{ borderColor: tokens.danger }} testID="housegains.deleteAccount.error">
-          <Label style={{ color: tokens.danger }}>{error}</Label>
+          <Label>{error}</Label>
         </Card>
       ) : null}
       <View style={{ gap: 10, marginTop: 'auto' }}>
@@ -190,7 +191,9 @@ export function ReminderSection() {
           {t('housegains.account.reminders.unavailable')}
         </Label>
       ) : (
-        <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View
+          style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}
+        >
           <Label style={{ fontWeight: '700' }}>{t('housegains.account.reminders.toggle')}</Label>
           <Switch
             accessibilityLabel={t('housegains.account.reminders.toggle')}
@@ -208,30 +211,32 @@ export function ReminderSection() {
   );
 }
 
-/** Privacy, terms, support and the app version. Links open in the browser. */
+/** Public legal and help links, plus the app version. Links open in the browser. */
 export function AboutSection() {
   const { tokens } = useAppearance();
   const { t, locale } = useHouseGainsTranslation();
   const [message, setMessage] = useState<string | null>(null);
   const extra = (Constants.expoConfig?.extra ?? {}) as ExtraConfig;
-  const links: { key: string; kind: LegalKind; url: string; label: string }[] = [
+  const links: { key: string; url: string; label: string }[] = [
     {
       key: 'privacy',
-      kind: 'privacy',
       url: legalUrl('privacy', locale, extra.terms?.privacyPolicyUrl),
       label: t('housegains.account.about.privacy'),
     },
     {
       key: 'terms',
-      kind: 'terms',
       url: legalUrl('terms', locale, extra.terms?.url),
       label: t('housegains.account.about.terms'),
     },
     {
       key: 'support',
-      kind: 'support',
       url: legalUrl('support', locale, extra.supportUrl),
       label: t('housegains.account.about.support'),
+    },
+    {
+      key: 'deleteAccountHelp',
+      url: legalUrl('delete-account', locale, extra.deleteAccountUrl),
+      label: t('housegains.account.about.deleteAccountHelp'),
     },
   ];
 

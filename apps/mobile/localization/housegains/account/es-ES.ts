@@ -74,6 +74,7 @@ export const accountEsES: Record<string, string> = {
   'housegains.account.about.privacy': 'Política de privacidad',
   'housegains.account.about.terms': 'Condiciones de uso',
   'housegains.account.about.support': 'Soporte',
+  'housegains.account.about.deleteAccountHelp': 'Ayuda para eliminar la cuenta',
   'housegains.account.about.version': 'Versión {version}',
   'housegains.account.about.openError': 'No pudimos abrir ese enlace.',
   'housegains.account.error.generic': 'Algo salió mal. Inténtalo de nuevo.',

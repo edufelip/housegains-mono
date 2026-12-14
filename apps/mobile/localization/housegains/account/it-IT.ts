@@ -74,6 +74,7 @@ export const accountItIT: Record<string, string> = {
   'housegains.account.about.privacy': 'Informativa sulla privacy',
   'housegains.account.about.terms': 'Termini di utilizzo',
   'housegains.account.about.support': 'Assistenza',
+  'housegains.account.about.deleteAccountHelp': 'Aiuto per eliminare l’account',
   'housegains.account.about.version': 'Versione {version}',
   'housegains.account.about.openError': 'Impossibile aprire questo link.',
   'housegains.account.error.generic': 'Qualcosa è andato storto. Riprova.',

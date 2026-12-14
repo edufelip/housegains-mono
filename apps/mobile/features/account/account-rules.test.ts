@@ -7,6 +7,11 @@ test('legal links resolve to housegains.web.app with a locale prefix outside Eng
   assert.equal(legalUrl('privacy', 'en-US', null), 'https://housegains.web.app/privacy/');
   assert.equal(legalUrl('terms', 'pt-BR', null), 'https://housegains.web.app/pt-BR/terms/');
   assert.equal(legalUrl('support', 'de-DE', '  '), 'https://housegains.web.app/de-DE/support/');
+  assert.equal(legalUrl('delete-account', 'en-US'), 'https://housegains.web.app/delete-account/');
+  assert.equal(
+    legalUrl('delete-account', 'pt-BR', 'https://housegains.web.app/delete-account'),
+    'https://housegains.web.app/pt-BR/delete-account/',
+  );
   assert.equal(
     legalUrl('privacy', 'fr-FR', 'https://housegains.web.app/privacy?source=app#data'),
     'https://housegains.web.app/fr-FR/privacy/?source=app#data',

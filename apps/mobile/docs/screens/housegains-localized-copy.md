@@ -4,6 +4,7 @@ Active app copy in English, Portuguese, Spanish, French, German and Italian. Gen
 
 | Key | en-US | pt-BR | es-ES | fr-FR | de-DE | it-IT |
 | --- | --- | --- | --- | --- | --- | --- |
+| `housegains.account.about.deleteAccountHelp` | Account deletion help | Ajuda para excluir a conta | Ayuda para eliminar la cuenta | Aide à la suppression du compte | Hilfe zur Kontolöschung | Aiuto per eliminare l’account |
 | `housegains.account.about.openError` | We couldn't open that link. | Não foi possível abrir este link. | No pudimos abrir ese enlace. | Impossible d’ouvrir ce lien. | Dieser Link konnte nicht geöffnet werden. | Impossibile aprire questo link. |
 | `housegains.account.about.privacy` | Privacy policy | Política de privacidade | Política de privacidad | Politique de confidentialité | Datenschutzerklärung | Informativa sulla privacy |
 | `housegains.account.about.support` | Support | Suporte | Soporte | Assistance | Support | Assistenza |

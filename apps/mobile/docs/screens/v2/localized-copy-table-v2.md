@@ -1296,6 +1296,7 @@ The active HouseGains app supports Portuguese, Spanish, French, German and Itali
 | `housegains.account.about.openError` | Account | about | We couldn't open that link. | Não foi possível abrir este link. | No pudimos abrir ese enlace. | Account, household, reports, reminders and crash copy (ET-564, ET-565, ET-572) |
 | `housegains.account.about.privacy` | Account | about | Privacy policy | Política de privacidade | Política de privacidad | Account, household, reports, reminders and crash copy (ET-564, ET-565, ET-572) |
 | `housegains.account.about.support` | Account | about | Support | Suporte | Soporte | Account, household, reports, reminders and crash copy (ET-564, ET-565, ET-572) |
+| `housegains.account.about.deleteAccountHelp` | Account | About: Account deletion help | Account deletion help | Ajuda para excluir a conta | Ayuda para eliminar la cuenta | Opens the account deletion help page. |
 | `housegains.account.about.terms` | Account | about | Terms of use | Termos de uso | Condiciones de uso | Account, household, reports, reminders and crash copy (ET-564, ET-565, ET-572) |
 | `housegains.account.about.version` | Account | about | Version {version} | Versão {version} | Versión {version} | Account, household, reports, reminders and crash copy (ET-564, ET-565, ET-572) |
 | `housegains.account.common.cancel` | Account | common | Cancel | Cancelar | Cancelar | Account, household, reports, reminders and crash copy (ET-564, ET-565, ET-572) |

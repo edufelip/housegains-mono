@@ -69,11 +69,11 @@ export const accountEnUS: Record<string, string> = {
   'housegains.account.reminders.notNow': 'Not now',
   'housegains.account.reminders.denied':
     'Notifications are off for HouseGains. Turn them on in your phone settings.',
-  'housegains.account.reminders.unavailable':
-    'Reminder settings are currently unavailable.',
+  'housegains.account.reminders.unavailable': 'Reminder settings are currently unavailable.',
   'housegains.account.about.privacy': 'Privacy policy',
   'housegains.account.about.terms': 'Terms of use',
   'housegains.account.about.support': 'Support',
+  'housegains.account.about.deleteAccountHelp': 'Account deletion help',
   'housegains.account.about.version': 'Version {version}',
   'housegains.account.about.openError': "We couldn't open that link.",
   'housegains.account.error.generic': 'Something went wrong. Try again.',

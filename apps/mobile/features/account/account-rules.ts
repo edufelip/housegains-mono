@@ -3,7 +3,7 @@ import type { SupportedLocale } from '@/localization/core';
 
 export const HOUSEGAINS_ORIGIN = 'https://housegains.web.app';
 
-export type LegalKind = 'privacy' | 'terms' | 'support';
+export type LegalKind = 'privacy' | 'terms' | 'support' | 'delete-account';
 
 /**
  * Resolves a HouseGains legal or support URL. A configured link wins. Non-English locales get a path prefix
@@ -18,7 +18,7 @@ export function legalUrl(
   if (!base.startsWith(`${HOUSEGAINS_ORIGIN}/`)) return base;
   const path = base
     .slice(HOUSEGAINS_ORIGIN.length)
-    .replace(/^\/(privacy|terms|support)(?=[?#]|$)/, '/$1/');
+    .replace(/^\/(privacy|terms|support|delete-account)(?=[?#]|$)/, '/$1/');
   const localePrefix = locale === 'en-US' ? '' : `/${locale}`;
   return `${HOUSEGAINS_ORIGIN}${localePrefix}${path}`;
 }

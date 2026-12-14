@@ -23,12 +23,13 @@ Arcade sign-in error text uses `danger` at 6.79:1 on its canvas. Catalog XP badg
 
 `tests/component/design-tokens.test.ts` checks the base text pairings at 4.5:1. `tests/component/picker-styles.test.ts` checks the effective bundled Soft Home primary against `onPrimary`, `surface`, and `canvas` at the same threshold.
 
+Deletion errors use `text` on the card’s `surface` in all themes. The danger border reinforces the message. The account component tests measure both the rendered error and confirmation button at 4.5:1 minimum.
+
 ### Known gaps
 
 1. **Sticker Pop `accent`, `success`, `danger` on white: 1.6 to 2.8:1.** These are fills with a black outline and a text label, never text. Never put them on text.
 2. **Arcade and Soft `border`: 1.3 to 1.5:1.** Hairline borders are decorative; do not rely on them as the only cue that a control exists (give inputs a `surface` fill and a visible label).
 3. **`ChoiceChip` selected state** is color (fill) plus `accessibilityState.selected`, with no visible non-color cue. New chip-like selectors must add a check icon or label change.
-4. **Dock tab labels in the variants are 10 dp**, below the 12 dp floor. Do not copy this size.
 
 ## Touch targets
 
@@ -60,6 +61,7 @@ Completed, error, selected, due, bonus, and online/offline always have text or a
 
 ## Dynamic type and zoom
 
+- Dock captions use the 12 dp eyebrow style. Allocate space by label width and let tab height grow when text wraps.
 - Leave `allowFontScaling` on. Use `minHeight`, not `height`, for text containers.
 - Test at the largest system text size on the smallest phone: no clipped or overlapping text, controls still reachable, content scrolls.
 - Do not rely on single-line layouts for translated strings; German and Portuguese run long.
