@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-const DEFAULT_TERMS_URL = 'https://housegains.app/terms';
-const DEFAULT_PRIVACY_POLICY_URL = 'https://housegains.app/privacy';
-const SUPPORT_URL = 'https://housegains.app/support';
-const DELETE_ACCOUNT_URL = 'https://housegains.app/delete-account';
+const DEFAULT_TERMS_URL = 'https://housegains.web.app/terms/';
+const DEFAULT_PRIVACY_POLICY_URL = 'https://housegains.web.app/privacy/';
+const SUPPORT_URL = 'https://housegains.web.app/support/';
+const DELETE_ACCOUNT_URL = 'https://housegains.web.app/delete-account/';
 
 type AppVariant = 'dev' | 'prod';
 
@@ -146,7 +146,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         : `./ios/HouseGains/Firebase/GoogleService-Info.${variant}.plist`,
       supportsTablet: false,
       bundleIdentifier: iosBundleId,
-      associatedDomains: ['applinks:housegains.app'],
+      associatedDomains: ['applinks:housegains.web.app'],
       infoPlist: {
         CFBundleLocalizations: ['en', 'pt-BR', 'es', 'fr', 'de', 'it'],
         UIApplicationSceneManifest: {
@@ -191,8 +191,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           autoVerify: true,
           category: ['BROWSABLE', 'DEFAULT'],
           data: [
-            { scheme: 'https', host: 'housegains.app', pathPrefix: '/j/' },
-            { scheme: 'https', host: 'housegains.app', pathPrefix: '/join/' },
+            { scheme: 'https', host: 'housegains.web.app', pathPrefix: '/j/' },
+            { scheme: 'https', host: 'housegains.web.app', pathPrefix: '/join/' },
           ],
         },
       ],

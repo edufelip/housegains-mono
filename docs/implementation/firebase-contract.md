@@ -35,7 +35,8 @@ the Firebase Auth session.
 
 Region for Functions: `us-central1`. Firestore: `(default)` database, `nam5`.
 The Hosting target `site` maps to the primary site ID `housegains` and uses
-`apps/firebase/hosting/public`. The public domain is `https://housegains.app`.
+`apps/firebase/hosting/public`. The public domain is `https://housegains.web.app`.
+See [the legal page checks](legal-pages.md) for local verification, preview deployment and live checks.
 
 ## Repository layout
 

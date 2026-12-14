@@ -11,7 +11,7 @@ const LEGAL_PATH: Record<HouseGainsLocale, string> = {
   'it-IT': '/it-IT',
 };
 
-/** English lives at the root path; every other language has its own prefix (/pt-BR/privacy). */
+/** English lives at the root path; every other language has its own prefix (/pt-BR/privacy/). */
 export function legalUrl(locale: HouseGainsLocale, page: LegalPage): string {
-  return `https://housegains.app${LEGAL_PATH[locale]}/${page}`;
+  return `https://housegains.web.app${LEGAL_PATH[locale]}/${page}/`;
 }

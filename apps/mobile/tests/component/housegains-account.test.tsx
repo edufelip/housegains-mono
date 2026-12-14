@@ -403,6 +403,6 @@ describe('settings', () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     const view = await renderSettings();
     await fireEvent.press(view.getByTestId('housegains.settings.about.privacy'));
-    expect(open).toHaveBeenCalledWith('https://housegains.app/pt-BR/privacy');
+    expect(open).toHaveBeenCalledWith('https://housegains.web.app/pt-BR/privacy/');
   });
 });

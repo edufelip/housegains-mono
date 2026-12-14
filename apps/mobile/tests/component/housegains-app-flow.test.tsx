@@ -394,7 +394,7 @@ describe('HouseGains invitations', () => {
 
       await fireEvent.press(view.getByText('Share invite link'));
       expect(share).toHaveBeenCalledWith(
-        expect.objectContaining({ url: 'https://housegains.app/j/HG7K2P' }),
+        expect.objectContaining({ url: 'https://housegains.web.app/j/HG7K2P' }),
       );
 
       await act(() => jest.advanceTimersByTimeAsync(1_000));

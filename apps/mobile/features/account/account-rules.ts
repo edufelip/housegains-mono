@@ -1,22 +1,26 @@
 // Pure account rules: no native imports, so they run under `bun test`.
 import type { SupportedLocale } from '@/localization/core';
 
-export const HOUSEGAINS_ORIGIN = 'https://housegains.app';
+export const HOUSEGAINS_ORIGIN = 'https://housegains.web.app';
 
 export type LegalKind = 'privacy' | 'terms' | 'support';
 
 /**
  * Resolves a HouseGains legal or support URL. A configured link wins. Non-English locales get a path prefix
- * (https://housegains.app/pt-BR/privacy); other hosts are returned unchanged.
+ * (https://housegains.web.app/pt-BR/privacy/); other hosts are returned unchanged.
  */
 export function legalUrl(
   kind: LegalKind,
   locale: SupportedLocale,
   configured?: string | null,
 ): string {
-  const base = configured?.trim() || `${HOUSEGAINS_ORIGIN}/${kind}`;
-  if (locale === 'en-US' || !base.startsWith(`${HOUSEGAINS_ORIGIN}/`)) return base;
-  return `${HOUSEGAINS_ORIGIN}/${locale}/${base.slice(HOUSEGAINS_ORIGIN.length + 1)}`;
+  const base = configured?.trim() || `${HOUSEGAINS_ORIGIN}/${kind}/`;
+  if (!base.startsWith(`${HOUSEGAINS_ORIGIN}/`)) return base;
+  const path = base
+    .slice(HOUSEGAINS_ORIGIN.length)
+    .replace(/^\/(privacy|terms|support)(?=[?#]|$)/, '/$1/');
+  const localePrefix = locale === 'en-US' ? '' : `/${locale}`;
+  return `${HOUSEGAINS_ORIGIN}${localePrefix}${path}`;
 }
 
 export type AccountErrorKey =

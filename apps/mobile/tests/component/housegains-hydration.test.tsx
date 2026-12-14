@@ -529,7 +529,7 @@ it('hides a delivered invite after listener failure and restores sharing on conf
   await act(() => doc(INVITE_PATH, inviteData('ABC234'), true));
   expect(screen.queryByTestId('housegains.invite.qrCard')).toBeNull();
   await act(() => doc(INVITE_PATH, inviteData('ABC234')));
-  expect(screen.getByText('https://housegains.app/j/ABC234')).toBeTruthy();
+  expect(screen.getByText('https://housegains.web.app/j/ABC234')).toBeTruthy();
   const retired = mockListeners.get(INVITE_PATH)!;
   await act(() => fail(INVITE_PATH));
   expect(screen.queryByTestId('housegains.invite.qrCard')).toBeNull();
@@ -543,7 +543,7 @@ it('hides a delivered invite after listener failure and restores sharing on conf
   });
   expect(screen.queryByTestId('housegains.invite.qrCard')).toBeNull();
   await act(() => doc(INVITE_PATH, inviteData('DEF567')));
-  expect(screen.getByText('https://housegains.app/j/DEF567')).toBeTruthy();
+  expect(screen.getByText('https://housegains.web.app/j/DEF567')).toBeTruthy();
 
   await act(() => doc(INVITE_PATH));
   expect(screen.getByText('Generate a new code')).toBeTruthy();
@@ -572,7 +572,7 @@ it('retires the rotated invite until the new listener confirms metadata', async 
     expect(screen.queryByText('Generate a new code')).toBeNull();
     expect(screen.queryByText('Try again')).toBeNull();
     await act(() => doc(INVITE_PATH, inviteData('DEF567')));
-    expect(screen.getByText('https://housegains.app/j/DEF567')).toBeTruthy();
+    expect(screen.getByText('https://housegains.web.app/j/DEF567')).toBeTruthy();
   } finally {
     rotate.mockRestore();
   }
@@ -601,7 +601,7 @@ it('requires server confirmation after rotation loses its response', async () =>
     });
     expect(screen.queryByText('Share invite link')).toBeNull();
     await act(() => doc(INVITE_PATH, inviteData('DEF567')));
-    expect(screen.getByText('https://housegains.app/j/DEF567')).toBeTruthy();
+    expect(screen.getByText('https://housegains.web.app/j/DEF567')).toBeTruthy();
   } finally {
     rotate.mockRestore();
   }
@@ -625,7 +625,7 @@ it('ignores an old invite listener after a household switch', async () => {
   expect(screen.queryByTestId('housegains.invite.qrCard')).toBeNull();
   expect(screen.queryByText('Try again')).toBeNull();
   await act(() => doc('households/new/meta/invite', inviteData('DEF567')));
-  expect(screen.getByText('https://housegains.app/j/DEF567')).toBeTruthy();
+  expect(screen.getByText('https://housegains.web.app/j/DEF567')).toBeTruthy();
 });
 
 it('preserves a chore draft when its source read fails and is retried', async () => {

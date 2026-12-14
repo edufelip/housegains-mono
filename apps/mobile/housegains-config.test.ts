@@ -187,3 +187,33 @@ test('the iOS app build number follows the Xcode build setting used by release C
   const version = info.match(/<key>CFBundleVersion<\/key>\s*<string>([^<]+)<\/string>/)?.[1];
   assert.equal(version, '$(CURRENT_PROJECT_VERSION)');
 });
+
+test('invite link routing matches the checked-in native configuration', async () => {
+  const config = configure({
+    projectRoot: mobileRoot,
+    staticConfigPath: null,
+    packageJsonPath: null,
+    config: {},
+  });
+  const host = 'housegains.web.app';
+  assert.deepEqual(config.ios?.associatedDomains, [`applinks:${host}`]);
+  const entitlements = await readFile(
+    `${mobileRoot}/ios/HouseGains/HouseGains.entitlements`,
+    'utf8',
+  );
+  assert.ok(entitlements.includes(`<string>applinks:${host}</string>`));
+
+  const filter = config.android?.intentFilters?.find(({ autoVerify }) => autoVerify);
+  assert.deepEqual(filter?.data, [
+    { scheme: 'https', host, pathPrefix: '/j/' },
+    { scheme: 'https', host, pathPrefix: '/join/' },
+  ]);
+  const manifest = await readFile(`${mobileRoot}/android/app/src/main/AndroidManifest.xml`, 'utf8');
+  for (const route of ['/j/', '/join/']) {
+    assert.ok(
+      manifest.includes(
+        `android:scheme="https" android:host="${host}" android:pathPrefix="${route}"`,
+      ),
+    );
+  }
+});

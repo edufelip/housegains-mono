@@ -1,8 +1,11 @@
+import { inviteUrl } from './invite-link';
+
 const CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/;
-const VERSION = 2;
+const VERSION = 3;
 const SIZE = VERSION * 4 + 17;
-const DATA_CODEWORDS = 34;
-const ECC_CODEWORDS = 10;
+const DATA_CODEWORDS = 55;
+const ECC_CODEWORDS = 15;
+const MAX_PAYLOAD_BYTES = DATA_CODEWORDS - 2;
 
 type Matrix = boolean[][];
 
@@ -14,7 +17,8 @@ function appendBits(target: number[], value: number, length: number) {
 
 function makeDataCodewords(payload: string): number[] {
   const bytes = Array.from(payload, (character) => character.charCodeAt(0));
-  if (bytes.length > 32) throw new Error('Invite link exceeds the QR version capacity.');
+  if (bytes.length > MAX_PAYLOAD_BYTES)
+    throw new Error('Invite link exceeds the QR version capacity.');
 
   const bits: number[] = [];
   appendBits(bits, 0b0100, 4);
@@ -134,7 +138,7 @@ function drawFunctionPatterns(matrix: Matrix, reserved: boolean[][]) {
   for (let row = -2; row <= 2; row += 1) {
     for (let column = -2; column <= 2; column += 1) {
       const dark = Math.max(Math.abs(row), Math.abs(column)) !== 1;
-      writeFunctionModule(matrix, reserved, 18 + row, 18 + column, dark);
+      writeFunctionModule(matrix, reserved, SIZE - 7 + row, SIZE - 7 + column, dark);
     }
   }
 
@@ -169,7 +173,7 @@ function placeData(matrix: Matrix, reserved: boolean[][], codewords: number[]) {
 
 export function createInviteQr(code: string): { payload: string; matrix: Matrix } {
   if (!CODE_PATTERN.test(code)) throw new Error('Invalid invite code.');
-  const payload = `https://housegains.app/j/${code}`;
+  const payload = inviteUrl(code);
   const data = makeDataCodewords(payload);
   const codewords = [...data, ...makeErrorCorrection(data)];
   const matrix = Array.from({ length: SIZE }, () => Array<boolean>(SIZE).fill(false));

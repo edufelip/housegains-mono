@@ -7,7 +7,7 @@ import { Button, Card, Label, Screen, StatePanel } from '@/components/housegains
 import { useAppearance } from '@/features/appearance';
 import { isValidInviteCode, type Chore, type Household, type Member } from '@/features/household';
 import { useHouseGainsTranslation } from '@/localization/housegains';
-import { extractInviteCode } from './invite-link';
+import { extractInviteCode, inviteUrl } from './invite-link';
 import { InviteQrView } from './invite-qr-view';
 import { ChoiceChip, HouseGainsGlyph, MemberBadge, ScreenTitle } from './screen-elements';
 import { choreDisplayName } from './screen-model';
@@ -60,7 +60,7 @@ export function InviteHousematesScreen({
   const expiresAt = inviteState ? NaN : inviteExpiry(invite);
   const now = Date.now();
   const usable = expiresAt > now;
-  const inviteLink = usable ? `https://housegains.app/j/${invite.code}` : '';
+  const inviteLink = usable ? inviteUrl(invite.code) : '';
   const expiryDays = Math.ceil((expiresAt - now) / 86_400_000);
   const usesLeft = usable ? invite.maxUses - invite.uses : 0;
   const accentText = themeId === 'arcade' ? tokens.onPrimary : tokens.text;
