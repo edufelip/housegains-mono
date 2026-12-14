@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: edufelip/ashnazg
-          ref: 9f23d1cfb799baa5042d9dd8c24274785882d887
+          ref: 994130d73676efcf62712997ffa735e65d6fef6c
           path: _ashnazg
           persist-credentials: false
       - name: Build pinned Ashnazg CLI and instrumentation
@@ -70,5 +70,11 @@ jobs:
           cargo build --locked --bin ashnazg
           python3 scripts/ci_gradle.py --workdir agent-android -- assembleDebug
           (cd agent-android && ./gradlew --stop)
+      - name: Reserve disk space for the disposable emulator
+        run: |
+          set -euo pipefail
+          mv apps/mobile/android/app/build/outputs/apk/dev/release/app-dev-release.apk "$RUNNER_TEMP/smoke.apk"
+          rm -rf apps/mobile/android/app/build _ashnazg/target/debug/{build,deps,incremental}
+          df -h "$RUNNER_TEMP"
       - name: Run the smoke journey on a disposable API 35 emulator
-        run: python3 scripts/ashnazg/smoke.py apps/mobile/android/app/build/outputs/apk/dev/release/app-dev-release.apk
+        run: python3 scripts/ashnazg/smoke.py "$RUNNER_TEMP/smoke.apk"

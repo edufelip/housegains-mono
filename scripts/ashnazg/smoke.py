@@ -48,7 +48,11 @@ def journey(client, focused, *, timeout=40):
                 ready = (right > left and bottom > top and node["enabled"]
                          and (action != "tap" or node["clickable"]) and focused())
             if time.monotonic() >= deadline:
-                raise TimeoutError(f"Timed out waiting for {PACKAGE} / {target}")
+                known = {name for _, name in FLOW}
+                visible = sorted({n.get("testId") for n in snapshot["nodes"]
+                                  if n.get("testId") in known})
+                raise TimeoutError(f"Timed out waiting for {PACKAGE} / {target}, "
+                                   f"matching nodes={len(matches)}, visible route IDs={visible}")
             if ready:
                 break
             time.sleep(0.25)
@@ -63,7 +67,16 @@ def journey(client, focused, *, timeout=40):
 
 def run(emulator, harness_factory, client_factory, tools, apk):
     try:
-        emulator.start()
+        try:
+            emulator.start()
+        except Exception:
+            # Only the emulator startup log is available before any app install.
+            log = emulator.output_dir / "emulator.log"
+            if log.is_file():
+                for line in log.read_text(errors="replace").splitlines()[-60:]:
+                    if re.search(r"ERROR|FATAL|PANIC|WARNING", line):
+                        print("Emulator startup:", line[:300], file=sys.stderr)
+            raise
         os.environ["ANDROID_SERIAL"] = emulator.serial
         harness = harness_factory()
         try:
