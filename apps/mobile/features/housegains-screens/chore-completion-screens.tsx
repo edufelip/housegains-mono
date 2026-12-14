@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { CompletionBadges } from '@/features/gamification/completion-badges';
@@ -224,11 +224,19 @@ export function ChoreDetailScreen({
 }: ChoreDetailScreenProps) {
   const { themeId, tokens } = useAppearance();
   const { t, locale } = useHouseGainsTranslation();
+  const { width, fontScale } = useWindowDimensions();
+  const availableWidth = Math.min(width, tokens.layout.maxContentWidth);
+  // Use the available width at the current text scale to keep headings readable.
+  const needsMoreTitleRoom = availableWidth / fontScale < 180;
   // A retired instance (its chore was deleted or paused) is a read-only history record.
   const retired = isRetiredInstance(instance);
   const { now, displayDeadlines } = useEligibilityClock(instance, currentMember.id, retired);
   const { pending, actionError, run } = usePendingActions();
   const progress = progressFor(instance);
+  const progressLabel = t('housegains.screens.choreDetail.progress', {
+    done: progress.count,
+    total: progress.total,
+  });
   const isPastDue = instance.status !== 'done' && Date.parse(instance.dueAt) <= now;
   const isClosed = isPastDue;
   const ownCompletions = instance.completions.filter(
@@ -327,7 +335,7 @@ export function ChoreDetailScreen({
       </View>
 
       <View style={{ gap: 4 }}>
-        <Label variant="title">
+        <Label accessibilityRole="header" variant={needsMoreTitleRoom ? 'heading' : 'title'}>
           {t('housegains.screens.choreDetail.title', {
             chore: `${instance.choreSnapshot?.icon ?? chore.icon} ${choreDisplayName({ ...chore, ...instance.choreSnapshot }, t)}`,
           })}
@@ -338,18 +346,18 @@ export function ChoreDetailScreen({
       <Card style={{ backgroundColor: tokens.primary, gap: 12 }}>
         <View
           style={{
-            alignItems: 'flex-end',
-            flexDirection: 'row',
-            flexWrap: 'wrap',
+            alignItems: needsMoreTitleRoom ? 'stretch' : 'flex-end',
+            flexDirection: needsMoreTitleRoom ? 'column' : 'row',
+            flexWrap: needsMoreTitleRoom ? 'nowrap' : 'wrap',
             justifyContent: 'space-between',
             gap: 4,
           }}
         >
-          <Label variant="heading" style={{ color: tokens.onPrimary }}>
-            {t('housegains.screens.choreDetail.progress', {
-              done: progress.count,
-              total: progress.total,
-            })}
+          <Label
+            variant={needsMoreTitleRoom ? 'body' : 'heading'}
+            style={{ color: tokens.onPrimary }}
+          >
+            {progressLabel}
           </Label>
           <Label variant="caption" style={{ color: tokens.onPrimary, fontWeight: '700' }}>
             {t('housegains.screens.choreDetail.xpPaid', {
@@ -359,12 +367,10 @@ export function ChoreDetailScreen({
           </Label>
         </View>
         <View
-          accessibilityLabel={t('housegains.screens.choreDetail.progress', {
-            done: progress.count,
-            total: progress.total,
-          })}
+          accessibilityLabel={progressLabel}
           accessibilityRole="progressbar"
           accessibilityValue={{ min: 0, max: progress.total, now: progress.count }}
+          accessible
           style={{ flexDirection: 'row', gap: 6 }}
         >
           {instance.subtasks.map((subtask) => {
@@ -421,7 +427,14 @@ export function ChoreDetailScreen({
               style={{ gap: tokens.spacing.sm }}
               testID={`housegains.choreDetail.subtask.${subtask.id}`}
             >
-              <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
+              <View
+                style={{
+                  alignItems: needsMoreTitleRoom ? 'stretch' : 'center',
+                  flexDirection: needsMoreTitleRoom ? 'column' : 'row',
+                  gap: tokens.spacing.md,
+                }}
+                testID={`housegains.choreDetail.subtask.${subtask.id}.summary`}
+              >
                 {member ? (
                   <MemberBadge
                     accessibilityLabel={member.name}
@@ -442,8 +455,14 @@ export function ChoreDetailScreen({
                     }}
                   />
                 )}
-                <View style={{ flex: 1, gap: 1 }}>
-                  <Label variant="heading">{subtaskDisplayName(subtask, t)}</Label>
+                <View style={{ flex: needsMoreTitleRoom ? undefined : 1, gap: 1 }}>
+                  <Label
+                    accessibilityRole="header"
+                    style={needsMoreTitleRoom ? { fontWeight: '700' } : undefined}
+                    variant={needsMoreTitleRoom ? 'body' : 'heading'}
+                  >
+                    {subtaskDisplayName(subtask, t)}
+                  </Label>
                   {completion ? (
                     <Label
                       variant="caption"

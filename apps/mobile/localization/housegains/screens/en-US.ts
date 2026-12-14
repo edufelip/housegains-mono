@@ -130,6 +130,7 @@ const houseGainsScreensEnUS = {
   'housegains.screens.choreDetail.anyoneCanHelp': 'Anyone in the household can help.',
   'housegains.screens.choreDetail.upForGrabs': 'Open to anyone in the household',
   'housegains.screens.choreDetail.progress': '{done} of {total} subtasks complete',
+  'housegains.screens.choreDetail.progressOne': '{done} of {total} subtask complete',
   'housegains.screens.choreDetail.xpPaid': '{earned} of {total} XP earned',
   'housegains.screens.choreDetail.openSubtask': 'Complete · +{xp} XP',
   'housegains.screens.choreDetail.doneButton': 'Done · +{xp} XP',

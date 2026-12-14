@@ -171,6 +171,7 @@ describe('HouseGains locale catalog', () => {
         'screens.chores.activeCount',
         'screens.chores.pausedCount',
         'screens.catalog.choreMeta',
+        'screens.choreDetail.progress',
         'screens.catalog.selectedCount',
         'screens.invite.memberCount',
         'screens.assignments.assignedCount',
@@ -203,10 +204,17 @@ describe('HouseGains locale catalog', () => {
           for (const { keys, one, other } of pairs) {
             const expected = dictionary[`housegains.${singular ? one : other}`]
               .replaceAll('{count}', String(count))
+              .replaceAll('{done}', '0')
+              .replaceAll('{total}', String(count))
               .replaceAll('{recurrence}', '…');
             for (const key of keys) {
               assert.equal(
-                translateHouseGains(locale, `housegains.${key}`, { count, recurrence: '…' }),
+                translateHouseGains(locale, `housegains.${key}`, {
+                  count,
+                  done: 0,
+                  total: count,
+                  recurrence: '…',
+                }),
                 expected,
                 `${locale}: ${key} with count ${count}`,
               );
@@ -216,6 +224,20 @@ describe('HouseGains locale catalog', () => {
       }
     } finally {
       if (pluralRules) Object.defineProperty(Intl, 'PluralRules', pluralRules);
+    }
+  });
+
+  it('uses the total for Portuguese detail progress with numeric and string totals', () => {
+    const key = 'housegains.screens.choreDetail.progress';
+    for (const total of [1, '1']) {
+      assert.equal(translateHouseGains('pt-BR', key, { done: 0, total }), '0 de 1 etapa concluída');
+      assert.equal(translateHouseGains('pt-BR', key, { done: 1, total }), '1 de 1 etapa concluída');
+    }
+    for (const total of [2, '2']) {
+      assert.equal(
+        translateHouseGains('pt-BR', key, { done: 1, total }),
+        '1 de 2 etapas concluídas',
+      );
     }
   });
 

@@ -134,6 +134,7 @@ const houseGainsScreensFrFR: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.choreDetail.anyoneCanHelp': 'Tout le monde dans le foyer peut aider.',
   'housegains.screens.choreDetail.upForGrabs': 'Ouverte à tout le monde dans le foyer',
   'housegains.screens.choreDetail.progress': 'Progression : {done} / {total} étapes',
+  'housegains.screens.choreDetail.progressOne': 'Progression : {done} / {total} étape',
   'housegains.screens.choreDetail.xpPaid': '{earned} XP gagnés sur {total}',
   'housegains.screens.choreDetail.openSubtask': 'Terminer · +{xp} XP',
   'housegains.screens.choreDetail.doneButton': 'Terminé · +{xp} XP',

@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import { APPEARANCE_STORAGE_KEY, getThemeTokens, ThemeProvider } from '@/features/appearance';
 import {
   CelebrationScreen,
   ChoreDetailScreen,
 } from '@/features/housegains-screens/chore-completion-screens';
+import { LocaleProvider } from '@/localization/locale-context';
 import type { Chore, Instance, Member } from '@/features/household';
 
 const mockStorage: Record<string, string> = {};
@@ -76,6 +78,111 @@ describe('HouseGains chore completion screens', () => {
   });
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  test.each(['arcade', 'sticker', 'soft'] as const)(
+    '%s gives step titles the full card width at maximum text size',
+    async (themeId) => {
+      mockStorage[APPEARANCE_STORAGE_KEY] = JSON.stringify({ version: 1, themeId });
+      mockStorage['app.language.override'] = 'pt-BR';
+      const dimensions = { width: 375, height: 667, fontScale: 3.571, scale: 2 };
+      const dimensionsSpy = jest.spyOn(Dimensions, 'get').mockReturnValue(dimensions);
+      const onUndo = jest.fn().mockResolvedValue(undefined);
+      const tokens = getThemeTokens(themeId);
+      const sprint: Chore = {
+        ...chore,
+        name: 'Sprint da cozinha',
+        subtasks: [
+          { ...chore.subtasks[0], name: 'Lavar a louça do jantar' },
+          { ...chore.subtasks[1], name: 'Limpar bancadas e pia' },
+        ],
+      };
+      const instance: Instance = {
+        ...openInstance,
+        status: 'partial',
+        subtasks: sprint.subtasks,
+        completions: [
+          {
+            id: 'sprint-first',
+            instanceId: openInstance.id,
+            subtaskId: 'feed',
+            memberId: currentMember.id,
+            xp: 10,
+            completedAt: new Date().toISOString(),
+            isAssist: false,
+          },
+        ],
+      };
+
+      try {
+        await renderWithTheme(
+          <LocaleProvider>
+            <ChoreDetailScreen
+              householdId="household-1"
+              chore={sprint}
+              currentMember={currentMember}
+              hasError={false}
+              instance={instance}
+              members={members}
+              onBack={jest.fn()}
+              onComplete={jest.fn()}
+              onUndo={onUndo}
+            />
+          </LocaleProvider>,
+        );
+        const title = await screen.findByRole('header', { name: /Tarefa:.*Sprint da cozinha/ });
+        const stepTitle = screen.getByRole('header', { name: 'Limpar bancadas e pia' });
+        expect(title).toHaveStyle({ fontSize: tokens.type.heading.fontSize });
+        expect(stepTitle).toHaveStyle({ fontSize: tokens.type.body.fontSize });
+        expect(title).toHaveProp('allowFontScaling', true);
+        expect(stepTitle).toHaveProp('allowFontScaling', true);
+        expect(screen.getByTestId('housegains.choreDetail.subtask.walk.summary')).toHaveStyle({
+          flexDirection: 'column',
+          alignItems: 'stretch',
+        });
+        expect(screen.getByText('1 de 2 etapas concluídas')).toHaveStyle({
+          fontSize: tokens.type.body.fontSize,
+          fontWeight: tokens.type.body.fontWeight,
+        });
+        expect(screen.getByRole('progressbar', { name: '1 de 2 etapas concluídas' })).toBeTruthy();
+
+        const undo = screen.getByTestId('housegains.choreDetail.undo.feed');
+        expect(undo).toHaveTextContent(/Você pode desfazer por mais 05:00/);
+        await act(async () => fireEvent.press(undo));
+        expect(onUndo).toHaveBeenCalledTimes(1);
+        expect(onUndo).toHaveBeenCalledWith(instance.id, 'feed');
+      } finally {
+        delete mockStorage[APPEARANCE_STORAGE_KEY];
+        delete mockStorage['app.language.override'];
+        dimensionsSpy.mockRestore();
+      }
+    },
+  );
+
+  test('uses Portuguese singular progress copy for an open one-step chore', async () => {
+    mockStorage['app.language.override'] = 'pt-BR';
+    try {
+      const oneStep = { ...openInstance, bonusXp: 0, subtasks: chore.subtasks.slice(0, 1) };
+      await renderWithTheme(
+        <LocaleProvider>
+          <ChoreDetailScreen
+            householdId="household-1"
+            chore={chore}
+            currentMember={currentMember}
+            hasError={false}
+            instance={oneStep}
+            members={members}
+            onBack={jest.fn()}
+            onComplete={jest.fn()}
+            onUndo={jest.fn()}
+          />
+        </LocaleProvider>,
+      );
+      expect(await screen.findByText('0 de 1 etapa concluída')).toBeTruthy();
+      expect(screen.getByRole('progressbar', { name: '0 de 1 etapa concluída' })).toBeTruthy();
+    } finally {
+      delete mockStorage['app.language.override'];
+    }
   });
 
   test.each(['sticker', 'soft'] as const)(

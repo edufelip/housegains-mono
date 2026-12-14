@@ -134,6 +134,7 @@ const houseGainsScreensDeDE: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.choreDetail.anyoneCanHelp': 'Alle im Haushalt können helfen.',
   'housegains.screens.choreDetail.upForGrabs': 'Für alle im Haushalt verfügbar',
   'housegains.screens.choreDetail.progress': '{done} von {total} Teilschritten erledigt',
+  'housegains.screens.choreDetail.progressOne': '{done} von {total} Teilschritt erledigt',
   'housegains.screens.choreDetail.xpPaid': '{earned} von {total} XP verdient',
   'housegains.screens.choreDetail.openSubtask': 'Erledigen · +{xp} XP',
   'housegains.screens.choreDetail.doneButton': 'Erledigt · +{xp} XP',
