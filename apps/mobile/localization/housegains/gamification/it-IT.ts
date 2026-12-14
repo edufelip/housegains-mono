@@ -130,6 +130,7 @@ export const gamificationItIT: Record<keyof typeof gamificationEnUS, string> = {
   'housegains.gamification.streak.weeks.empty': 'La tua prima settimana chiusa apparirà qui.',
   'housegains.gamification.streak.folgas.title': 'Giorni di riposo',
   'housegains.gamification.streak.folgas.count': '{count} disponibili',
+  'housegains.gamification.streak.folgas.countOne': '{count} disponibile',
   'housegains.gamification.streak.folgas.hint':
     'Un giorno di riposo salva la tua serie quando salti una settimana. Ne ottieni uno ogni {weeks} settimane contate.',
   'housegains.gamification.streak.folgas.progress': '{progress} settimane su {needed} al prossimo',
@@ -174,6 +175,7 @@ export const gamificationItIT: Record<keyof typeof gamificationEnUS, string> = {
     'Livello {level}, {percent}% del percorso verso il livello {next}',
   'housegains.gamification.wallet.achievements.title': 'Traguardi',
   'housegains.gamification.wallet.achievements.count': '{count} sbloccati',
+  'housegains.gamification.wallet.achievements.countOne': '{count} sbloccato',
   'housegains.gamification.wallet.achievements.empty':
     'Il tuo primo traguardo ti aspetta. Continua a completare passaggi.',
   'housegains.gamification.wallet.ledger.title': 'Attività recente',
@@ -203,6 +205,8 @@ export const gamificationItIT: Record<keyof typeof gamificationEnUS, string> = {
     'Tieni il 60% delle attività in tempo in una settimana per avviare la serie.',
   'housegains.gamification.organizer.streakBroken':
     'La serie si sta riposando. Record: {count} settimane.',
+  'housegains.gamification.organizer.streakBrokenOne':
+    'La serie si sta riposando. Record: {count} settimana.',
   'housegains.gamification.organizer.achievementsTitle': 'Traguardi di organizzazione',
   'housegains.gamification.organizer.achievementsEmpty':
     'Ancora nessun traguardo di organizzazione.',

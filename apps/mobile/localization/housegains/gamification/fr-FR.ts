@@ -126,6 +126,7 @@ export const gamificationFrFR: Record<keyof typeof gamificationEnUS, string> = {
   'housegains.gamification.streak.weeks.empty': 'Ta première semaine terminée apparaîtra ici.',
   'housegains.gamification.streak.folgas.title': 'Jours de repos',
   'housegains.gamification.streak.folgas.count': '{count} disponibles',
+  'housegains.gamification.streak.folgas.countOne': '{count} disponible',
   'housegains.gamification.streak.folgas.hint':
     'Un jour de repos garde ta série en vie quand tu manques une semaine. Tu en gagnes un toutes les {weeks} semaines comptées.',
   'housegains.gamification.streak.folgas.progress':
@@ -171,6 +172,7 @@ export const gamificationFrFR: Record<keyof typeof gamificationEnUS, string> = {
     'Niveau {level}, {percent} % du chemin vers le niveau {next}',
   'housegains.gamification.wallet.achievements.title': 'Succès',
   'housegains.gamification.wallet.achievements.count': '{count} débloqués',
+  'housegains.gamification.wallet.achievements.countOne': '{count} débloqué',
   'housegains.gamification.wallet.achievements.empty':
     'Ton premier succès t’attend. Continue à terminer des étapes.',
   'housegains.gamification.wallet.ledger.title': 'Activité récente',
@@ -200,6 +202,8 @@ export const gamificationFrFR: Record<keyof typeof gamificationEnUS, string> = {
     'Garde 60 % des tâches à temps dans une semaine pour lancer la série.',
   'housegains.gamification.organizer.streakBroken':
     'La série se repose. Record : {count} semaines.',
+  'housegains.gamification.organizer.streakBrokenOne':
+    'La série se repose. Record : {count} semaine.',
   'housegains.gamification.organizer.achievementsTitle': 'Succès d’organisation',
   'housegains.gamification.organizer.achievementsEmpty': 'Pas encore de succès d’organisation.',
   'housegains.gamification.organizer.health.title': 'À temps récemment',

@@ -49,14 +49,48 @@ function humanizeKey(key: string): string {
   return words.length > 0 ? `${words[0].toUpperCase()}${words.slice(1)}` : key;
 }
 
+function usesSingularCount(locale: HouseGainsLocale, count: string | number): boolean {
+  if (typeof count === 'string' && count.trim() === '') return false;
+  const magnitude = Math.abs(Number(count));
+  return magnitude === 1 || (magnitude === 0 && (locale === 'pt-BR' || locale === 'fr-FR'));
+}
+
+function selectCountTemplate(
+  dictionary: HouseGainsTranslationDictionary,
+  key: string,
+  singular: boolean,
+): string | undefined {
+  // Both celebration keys are still used by callers.
+  const contributor = 'housegains.screens.celebration.contributor';
+  if (key === contributor || key === `${contributor}s`) {
+    return dictionary[singular ? contributor : `${contributor}s`];
+  }
+
+  // Older streak callers pass a suffix. Re-select the form for the active locale.
+  const base = key.replace(/(?:One|Other)$/, '');
+  const one = dictionary[`${base}One`];
+  const other = dictionary[`${base}Other`];
+  if (one !== undefined && other !== undefined) {
+    return singular ? one : other;
+  }
+
+  return (singular ? dictionary[`${key}One`] : undefined) ?? dictionary[key];
+}
+
 export function translateHouseGains(
   locale: HouseGainsLocale,
   key: string,
   params?: Record<string, string | number>,
 ): string {
+  const localized = HOUSEGAINS_DICTIONARIES[locale];
+  const templateLocale =
+    localized?.[key] === undefined && localized?.[`${key}Other`] === undefined ? 'en-US' : locale;
+  const dictionary = HOUSEGAINS_DICTIONARIES[templateLocale];
+  const count = params?.count;
   const template =
-    HOUSEGAINS_DICTIONARIES[locale]?.[key] ??
-    HOUSEGAINS_DICTIONARIES['en-US'][key] ??
+    (count === undefined
+      ? dictionary[key]
+      : selectCountTemplate(dictionary, key, usesSingularCount(templateLocale, count))) ??
     humanizeKey(key);
   if (!params) return template;
   return Object.entries(params).reduce(

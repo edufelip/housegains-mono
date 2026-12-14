@@ -18,6 +18,7 @@ const itIT: Record<keyof typeof enUS, string> = {
     'Lo stile è visualizzato in anteprima, ma non è stato salvato. Riprova per continuare.',
   'housegains.appearance.choose': 'Scegli {theme}',
   'housegains.appearance.swipe_hint': 'Scorri per confrontare i {count} stili',
+  'housegains.appearance.swipe_hintOne': 'Scorri per vedere {count} stile',
   'housegains.appearance.previous': 'Stile precedente',
   'housegains.appearance.next': 'Stile successivo',
   'housegains.appearance.page_position': '{index} di {total}',

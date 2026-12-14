@@ -18,6 +18,7 @@ const esES: Record<keyof typeof enUS, string> = {
     'El estilo se muestra en la vista previa, pero no se guardó. Inténtalo de nuevo para continuar.',
   'housegains.appearance.choose': 'Elegir {theme}',
   'housegains.appearance.swipe_hint': 'Desliza para comparar los {count} estilos',
+  'housegains.appearance.swipe_hintOne': 'Desliza para ver {count} estilo',
   'housegains.appearance.previous': 'Estilo anterior',
   'housegains.appearance.next': 'Estilo siguiente',
   'housegains.appearance.page_position': '{index} de {total}',

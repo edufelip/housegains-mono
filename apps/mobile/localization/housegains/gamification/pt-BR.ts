@@ -126,6 +126,7 @@ export const gamificationPtBR: Record<keyof typeof gamificationEnUS, string> = {
   'housegains.gamification.streak.weeks.empty': 'Sua primeira semana fechada aparecerá aqui.',
   'housegains.gamification.streak.folgas.title': 'Folgas',
   'housegains.gamification.streak.folgas.count': '{count} disponíveis',
+  'housegains.gamification.streak.folgas.countOne': '{count} disponível',
   'housegains.gamification.streak.folgas.hint':
     'Uma folga mantém sua sequência quando você perde uma semana. Você ganha uma a cada {weeks} semanas contadas.',
   'housegains.gamification.streak.folgas.progress': '{progress} de {needed} semanas para a próxima',
@@ -169,6 +170,7 @@ export const gamificationPtBR: Record<keyof typeof gamificationEnUS, string> = {
     'Nível {level}, {percent}% do caminho até o nível {next}',
   'housegains.gamification.wallet.achievements.title': 'Conquistas',
   'housegains.gamification.wallet.achievements.count': '{count} desbloqueadas',
+  'housegains.gamification.wallet.achievements.countOne': '{count} desbloqueada',
   'housegains.gamification.wallet.achievements.empty':
     'Sua primeira conquista está esperando. Continue concluindo etapas.',
   'housegains.gamification.wallet.ledger.title': 'Atividade recente',
@@ -198,6 +200,8 @@ export const gamificationPtBR: Record<keyof typeof gamificationEnUS, string> = {
     'Mantenha 60% das tarefas no prazo em uma semana para começar a sequência.',
   'housegains.gamification.organizer.streakBroken':
     'A sequência descansou. Recorde: {count} semanas.',
+  'housegains.gamification.organizer.streakBrokenOne':
+    'A sequência descansou. Recorde: {count} semana.',
   'housegains.gamification.organizer.achievementsTitle': 'Conquistas de organização',
   'housegains.gamification.organizer.achievementsEmpty': 'Nenhuma conquista de organização ainda.',
   'housegains.gamification.organizer.health.title': 'No prazo recentemente',

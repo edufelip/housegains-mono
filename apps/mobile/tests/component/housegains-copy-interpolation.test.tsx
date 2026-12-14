@@ -1,6 +1,7 @@
 import { render, within } from '@testing-library/react-native';
+import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ThemeProvider } from '@/features/appearance';
+import { ThemeProvider, useAppearance } from '@/features/appearance';
 import { ChoreListScreen } from '@/features/housegains-screens/chore-management-screens';
 import { HouseGainsSettingsScreen } from '@/features/housegains-screens/main-tab-screens';
 import { LocaleProvider } from '@/localization/locale-context';
@@ -56,6 +57,11 @@ const multipleSteps: Chore = {
   bonusXp: 5,
 };
 
+function HydrationProbe() {
+  const { hydrated } = useAppearance();
+  return hydrated ? <Text testID="appearance-ready" /> : null;
+}
+
 function Providers({ children }: { children: ReactNode }) {
   return (
     <SafeAreaProvider
@@ -65,7 +71,10 @@ function Providers({ children }: { children: ReactNode }) {
       }}
     >
       <LocaleProvider>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <HydrationProbe />
+          {children}
+        </ThemeProvider>
       </LocaleProvider>
     </SafeAreaProvider>
   );
@@ -112,6 +121,7 @@ describe.each([
           </Providers>,
         );
 
+        await view.findByTestId('appearance-ready');
         expect(await view.findByText(`Willow House · ${label}`)).toBeTruthy();
         expect(view.queryByText(/\{role\}/)).toBeNull();
       },
@@ -137,10 +147,19 @@ describe.each([
         </Providers>,
       );
 
+      await view.findByTestId('appearance-ready');
       const oneStepCard = within(view.getByTestId('housegains.chores.item.feed-dog'));
       const multipleStepsCard = within(view.getByTestId('housegains.chores.item.dog-care'));
       expect(await oneStepCard.findByText(`1 ${singularStepLabel} · 10 XP`)).toBeTruthy();
       expect(multipleStepsCard.getByText(`2 ${pluralStepLabel} · 30 XP`)).toBeTruthy();
+      if (locale === 'pt-BR') {
+        expect(view.getByTestId('housegains.chores.status.active')).toHaveTextContent(
+          '2 tarefas ativas',
+        );
+        expect(view.getByTestId('housegains.chores.status.paused')).toHaveTextContent(
+          '0 tarefa pausada',
+        );
+      }
       expect(view.queryByText(/\{subtasks\}/)).toBeNull();
     });
   },

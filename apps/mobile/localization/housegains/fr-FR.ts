@@ -18,6 +18,7 @@ const frFR: Record<keyof typeof enUS, string> = {
     'Ton style s’affiche dans l’aperçu, mais il n’a pas été enregistré. Réessaie pour continuer.',
   'housegains.appearance.choose': 'Choisir {theme}',
   'housegains.appearance.swipe_hint': 'Fais glisser pour comparer les {count} styles',
+  'housegains.appearance.swipe_hintOne': 'Fais glisser pour voir {count} style',
   'housegains.appearance.previous': 'Style précédent',
   'housegains.appearance.next': 'Style suivant',
   'housegains.appearance.page_position': '{index} sur {total}',

@@ -18,6 +18,7 @@ const ptBR: Record<keyof typeof enUS, string> = {
     'Seu estilo está na prévia, mas não foi salvo. Tente novamente para continuar.',
   'housegains.appearance.choose': 'Escolher {theme}',
   'housegains.appearance.swipe_hint': 'Deslize para comparar os {count} estilos',
+  'housegains.appearance.swipe_hintOne': 'Deslize para ver {count} estilo',
   'housegains.appearance.previous': 'Estilo anterior',
   'housegains.appearance.next': 'Próximo estilo',
   'housegains.appearance.page_position': '{index} de {total}',
