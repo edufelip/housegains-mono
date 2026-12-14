@@ -8,6 +8,9 @@
   "workspaces": [
     "apps/*"
   ],
+  "patchedDependencies": {
+    "react-native-reanimated@4.1.7": "patches/react-native-reanimated@4.1.7.patch"
+  },
   "scripts": {
     "setup": "bash scripts/setup.sh",
     "local:bun:install": "bash scripts/install-pinned-bun.sh",
