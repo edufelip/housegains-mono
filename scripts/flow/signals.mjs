@@ -14,8 +14,14 @@ export function assess(before, after) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { before, after } = JSON.parse(readFileSync(0, 'utf8'));
-  const result = assess(before, after);
+  const input = readFileSync(0, 'utf8');
+  let windows;
+  try {
+    windows = JSON.parse(input);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+  }
+  const result = assess(windows?.before, windows?.after);
   console.log(result);
   process.exitCode = { stable: 0, investigate: 1, incomplete: 2 }[result];
 }
