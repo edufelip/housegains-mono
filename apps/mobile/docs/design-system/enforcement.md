@@ -32,9 +32,8 @@ Adding a token: extend the structure test. Adding a color role: add its text pai
 
 ## 3. Review gate
 
-The checklist in [README.md](README.md#checklist-for-any-new-ui) is part of every UI PR. Reviewers block on: raw values, missing states, color-only meaning, untranslated strings, and a new component that duplicates a cataloged one.
-
-`apps/mobile/AGENTS.md` and `GEMINI.md` carry the same rule for AI agents: UI work starts by reading this folder, and a UI task is not done until the checklist passes and the docs match the code.
+Use the [review checklist](README.md#checklist-for-any-new-ui) for missing states,
+color-only meaning, translation quality and duplicated components.
 
 ## Commands
 

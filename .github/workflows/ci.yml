@@ -61,6 +61,13 @@ jobs:
       - name: Check ordered weekly reward retries
         run: bash verification/week-close/check.sh
 
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install mobile dependencies for the Firestore contract test
+        run: bun install --frozen-lockfile
+
       - name: Install functions dependencies
         working-directory: apps/firebase/functions
         run: npm ci
@@ -75,7 +82,17 @@ jobs:
 
       - name: Emulator tests
         working-directory: apps/firebase
-        run: npx -y firebase-tools@14 emulators:exec --only auth,firestore,functions --project demo-housegains "cd functions && npm run test:emulator"
+        env:
+          FLOW_OUT: ${{ runner.temp }}
+        run: >-
+          npx -y firebase-tools@14 emulators:exec --only auth,firestore,functions --project demo-housegains
+          "cd functions && npm run test:emulator && ./node_modules/.bin/vitest run test/flow --testTimeout=90000"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chore-completion
+          path: ${{ runner.temp }}/receipt.json
+          if-no-files-found: error
 
   admin:
     name: Admin checks
