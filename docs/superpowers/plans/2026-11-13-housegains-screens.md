@@ -1,8 +1,6 @@
 # HouseGains Screens Implementation Plan
 
-> **For agentic workers:** Use the executing-plans skill to implement this plan task by task. Steps use checkbox syntax for tracking. Execution was authorized by the user on 2026-11-13; remaining native acceptance items are tracked below.
-
-**Status:** Local implementation delivered; native acceptance blocked.
+> Historical plan. Current behavior and interfaces are indexed in the [implementation map](../../implementation/housegains-contract.md).
 
 **Delivery status:** Screen and local-domain implementation complete; automated verification recorded in [the evidence receipt](../../implementation/housegains-verification.md). The two native acceptance items remain blocked by device discovery and are intentionally unchecked. Remote mobile wiring and live database/deployment validation are outside this local UI completion boundary.
 

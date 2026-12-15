@@ -1,10 +1,6 @@
 # Style picker pager (design option D, revision 4): implementation plan
 
-Status: approved design (comparison `housegains-first-run-style-picker`, revision 4, option P1-D).
-Design reference: <https://claude.ai/artifact/LBsGrnbVNoSSwGpT29SB5R> (private artifact; the spec JSON is embedded in it).
-
-This plan is written so that every task can be done by someone who has never seen this repo.
-Follow it literally. When the plan and the code disagree, stop and report; do not improvise.
+> Historical plan. Current behavior and interfaces are indexed in the [implementation map](../../implementation/housegains-contract.md).
 
 ## 1. What we are building
 
