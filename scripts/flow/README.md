@@ -36,8 +36,8 @@ bun run verify:flow chore-completion --platform android
 
 The peer completes Wash through the callable while Sam views the chore. Sam
 completes Wipe, relaunches with the same session and undoes it from the app.
-This path skips the celebration’s return button. Compare `flow.mp4`, `celebration.png`
-and `undo.png` with the same ledger assertions. Only a successful exit counts.
+This path skips the celebration’s return button. Compare `flow.mp4`, `celebration.png`,
+`before-undo.png` and `undo.png` with the same ledger assertions. Only a successful exit counts.
 Theme selection is exercised separately by the Ashnazg smoke tests.
 
 ## Close the report

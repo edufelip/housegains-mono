@@ -438,21 +438,7 @@ export function ChoreDetailScreen({
                     </Label>
                   ) : null}
                 </View>
-                {completion ? (
-                  canUndo ? (
-                    <Button
-                      disabled={isPending}
-                      onPress={() =>
-                        void run(`undo:${subtask.id}`, () => onUndo(instance.id, subtask.id))
-                      }
-                      testID={`housegains.choreDetail.undo.${subtask.id}`}
-                      title={t('housegains.screens.choreDetail.undoRemaining', {
-                        time: formatRemaining(getUndoDeadline(completion) - now),
-                      })}
-                      variant="secondary"
-                    />
-                  ) : null
-                ) : retired ? null : (
+                {completion || retired ? null : (
                   <Pressable
                     accessibilityLabel={doneLabel}
                     accessibilityRole="button"
@@ -506,6 +492,19 @@ export function ChoreDetailScreen({
                   </Pressable>
                 )}
               </View>
+              {canUndo && completion ? (
+                <Button
+                  disabled={isPending}
+                  onPress={() =>
+                    void run(`undo:${subtask.id}`, () => onUndo(instance.id, subtask.id))
+                  }
+                  testID={`housegains.choreDetail.undo.${subtask.id}`}
+                  title={t('housegains.screens.choreDetail.undoRemaining', {
+                    time: formatRemaining(getUndoDeadline(completion) - now),
+                  })}
+                  variant="secondary"
+                />
+              ) : null}
             </Card>
           );
         })}

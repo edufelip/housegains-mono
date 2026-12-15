@@ -36,7 +36,7 @@ npx --prefer-offline -y firebase-tools@14 emulators:exec --only auth,firestore,f
   "cd functions && ./node_modules/.bin/vitest run test/flow/chore-completion.test.ts --testTimeout=420000"
 test -s "$FLOW_OUT/receipt.json"
 if [[ "$FLOW_PLATFORM" == android ]]; then
-  for artifact in celebration.png undo.png flow.mp4; do
+  for artifact in celebration.png before-undo.png undo.png flow.mp4; do
     test -s "$FLOW_OUT/$artifact"
   done
 fi

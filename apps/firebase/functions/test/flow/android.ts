@@ -66,7 +66,13 @@ export async function openChore(email: string, instanceId: string) {
         // Check that the completed chore survives a cold app restart with the same user.
         device('open', pkg, '--relaunch', '--metro-port', '8098');
         press(card);
-        press('housegains.choreDetail.undo.wipe');
+        const undo = 'housegains.choreDetail.undo.wipe';
+        see('housegains.choreDetail.subtask.wash.receipt');
+        device('scroll', 'down', '--until', selector(undo), '--max-passes', '5');
+        const receipt = visible('housegains.choreDetail.subtask.wipe.receipt');
+        if (receipt.rect.width <= 0 || !receipt.label.includes('Sam')) throw new Error('Missing Sam receipt');
+        device('screenshot', out + '/before-undo.png');
+        press(undo);
         see('housegains.choreDetail.done.wipe');
         device('screenshot', out + '/undo.png');
       },
