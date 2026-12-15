@@ -13,7 +13,7 @@ In `features/**/*.tsx` and `components/**/*.tsx`, ESLint reports:
 | `fontFamily: '<literal>'` | error |
 | `fontSize: <number literal>` | error |
 
-CI runs `eslint --quiet app features components localization`, so these errors fail the build.
+CI runs `bun run lint`, so these errors fail the build.
 
 What the rule does **not** check (it is deliberately scoped to what a rule can check without false positives): spacing, radius, and border literals; `fontWeight`; computed values (`fontSize: size * 0.3` passes); `.ts` files such as `tokens.ts`; named colors (`'white'`); and `tests/`.
 
@@ -48,8 +48,7 @@ The checklist in [README.md](README.md#checklist-for-any-new-ui) is part of ever
 
 ```bash
 cd apps/mobile
-bun x eslint app features components localization --quiet   # what CI runs (errors only)
-bun run lint                                                  # includes legacy warnings
+bun run lint  # same command as CI
 bun run typecheck
 bun run test:unit && bun run test:component
 ```

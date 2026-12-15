@@ -87,5 +87,10 @@ module.exports = defineConfig([
       '@typescript-eslint/unbound-method': 'warn',
     },
   },
+  {
+    files: ['{app,housegains-app,features,components,localization}/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: { '@typescript-eslint/no-floating-promises': 'error' },
+  },
   ...designSystemConfig,
 ]);

@@ -36,7 +36,7 @@ jobs:
         run: bun run test:component
 
       - name: Lint
-        run: bun x eslint --quiet app features components localization
+        run: bun run lint
 
   firebase:
     name: Firebase checks
