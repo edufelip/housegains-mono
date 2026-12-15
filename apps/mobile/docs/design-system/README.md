@@ -11,7 +11,7 @@ The single source for how HouseGains UI looks, behaves, and is built. **All new 
 | [accessibility.md](accessibility.md) | Contrast measurements and known gaps, touch targets, labels, focus, dynamic type |
 | [motion-and-haptics.md](motion-and-haptics.md) | Motion rules, reduced motion, sound and haptics |
 | [content-and-localization.md](content-and-localization.md) | Copy rules and the six-locale requirement |
-| [enforcement.md](enforcement.md) | Lint rule, tests, the legacy allowlist, and the review gate |
+| [enforcement.md](enforcement.md) | Lint rule, tests and the review gate |
 
 Visual authority for the three themes is [DESIGN.md](../../DESIGN.md) (direction and reference screenshots). Values live in code: [`features/appearance/tokens.ts`](../../features/appearance/tokens.ts). If this folder and `tokens.ts` ever disagree, `tokens.ts` is what ships; update the docs.
 
@@ -47,7 +47,6 @@ Copy into the PR description and tick each line, or note why a line does not app
 | Tokens, type scale, touch targets, scrim | Implemented in `tokens.ts`, tested in `tests/component/design-tokens.test.ts` |
 | Shared components (`Screen`, `Card`, `Button`, `Label`, `StatePanel`) | Implemented in `components/housegains/ui.tsx` |
 | Form, chip, member badge, screen title, glyph | Implemented, but live in `features/housegains-screens/screen-elements.tsx`; promoting them to `components/housegains/` is deferred |
-| Lint rule | Implemented. 12 pre-existing files are on a shrinking allowlist ([enforcement.md](enforcement.md)); `chore-completion-screens.tsx` was migrated and removed |
-| Existing screens migrated to tokens | **Not done.** Legacy values remain in the allowlisted files |
+| Lint rule | Raw colors, font families and font sizes fail CI in every screen and component ([enforcement.md](enforcement.md)) |
 | Known contrast gaps | Recorded, not fixed ([accessibility.md](accessibility.md)) |
 | Motion primitives | Implemented for the Ganhos & Zelo moments in `components/housegains/gamification/` ([motion-and-haptics.md](motion-and-haptics.md)); haptics are out of scope |

@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { ThemePreview } from '@/components/housegains/theme-preview';
+import { palette, lettering } from '@/features/appearance/artwork';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 import type { AppearanceTokens, ThemeId } from '@/features/appearance';
 
@@ -40,7 +41,7 @@ export function PhonePreview({
   const screenW = width - BEZEL_INSET * 2;
   const screenH = height - BEZEL_INSET * 2;
   const baseH = Math.round((BASE_W * screenH) / screenW);
-  const statusColor = isDarkColor(tokens.canvas) ? '#F0F6FC' : '#141414';
+  const statusColor = isDarkColor(tokens.canvas) ? palette.arcadeText : palette.stickerText;
 
   return (
     <View
@@ -91,12 +92,12 @@ export function PhonePreview({
 
 const styles = StyleSheet.create({
   bezel: {
-    backgroundColor: '#0E0E10',
+    backgroundColor: palette.bezel,
     borderRadius: 34,
     padding: BEZEL_PADDING,
     borderWidth: BEZEL_BORDER,
-    borderColor: '#3A3A3D',
-    shadowColor: '#000000',
+    borderColor: palette.bezelHighlight,
+    shadowColor: palette.black,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
     shadowRadius: 12,
@@ -121,8 +122,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   clock: {
-    fontSize: 9,
-    fontFamily: 'Geist_700Bold',
+    fontSize: lettering.previewCaption,
+    fontFamily: lettering.bold,
   },
   statusRight: {
     flexDirection: 'row',
@@ -146,7 +147,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 14,
     borderRadius: 8,
-    backgroundColor: '#000000',
+    backgroundColor: palette.black,
     zIndex: 3,
   },
   homeIndicator: {

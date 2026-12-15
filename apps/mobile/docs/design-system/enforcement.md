@@ -17,16 +17,8 @@ CI runs `bun run lint`, so these errors fail the build.
 
 What the rule does **not** check (it is deliberately scoped to what a rule can check without false positives): spacing, radius, and border literals; `fontWeight`; computed values (`fontSize: size * 0.3` passes); `.ts` files such as `tokens.ts`; named colors (`'white'`); and `tests/`.
 
-To intentionally use a literal that is data, not theme (for example a member color), add a one-line `// eslint-disable-next-line no-restricted-syntax` with a reason.
-
-### The legacy allowlist
-
-Twelve files predate the system and still contain raw values. They are listed in `LEGACY_FILES` in `eslint.design-system.cjs` and report **warnings** (visible in `bun run lint`, hidden by `--quiet`) so CI stays green.
-
-- **The list may only shrink.** When you migrate a file, delete it from the list in the same change.
-- **Never add a file.** A new file with raw values fails CI; fix the file instead.
-- If you touch a legacy file, leave it no worse; migrate the lines you edit.
-- Migrating the allowlisted files (the large ones are `theme-preview.tsx`, `phone-preview.tsx` and the three dashboards) is deferred work. Per the repo's deferred-work policy it belongs in the issue tracker; this change did not create those issues.
+The check applies to every screen and component. Shared fixed illustration colors,
+lettering and household swatches live in `features/appearance/artwork.ts`.
 
 ## 2. Tests
 

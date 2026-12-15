@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { Button, Label, Screen } from '@/components/housegains/ui';
 import { isDarkColor, useAppearance } from '@/features/appearance';
+import { palette, lettering } from '@/features/appearance/artwork';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 import { authErrorKey } from './auth-errors';
 import { useAuth } from './auth-provider';
@@ -24,7 +25,7 @@ type Mode = 'signIn' | 'create' | 'reset';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 6;
-const ERROR_COLOR = '#B4233B';
+const ERROR_COLOR = palette.error;
 
 /** Sign in with Apple (iOS), Google (when provisioned), or email. Shown whenever no user is signed in. */
 export function SignInScreen() {
@@ -326,7 +327,7 @@ const styles = StyleSheet.create({
   divider: { alignItems: 'center', flexDirection: 'row', gap: 10 },
   rule: { flex: 1, height: StyleSheet.hairlineWidth * 2 },
   field: { gap: 6 },
-  input: { borderWidth: 1, fontSize: 16, minHeight: 48, paddingHorizontal: 14 },
+  input: { borderWidth: 1, fontSize: lettering.body, minHeight: 48, paddingHorizontal: 14 },
   links: {
     alignItems: 'center',
     flexDirection: 'row',

@@ -3,12 +3,19 @@ import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
+import { palette } from '@/features/appearance/artwork';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 import { ChoiceChip, FormField, HouseGainsGlyph, ScreenTitle } from './screen-elements';
 import type { Household } from '@/features/household';
 
 const HOUSE_ICONS = ['🏠', '🏢', '♡', '🐾', '🍃', '☆'] as const;
-const HOUSE_COLORS = ['#FFD33D', '#4568FF', '#25DDA3', '#F58BB7', '#FF6845'] as const;
+const HOUSE_COLORS = [
+  palette.yellow,
+  palette.blue,
+  palette.green,
+  palette.pink,
+  palette.red,
+] as const;
 
 export function CreateHouseholdScreen({
   existingHousehold,

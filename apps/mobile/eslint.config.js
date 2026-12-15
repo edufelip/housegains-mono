@@ -1,5 +1,4 @@
 // https://docs.expo.dev/guides/using-eslint/
-/* global __dirname -- CommonJS flat config */
 const { defineConfig } = require('eslint/config');
 const tsParser = require('@typescript-eslint/parser');
 const tsPlugin = require('@typescript-eslint/eslint-plugin');
@@ -27,6 +26,11 @@ const typedTypeScriptConfig = tsPlugin.configs['flat/recommended-type-checked'].
 
 module.exports = defineConfig([
   expoConfig,
+  {
+    files: ['eslint.config.js'],
+    languageOptions: { sourceType: 'commonjs', globals: { __dirname: 'readonly' } },
+  },
+  { linterOptions: { noInlineConfig: true } },
   {
     ignores: [
       'dist/*',
