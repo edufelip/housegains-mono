@@ -111,6 +111,11 @@ export function mapChore(id: string, data: unknown): Chore {
   return { id, ...chore.parse(data) };
 }
 
+export const completionReceipt = z.object({
+  completionId: id,
+  status: z.enum(['partial', 'done']),
+});
+
 const completion = z.object({
   id,
   instanceId: id,

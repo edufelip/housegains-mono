@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import {
+  completionReceipt,
   mapChore,
   mapHouseholdDoc,
   mapInstance,
@@ -94,14 +95,14 @@ it('shows the committed two-member bonus and reverses it on undo', async () => {
       ...input,
       subtaskId: 'wash',
     });
-    expect(first.status).toBe('partial');
+    expect(completionReceipt.parse(first).status).toBe('partial');
     const partial = await readState();
     expect(partial.status).toBe('partial');
     expect(partial.xp).toEqual([10, 0]);
     if (device) device.complete();
     else {
       const final = await must('completeSubtask', actor.token, wipe);
-      expect(final.status).toBe('done');
+      expect(completionReceipt.parse(final).status).toBe('done');
     }
     const done = await readState();
     expect(done.status).toBe('done');

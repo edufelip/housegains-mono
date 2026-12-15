@@ -103,7 +103,7 @@ function model(overrides: Partial<HouseholdViewModel> = {}): HouseholdViewModel 
     setAssignments: noop,
     pauseChore: noop,
     deleteChore: noop,
-    completeSubtask: async () => ({ status: 'partial', celebrations: [] }),
+    completeSubtask: async () => ({ completionId: 'new-id', status: 'partial', celebrations: [] }),
     undoSubtask: noop,
     regenerateInvite: noop,
     finishSetup: noop,
@@ -172,7 +172,7 @@ function visibleGamification(
 const signedIn = { ...auth, user: { uid: 'me' } } as unknown as AuthValue;
 
 /** With a view model the context is fixed; without one the real GamificationProvider runs. */
-async function renderApp(
+function appTree(
   householdModel: HouseholdViewModel,
   gamification?: GamificationViewModel,
   authValue: AuthValue = auth,
@@ -198,7 +198,11 @@ async function renderApp(
       </LocaleProvider>
     </SafeAreaProvider>
   );
-  return render(app);
+  return app;
+}
+
+function renderApp(...args: Parameters<typeof appTree>) {
+  return render(appTree(...args));
 }
 
 async function findByTestId(view: Awaited<ReturnType<typeof render>>, testId: string | RegExp) {
@@ -286,13 +290,34 @@ describe('gamification is always on', () => {
         fullScreen: true,
       },
     ];
-    const completeSubtask = jest.fn(async () => ({ status: 'done' as const, celebrations }));
+    const completeSubtask = jest.fn(async () => ({
+      status: 'done' as const,
+      completionId: 'last',
+      celebrations,
+    }));
     const gamification = visibleGamification({
       completionBadges: () => [celebrations[1]],
     });
     const view = await renderApp(model({ completeSubtask }), gamification);
     await fireEvent.press(await findByTestId(view, /^housegains\.dashboard\.chore\./));
     await fireEvent.press(await findByTestId(view, `housegains.choreDetail.done.${lastStep.id}`));
+    const done: Instance = {
+      ...instance,
+      status: 'done',
+      completions: [
+        ...instance.completions,
+        {
+          id: 'last',
+          instanceId: instance.id,
+          subtaskId: lastStep.id,
+          memberId: me.id,
+          xp: lastStep.xp,
+          completedAt: '2026-11-13T12:00:00.000Z',
+          isAssist: false,
+        },
+      ],
+    };
+    await view.rerender(appTree(model({ completeSubtask, instances: [done] }), gamification));
     await findByTestId(view, 'housegains.celebration');
     expect(gamification.receiveActionCelebrations).toHaveBeenCalledWith(celebrations, {
       instanceId: instance.id,

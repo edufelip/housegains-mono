@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   callableErrorKey,
+  completionReceipt,
   isoOf,
   mapHouseholdDoc,
   mapProfile,
@@ -420,4 +421,17 @@ test('rejects malformed Firestore documents before publishing typed state', () =
   );
   assert.throws(() => mapWeekStandings({ weekStart: '2026-11-16', members: { sam: { xp: '5' } } }));
   assert.throws(() => mapDispute('d', { completionIds: [1] }));
+});
+
+test('a completion receipt identifies the committed step and its resulting status', () => {
+  for (const invalid of [
+    null,
+    { status: 'done' },
+    { status: 'done', completionId: '' },
+    { status: 'open', completionId: 'c' },
+  ]) {
+    assert.equal(completionReceipt.safeParse(invalid).success, false);
+  }
+  const valid = { completionId: 'c', status: 'done' };
+  assert.deepEqual(completionReceipt.parse({ ...valid, celebrations: [] }), valid);
 });

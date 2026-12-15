@@ -169,6 +169,7 @@ export interface XpLedgerEntry {
 }
 
 export interface CompletionResult extends ActionCelebrations {
+  completionId: string;
   status: 'partial' | 'done';
 }
 

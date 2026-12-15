@@ -2,6 +2,7 @@ import firestore from '@react-native-firebase/firestore';
 import { callFunction } from '@/features/firebase';
 import { parseCelebrations } from '@/features/gamification/gamification-mapping';
 import {
+  completionReceipt,
   mapProfile,
   mapHouseholdDoc,
   mapChore,
@@ -224,15 +225,7 @@ export const householdCalls = {
     subtaskId: string;
   }): Promise<CompletionResult> => {
     const response = await callFunction<unknown>('completeSubtask', input);
-    if (
-      !response ||
-      typeof response !== 'object' ||
-      !('status' in response) ||
-      (response.status !== 'partial' && response.status !== 'done')
-    ) {
-      throw new Error('Invalid completion status');
-    }
-    return { status: response.status, celebrations: parseCelebrations(response) };
+    return { ...completionReceipt.parse(response), celebrations: parseCelebrations(response) };
   },
   undoSubtask: (input: { householdId: string; instanceId: string; subtaskId: string }) =>
     callFunction<unknown>('undoSubtask', input),

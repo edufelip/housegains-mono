@@ -52,7 +52,7 @@ function makeLocalId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function LoadingScreen() {
+function LoadingScreen({ onBack }: { onBack?: () => void }) {
   const { tokens } = useAppearance();
   const { t } = useHouseGainsTranslation();
   return (
@@ -60,6 +60,14 @@ function LoadingScreen() {
       <View style={{ alignItems: 'center', flex: 1, gap: 12, justifyContent: 'center' }}>
         <ActivityIndicator color={tokens.primary} size="large" />
         <Label>{t('housegains.screens.common.loading')}</Label>
+        {onBack ? (
+          <Button
+            testID="housegains.celebration.pendingBack"
+            onPress={onBack}
+            title={t('housegains.screens.celebration.backToToday')}
+            variant="outline"
+          />
+        ) : null}
       </View>
     </Screen>
   );
@@ -735,7 +743,8 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
               instanceId,
               completesInstance: finished,
             });
-            if (finished) go({ name: 'celebration', instanceId });
+            if (finished)
+              go({ name: 'celebration', instanceId, completionId: result.completionId });
           });
         }}
         onUndo={(instanceId, subtaskId) => perform(() => data.undoSubtask(instanceId, subtaskId))}
@@ -752,8 +761,18 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
   if (screen.name === 'celebration') {
     const instance = data.instances.find(({ id }) => id === screen.instanceId);
     const chore = instance ? resolveInstanceChore(instance, data.chores) : undefined;
-    if (!instance || !chore || !data.household)
-      return <FallbackScreen onBack={() => go({ name: 'today' })} />;
+    const backToToday = () => {
+      gamification.consumeCompletionBadges(screen.instanceId);
+      go({ name: 'today' });
+    };
+    if (!instance || !chore || !data.household) return <FallbackScreen onBack={backToToday} />;
+    // The callable may resolve before the listener publishes the award for this receipt.
+    if (
+      instance.status !== 'done' ||
+      !instance.completions.some((c) => c.id === screen.completionId)
+    ) {
+      return <LoadingScreen onBack={backToToday} />;
+    }
     return (
       <CelebrationScreen
         instance={instance}
@@ -762,10 +781,7 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
         currentMember={data.currentMember}
         hasError={actionError}
         badges={gamification.completionBadges(instance.id)}
-        onBack={() => {
-          gamification.consumeCompletionBadges(instance.id);
-          go({ name: 'today' });
-        }}
+        onBack={backToToday}
         onPostToFeed={(instanceId) =>
           perform(async () => {
             const result = await data.postCompletion(instanceId);

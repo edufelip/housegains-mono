@@ -150,7 +150,7 @@ function householdModel(
     setAssignments: noop,
     pauseChore: noop,
     deleteChore: noop,
-    completeSubtask: async () => ({ status: 'partial', celebrations: [] }),
+    completeSubtask: async () => ({ completionId: 'new-id', status: 'partial', celebrations: [] }),
     undoSubtask: noop,
     regenerateInvite: noop,
     finishSetup: noop,
