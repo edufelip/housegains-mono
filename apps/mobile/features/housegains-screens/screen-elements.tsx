@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { Card, Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
+import { palette, lettering } from '@/features/appearance/artwork';
 import type { ComponentProps } from 'react';
 
 const ICONS: Record<string, ComponentProps<typeof Ionicons>['name']> = {
@@ -90,7 +91,7 @@ export function FormField({
           borderRadius: tokens.radius,
           borderWidth: tokens.borderWidth,
           color: tokens.text,
-          fontSize: 17,
+          fontSize: lettering.control,
           minHeight: 52,
           paddingHorizontal: 14,
           ...tokenShadowStyle(tokens.shadow),
@@ -177,7 +178,7 @@ export function MemberBadge({
   if (!onPress) {
     return (
       <View accessibilityLabel={accessibilityLabel} style={style} testID={testID}>
-        <Label style={{ color: '#111111', fontSize: size * 0.3, fontWeight: '800' }}>
+        <Label style={{ color: palette.ink, fontSize: size * 0.3, fontWeight: '800' }}>
           {initials}
         </Label>
       </View>
@@ -192,7 +193,7 @@ export function MemberBadge({
       style={style}
       testID={testID}
     >
-      <Label style={{ color: '#111111', fontSize: size * 0.3, fontWeight: '800' }}>
+      <Label style={{ color: palette.ink, fontSize: size * 0.3, fontWeight: '800' }}>
         {initials}
       </Label>
     </Pressable>

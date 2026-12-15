@@ -42,6 +42,12 @@ bun run firebase:emulators
 
 This starts Auth (port 9099), Firestore (8080) and Functions (5001). To point a debug app at them, set `EXPO_PUBLIC_USE_FIREBASE_EMULATORS=1` in `apps/mobile/.env`.
 
+## Verify a chore completion
+
+[Replay a two-member chore](scripts/flow/README.md) with demo Firebase
+and compare the bonus and undo ledger, or record the Android flow on a disposable demo install. [Check ordered weekly retries](verification/week-close/README.md)
+with TLC.
+
 ## Run the tests
 
 Mobile:

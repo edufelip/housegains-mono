@@ -50,8 +50,8 @@ describe('rebuildWalletProjection', () => {
   it('treats rows without spendableAt as immediately spendable', () => {
     const projection = rebuildWalletProjection(
       [
-        { amount: 10, createdAt: NOW },
-        { amount: 5, createdAt: NOW, spendableAt: new Date('2026-11-26T10:00:00.000Z') },
+        { amount: 10 },
+        { amount: 5, spendableAt: new Date('2026-11-26T10:00:00.000Z') },
       ],
       { now: NOW, xpPeak: 0, householdId: HH, memberId: 'uidA' },
     );
@@ -62,7 +62,7 @@ describe('rebuildWalletProjection', () => {
 
   it('returns a spendable-only wallet with no next date when nothing is pending', () => {
     const projection = rebuildWalletProjection(
-      [{ amount: 10, createdAt: NOW, spendableAt: new Date('2026-11-23T10:00:00.000Z') }],
+      [{ amount: 10, spendableAt: new Date('2026-11-23T10:00:00.000Z') }],
       { now: NOW, xpPeak: 0, householdId: HH, memberId: 'uidA' },
     );
     expect(projection.pendingBalance).toBe(0);

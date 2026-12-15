@@ -2,6 +2,9 @@ import firestore from '@react-native-firebase/firestore';
 import { callFunction } from '@/features/firebase';
 import { parseCelebrations } from '@/features/gamification/gamification-mapping';
 import {
+  completionReceipt,
+  mapProfile,
+  mapHouseholdDoc,
   mapChore,
   mapDispute,
   mapFeedPost,
@@ -14,6 +17,7 @@ import {
 import { householdQueryWindow } from './household-query-window';
 import type {
   Chore,
+  CompletionResult,
   Dispute,
   FeedPost,
   Instance,
@@ -40,7 +44,7 @@ export interface ProfileSnapshot {
 
 /** Each key is set once its listener has delivered; `householdDoc: null` means the household is gone. */
 export interface HouseholdSlices {
-  householdDoc: { id: string; data: Record<string, any> } | null;
+  householdDoc: { id: string; data: ReturnType<typeof mapHouseholdDoc> } | null;
   members: Member[];
   formerMembers: Member[];
   invite: Invite;
@@ -56,6 +60,16 @@ export interface HouseholdSlices {
 
 type Unsubscribe = () => void;
 
+// Snapshot decoding runs after subscription. Route malformed documents through the same
+// retry path as a failed listener, without publishing a partially decoded collection.
+function receive(decode: () => void, onError: (error: unknown) => void) {
+  try {
+    decode();
+  } catch (error) {
+    onError(error);
+  }
+}
+
 export function subscribeToProfile(
   uid: string,
   onNext: (profile: ProfileSnapshot) => void,
@@ -64,15 +78,13 @@ export function subscribeToProfile(
   return firestore()
     .collection('users')
     .doc(uid)
-    .onSnapshot((snap) => {
-      const data = snap.data() ?? {};
-      onNext({
-        householdId: typeof data.householdId === 'string' ? data.householdId : null,
-        displayName: data.displayName ?? '',
-        initials: data.initials ?? '',
-        color: data.color ?? '#7c5cff',
-      });
-    }, onError);
+    .onSnapshot(
+      (snap) =>
+        receive(() => {
+          onNext(mapProfile(snap.data()));
+        }, onError),
+      onError,
+    );
 }
 
 export function subscribeToHousehold(
@@ -85,66 +97,103 @@ export function subscribeToHousehold(
   const window = householdQueryWindow(new Date());
 
   const unsubscribes: Unsubscribe[] = [
-    household.onSnapshot((snap) => {
-      onPatch({
-        householdDoc: snap.exists() ? { id: householdId, data: snap.data() ?? {} } : null,
-      });
-    }, onError),
+    household.onSnapshot(
+      (snap) =>
+        receive(() => {
+          onPatch({
+            householdDoc: snap.exists()
+              ? { id: householdId, data: mapHouseholdDoc(snap.data()) }
+              : null,
+          });
+        }, onError),
+      onError,
+    ),
     household
       .collection('members')
       .orderBy('joinedAt')
-      .onSnapshot((snap) => {
-        const { roster, formerMembers } = splitMembers(
-          snap.docs.map((doc) => ({ id: doc.id, data: doc.data() })),
-        );
-        onPatch({ members: roster, formerMembers });
-      }, onError),
+      .onSnapshot(
+        (snap) =>
+          receive(() => {
+            const { roster, formerMembers } = splitMembers(
+              snap.docs.map((doc) => ({ id: doc.id, data: doc.data() })),
+            );
+            onPatch({ members: roster, formerMembers });
+          }, onError),
+        onError,
+      ),
     household
       .collection('meta')
       .doc('invite')
-      .onSnapshot((snap) => onPatch({ invite: mapInvite(snap.data()) }), onError),
-    household.collection('chores').onSnapshot((snap) => {
-      onPatch({ chores: snap.docs.map((doc) => mapChore(doc.id, doc.data())) });
-    }, onError),
+      .onSnapshot(
+        (snap) => receive(() => onPatch({ invite: mapInvite(snap.data()) }), onError),
+        onError,
+      ),
+    household.collection('chores').onSnapshot(
+      (snap) =>
+        receive(() => {
+          onPatch({ chores: snap.docs.map((doc) => mapChore(doc.id, doc.data())) });
+        }, onError),
+      onError,
+    ),
     household
       .collection('instances')
       .where('dueAt', '>=', firestore.Timestamp.fromDate(window.instanceFrom))
       .where('dueAt', '<=', firestore.Timestamp.fromDate(window.instanceUntil))
       .orderBy('dueAt')
-      .onSnapshot((snap) => {
-        onPatch({ instances: snap.docs.map((doc) => mapInstance(doc.id, doc.data())) });
-      }, onError),
+      .onSnapshot(
+        (snap) =>
+          receive(() => {
+            onPatch({ instances: snap.docs.map((doc) => mapInstance(doc.id, doc.data())) });
+          }, onError),
+        onError,
+      ),
     household
       .collection('ledger')
       .where('createdAt', '>=', firestore.Timestamp.fromDate(window.ledgerFrom))
       .orderBy('createdAt', 'desc')
-      .onSnapshot((snap) => {
-        onPatch({ ledger: snap.docs.map((doc) => mapLedgerEntry(doc.id, doc.data())) });
-      }, onError),
+      .onSnapshot(
+        (snap) =>
+          receive(() => {
+            onPatch({ ledger: snap.docs.map((doc) => mapLedgerEntry(doc.id, doc.data())) });
+          }, onError),
+        onError,
+      ),
     household
       .collection('feed')
       .orderBy('createdAt', 'desc')
       .limit(FEED_LIMIT)
-      .onSnapshot((snap) => {
-        onPatch({ feed: snap.docs.map((doc) => mapFeedPost(doc.id, doc.data())) });
-      }, onError),
+      .onSnapshot(
+        (snap) =>
+          receive(() => {
+            onPatch({ feed: snap.docs.map((doc) => mapFeedPost(doc.id, doc.data())) });
+          }, onError),
+        onError,
+      ),
     // Open completion disputes only; resolved and expired disputes stay out of the app's
     // working set (contract A2, doc id = instance id).
     household
       .collection('disputes')
       .where('status', '==', 'open')
-      .onSnapshot((snap) => {
-        onPatch({ disputes: snap.docs.map((doc) => mapDispute(doc.id, doc.data())) });
-      }, onError),
+      .onSnapshot(
+        (snap) =>
+          receive(() => {
+            onPatch({ disputes: snap.docs.map((doc) => mapDispute(doc.id, doc.data())) });
+          }, onError),
+        onError,
+      ),
     // The latest closed week snapshot (contract Part B: Ranks "Last week" card).
     household
       .collection('weeks')
       .orderBy('weekStart', 'desc')
       .limit(1)
-      .onSnapshot((snap) => {
-        const latest = snap.docs[0];
-        onPatch({ lastWeek: latest ? mapWeekStandings(latest.data()) : null });
-      }, onError),
+      .onSnapshot(
+        (snap) =>
+          receive(() => {
+            const latest = snap.docs[0];
+            onPatch({ lastWeek: latest ? mapWeekStandings(latest.data()) : null });
+          }, onError),
+        onError,
+      ),
   ];
 
   return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
@@ -174,11 +223,10 @@ export const householdCalls = {
     householdId: string;
     instanceId: string;
     subtaskId: string;
-  }): Promise<ActionCelebrations> =>
-    // Response: { instanceId, subtaskId, status, completionId, celebrations } (contract C8).
-    ({
-      celebrations: parseCelebrations(await callFunction<unknown>('completeSubtask', input)),
-    }),
+  }): Promise<CompletionResult> => {
+    const response = await callFunction<unknown>('completeSubtask', input);
+    return { ...completionReceipt.parse(response), celebrations: parseCelebrations(response) };
+  },
   undoSubtask: (input: { householdId: string; instanceId: string; subtaskId: string }) =>
     callFunction<unknown>('undoSubtask', input),
   finishSetup: (input: { householdId: string }) => callFunction<unknown>('finishSetup', input),

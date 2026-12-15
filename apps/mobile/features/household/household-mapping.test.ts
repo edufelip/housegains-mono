@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   callableErrorKey,
+  completionReceipt,
   isoOf,
-  mapHousehold,
+  mapHouseholdDoc,
+  mapProfile,
   mapDispute,
   mapInstance,
   mapInvite,
@@ -370,4 +372,66 @@ test('disputes map the reported completion ids and omit them on legacy disputes'
     'c-feed',
   ]);
   assert.equal('completionIds' in mapDispute('inst-2', base), false);
+});
+
+test('rejects malformed Firestore documents before publishing typed state', () => {
+  const now = new Date();
+  assert.throws(() =>
+    mapHouseholdDoc({ name: 'Home', icon: 'house', color: 'purple', weeklyGoalXp: '100' }),
+  );
+  assert.throws(() => mapProfile({ householdId: 4 }));
+  assert.throws(() => mapMember('u', { name: 8 }));
+  assert.throws(() => mapInvite({ uses: '8' }));
+  assert.throws(() =>
+    mapInstance('i', {
+      choreId: 'a',
+      dueAt: now,
+      status: 'done',
+      bonusXp: 0,
+      subtasks: [{ id: 'a', name: 'Wash', xp: '5', position: 0 }],
+    }),
+  );
+  assert.throws(() =>
+    mapInstance('i', {
+      choreId: 'a',
+      dueAt: now,
+      status: 'done',
+      bonusXp: 0,
+      subtasks: [],
+      bonusAwards: { sam: '4' },
+    }),
+  );
+  assert.throws(() =>
+    mapLedgerEntry('l', {
+      source: 'bonus',
+      amount: '5',
+      memberId: 'u',
+      instanceId: 'i',
+      createdAt: now,
+    }),
+  );
+  assert.throws(() =>
+    mapLedgerEntry('l', {
+      source: 'other',
+      amount: 5,
+      memberId: 'u',
+      instanceId: 'i',
+      createdAt: now,
+    }),
+  );
+  assert.throws(() => mapWeekStandings({ weekStart: '2026-11-16', members: { sam: { xp: '5' } } }));
+  assert.throws(() => mapDispute('d', { completionIds: [1] }));
+});
+
+test('a completion receipt identifies the committed step and its resulting status', () => {
+  for (const invalid of [
+    null,
+    { status: 'done' },
+    { status: 'done', completionId: '' },
+    { status: 'open', completionId: 'c' },
+  ]) {
+    assert.equal(completionReceipt.safeParse(invalid).success, false);
+  }
+  const valid = { completionId: 'c', status: 'done' };
+  assert.deepEqual(completionReceipt.parse({ ...valid, celebrations: [] }), valid);
 });

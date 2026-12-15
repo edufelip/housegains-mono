@@ -1,247 +1,250 @@
+import { z } from 'zod';
 import type {
   Chore,
-  Completion,
   Dispute,
-  DisputeReport,
   FeedPost,
   Household,
   Instance,
-  InstanceRevocation,
   Invite,
   Member,
-  Subtask,
-  WeekMemberTotals,
   WeekStandings,
   XpLedgerEntry,
 } from './types';
 
-// Pure Firestore-document -> view-model mapping. No Firebase imports here, so it runs under bun test.
-
-type DocData = Record<string, any>;
-
 export const DEFAULT_INVITE_MAX_USES = 8;
+export const DEFAULT_MEMBER_COLOR = '#7c5cff';
 
-/** Firestore Timestamps and Dates become ISO strings; a missing value becomes ''. */
+function isTimestamp(value: unknown): value is { toDate(): unknown } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'toDate' in value &&
+    typeof value.toDate === 'function'
+  );
+}
+
 export function isoOf(value: unknown): string {
-  if (value instanceof Date) return value.toISOString();
-  const toDate = (value as { toDate?: () => Date } | null | undefined)?.toDate;
-  return typeof toDate === 'function' ? toDate.call(value).toISOString() : '';
+  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.toISOString() : '';
+  if (isTimestamp(value)) {
+    const date: unknown = value.toDate();
+    if (date instanceof Date) return isoOf(date);
+  }
+  return '';
 }
 
-export function mapMember(id: string, data: DocData): Member {
-  return {
-    id,
-    name: data.name ?? '',
-    initials: data.initials ?? '',
-    color: data.color ?? '#7c5cff',
-    role: data.role === 'creator' || data.role === 'admin' ? data.role : 'member',
-    ...(typeof data.xp === 'number' ? { xp: data.xp } : {}),
-    ...(typeof data.xpPeak === 'number' ? { xpPeak: data.xpPeak } : {}),
-    ...(typeof data.levelFloor === 'number' ? { levelFloor: data.levelFloor } : {}),
-  };
+const timestamp = z.unknown().transform(isoOf).pipe(z.string().min(1));
+const id = z.string().min(1);
+const ids = z.array(id).default([]);
+const count = z.int().nonnegative();
+const label = z.string().default('');
+const color = z.string().default(DEFAULT_MEMBER_COLOR);
+const profile = z.object({
+  householdId: id.nullable().default(null),
+  displayName: label,
+  initials: label,
+  color,
+});
+export function mapProfile(data: unknown) {
+  return profile.parse(data ?? {});
 }
 
-/** Tombstones (deleted members) stay out of the roster but still resolve names in history. */
-export function splitMembers(docs: { id: string; data: DocData }[]): {
+const member = z.object({
+  name: label,
+  initials: label,
+  color,
+  role: z.enum(['creator', 'member', 'admin']).catch('member'),
+  xp: z.int().optional(),
+  xpPeak: count.optional(),
+  levelFloor: count.optional(),
+});
+
+export function mapMember(id: string, data: unknown): Member {
+  return { id, ...member.parse(data) };
+}
+
+export function splitMembers(docs: { id: string; data: unknown }[]): {
   roster: Member[];
   formerMembers: Member[];
 } {
   const roster: Member[] = [];
   const formerMembers: Member[] = [];
   for (const { id, data } of docs) {
-    (data.deleted === true ? formerMembers : roster).push(mapMember(id, data));
+    const deleted = data && typeof data === 'object' && 'deleted' in data && data.deleted === true;
+    (deleted ? formerMembers : roster).push(mapMember(id, data));
   }
   return { roster, formerMembers };
 }
 
-export function mapInvite(data: DocData | undefined): Invite {
-  return {
-    code: data?.code ?? '',
-    expiresAt: isoOf(data?.expiresAt),
-    uses: data?.uses ?? 0,
-    maxUses: data?.maxUses ?? DEFAULT_INVITE_MAX_USES,
-    revoked: data?.revoked === true,
-  };
+const invite = z.object({
+  code: label,
+  expiresAt: timestamp.optional().default(''),
+  uses: count.default(0),
+  maxUses: count.default(DEFAULT_INVITE_MAX_USES),
+  revoked: z.boolean().default(false),
+});
+export function mapInvite(data: unknown): Invite {
+  return invite.parse(data ?? {});
 }
 
-function mapSubtask(data: DocData): Subtask {
-  return {
-    id: data.id,
-    name: data.name,
-    xp: data.xp,
-    position: data.position,
-    ...(data.catalogSubtaskId ? { catalogSubtaskId: data.catalogSubtaskId } : {}),
-  };
+const subtask = z.object({
+  id,
+  name: id,
+  xp: count,
+  position: count,
+  catalogSubtaskId: id.optional(),
+});
+const snapshot = z.object({
+  name: id,
+  icon: id,
+  category: label,
+  recurrence: id,
+  dueTime: id,
+  catalogId: id.optional(),
+});
+const chore = snapshot.extend({
+  subtasks: z.array(subtask),
+  bonusXp: count,
+  assigneeIds: ids,
+  isActive: z.boolean().default(true),
+});
+export function mapChore(id: string, data: unknown): Chore {
+  return { id, ...chore.parse(data) };
 }
 
-export function mapChore(id: string, data: DocData): Chore {
-  return {
-    id,
-    name: data.name,
-    icon: data.icon,
-    category: data.category ?? '',
-    ...(data.catalogId ? { catalogId: data.catalogId } : {}),
-    subtasks: (data.subtasks ?? []).map(mapSubtask),
-    bonusXp: data.bonusXp,
-    assigneeIds: data.assigneeIds ?? [],
-    recurrence: data.recurrence,
-    dueTime: data.dueTime,
-    isActive: data.isActive !== false,
-  };
+export const completionReceipt = z.object({
+  completionId: id,
+  status: z.enum(['partial', 'done']),
+});
+
+const completion = z.object({
+  id,
+  instanceId: id,
+  subtaskId: id,
+  memberId: id,
+  xp: count,
+  completedAt: timestamp,
+  isAssist: z.boolean().default(false),
+});
+const revocation = z.object({
+  subtaskId: id,
+  memberId: id,
+  xp: count,
+  actorUid: id,
+  verdict: z.enum(['partial', 'not_done']),
+  at: timestamp,
+});
+const disputeStatus = z.enum(['open', 'resolved', 'expired']);
+const instance = z.object({
+  choreId: id,
+  dueAt: timestamp,
+  subtasks: z.array(subtask),
+  bonusXp: count,
+  assigneeIds: ids,
+  status: z.enum(['open', 'partial', 'done']),
+  completions: z.array(completion).default([]),
+  bonusAwards: z.record(id, count).default({}),
+  choreSnapshot: snapshot.optional(),
+  disputeStatus: disputeStatus.optional(),
+  retiredAt: timestamp.optional(),
+  revocations: z.array(revocation).optional(),
+});
+export function mapInstance(id: string, data: unknown): Instance {
+  return { id, ...instance.parse(data) };
 }
 
-function mapCompletion(data: DocData): Completion {
-  return {
-    id: data.id,
-    instanceId: data.instanceId,
-    subtaskId: data.subtaskId,
-    memberId: data.memberId,
-    xp: data.xp,
-    completedAt: isoOf(data.completedAt),
-    isAssist: data.isAssist === true,
-  };
+const ledgerEntry = z.object({
+  instanceId: id,
+  subtaskId: id.optional(),
+  memberId: id,
+  amount: z.int(),
+  source: z.enum([
+    'subtask',
+    'bonus',
+    'undo-subtask',
+    'undo-bonus',
+    'revoke-subtask',
+    'revoke-bonus',
+  ]),
+  createdAt: timestamp,
+  reversesEntryId: id.optional(),
+});
+export function mapLedgerEntry(id: string, data: unknown): XpLedgerEntry {
+  return { id, ...ledgerEntry.parse(data) };
 }
 
-function mapRevocation(data: DocData): InstanceRevocation {
-  return {
-    subtaskId: data.subtaskId,
-    memberId: data.memberId,
-    xp: data.xp,
-    actorUid: data.actorUid,
-    verdict: data.verdict,
-    at: isoOf(data.at),
-  };
+const feedPost = z.object({ instanceId: id, memberId: id, createdAt: timestamp });
+export function mapFeedPost(id: string, data: unknown): FeedPost {
+  return { id, ...feedPost.parse(data) };
 }
 
-export function mapInstance(id: string, data: DocData): Instance {
-  return {
-    id,
-    choreId: data.choreId,
-    dueAt: isoOf(data.dueAt),
-    subtasks: (data.subtasks ?? []).map(mapSubtask),
-    bonusXp: data.bonusXp,
-    assigneeIds: data.assigneeIds ?? [],
-    status: data.status,
-    completions: (data.completions ?? []).map(mapCompletion),
-    bonusAwards: data.bonusAwards ?? {},
-    ...(data.choreSnapshot ? { choreSnapshot: data.choreSnapshot } : {}),
-    ...(data.disputeStatus ? { disputeStatus: data.disputeStatus } : {}),
-    ...(data.retiredAt ? { retiredAt: isoOf(data.retiredAt) } : {}),
-    ...(Array.isArray(data.revocations) && data.revocations.length > 0
-      ? { revocations: data.revocations.map(mapRevocation) }
-      : {}),
-  };
+const report = z.object({ uid: id, subtaskIds: ids, reason: label, createdAt: timestamp });
+const dispute = z.object({
+  instanceId: id.optional(),
+  choreName: label,
+  status: disputeStatus.catch('open'),
+  subtaskIds: ids,
+  completionIds: z.array(id).optional(),
+  completerIds: ids,
+  reports: z.array(report).default([]),
+  verdict: z.enum(['done', 'partial', 'not_done']).optional(),
+  revokedSubtaskIds: z.array(id).optional(),
+  resolverUid: id.optional(),
+  createdAt: timestamp.optional().default(''),
+  resolvedAt: timestamp.optional(),
+  expiresAt: timestamp.optional().default(''),
+});
+export function mapDispute(id: string, data: unknown): Dispute {
+  const parsed = dispute.parse(data);
+  return { id, ...parsed, instanceId: parsed.instanceId ?? id };
 }
 
-export function mapLedgerEntry(id: string, data: DocData): XpLedgerEntry {
-  return {
-    id,
-    instanceId: data.instanceId,
-    ...(data.subtaskId ? { subtaskId: data.subtaskId } : {}),
-    memberId: data.memberId,
-    amount: data.amount,
-    source: data.source,
-    createdAt: isoOf(data.createdAt),
-    ...(data.reversesEntryId ? { reversesEntryId: data.reversesEntryId } : {}),
-  };
+const weekMember = z.object({
+  xp: z.int().default(0),
+  // Reversals can land in a later week than the original credit.
+  subtasks: z.int().default(0),
+  assignedDue: count.default(0),
+  missed: count.default(0),
+});
+const week = z.object({
+  weekStart: id,
+  weekEnd: label,
+  topMember: weekMember
+    .pick({ xp: true, subtasks: true })
+    .extend({ memberId: id })
+    .nullable()
+    .default(null),
+  wallOfShame: weekMember
+    .pick({ missed: true, assignedDue: true })
+    .extend({ memberId: id })
+    .nullable()
+    .default(null),
+  members: z.record(id, weekMember).default({}),
+});
+export function mapWeekStandings(data: unknown): WeekStandings | null {
+  if (data == null || (typeof data === 'object' && !('weekStart' in data))) return null;
+  return week.parse(data);
 }
 
-export function mapFeedPost(id: string, data: DocData): FeedPost {
-  return {
-    id,
-    instanceId: data.instanceId,
-    memberId: data.memberId,
-    createdAt: isoOf(data.createdAt),
-  };
+const household = z.object({
+  name: id,
+  icon: id,
+  color: id,
+  timeZone: id.optional(),
+  weeklyGoalXp: count.nullable().default(null),
+  setupComplete: z.boolean().default(false),
+});
+export function mapHouseholdDoc(data: unknown) {
+  return household.parse(data);
 }
-
-function mapDisputeReport(data: DocData): DisputeReport {
-  return {
-    uid: data.uid,
-    subtaskIds: data.subtaskIds ?? [],
-    reason: typeof data.reason === 'string' ? data.reason : '',
-    createdAt: isoOf(data.createdAt),
-  };
-}
-
-/** households/{hid}/disputes/{instanceId} — doc id equals the instance id (contract A2). */
-export function mapDispute(id: string, data: DocData): Dispute {
-  return {
-    id,
-    instanceId: data.instanceId ?? id,
-    choreName: data.choreName ?? '',
-    status: data.status === 'resolved' || data.status === 'expired' ? data.status : 'open',
-    subtaskIds: data.subtaskIds ?? [],
-    ...(Array.isArray(data.completionIds) ? { completionIds: data.completionIds } : {}),
-    completerIds: data.completerIds ?? [],
-    reports: (data.reports ?? []).map(mapDisputeReport),
-    ...(data.verdict ? { verdict: data.verdict } : {}),
-    ...(Array.isArray(data.revokedSubtaskIds) ? { revokedSubtaskIds: data.revokedSubtaskIds } : {}),
-    ...(data.resolverUid ? { resolverUid: data.resolverUid } : {}),
-    createdAt: isoOf(data.createdAt),
-    ...(data.resolvedAt ? { resolvedAt: isoOf(data.resolvedAt) } : {}),
-    expiresAt: isoOf(data.expiresAt),
-  };
-}
-
-function mapWeekMember(data: DocData): WeekMemberTotals {
-  return {
-    xp: data.xp ?? 0,
-    subtasks: data.subtasks ?? 0,
-    assignedDue: data.assignedDue ?? 0,
-    missed: data.missed ?? 0,
-  };
-}
-
-/** households/{hid}/weeks/{weekStart} snapshot (contract Part B); id is the Monday date. */
-export function mapWeekStandings(data: DocData | undefined): WeekStandings | null {
-  if (!data?.weekStart) return null;
-  const topMember = data.topMember as DocData | null | undefined;
-  const wallOfShame = data.wallOfShame as DocData | null | undefined;
-  return {
-    weekStart: data.weekStart,
-    weekEnd: data.weekEnd ?? '',
-    topMember: topMember?.memberId
-      ? {
-          memberId: topMember.memberId,
-          xp: topMember.xp ?? 0,
-          subtasks: topMember.subtasks ?? 0,
-        }
-      : null,
-    wallOfShame: wallOfShame?.memberId
-      ? {
-          memberId: wallOfShame.memberId,
-          missed: wallOfShame.missed ?? 0,
-          assignedDue: wallOfShame.assignedDue ?? 0,
-        }
-      : null,
-    members: Object.fromEntries(
-      Object.entries(data.members ?? {}).map(([uid, value]) => [
-        uid,
-        mapWeekMember(value as DocData),
-      ]),
-    ),
-  };
-}
-
 export function mapHousehold(
   id: string,
-  data: DocData,
+  data: ReturnType<typeof mapHouseholdDoc>,
   members: Member[],
   formerMembers: Member[],
   invite: Invite,
 ): Household {
-  return {
-    id,
-    name: data.name,
-    icon: data.icon,
-    color: data.color,
-    timeZone: data.timeZone,
-    weeklyGoalXp: data.weeklyGoalXp ?? null,
-    members,
-    formerMembers,
-    invite,
-  };
+  const { name, icon, color, timeZone, weeklyGoalXp } = data;
+  return { id, name, icon, color, timeZone, weeklyGoalXp, members, formerMembers, invite };
 }
 
 /** The signed-in member before the household snapshot arrives (or when there is none). */

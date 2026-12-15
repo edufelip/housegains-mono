@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ScrollView, Pressable, View } from 'react-native';
 import { Button, Card, Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
+import { palette, lettering } from '@/features/appearance/artwork';
 import { HouseGainsGlyph, MemberBadge } from '@/features/housegains-screens/screen-elements';
 import {
   deriveDashboardSummary,
@@ -75,7 +76,12 @@ export function ArcadeDock({
               size={isAdd ? 28 : 21}
             />
             {!isAdd ? (
-              <Label style={{ color: selected ? tokens.primary : tokens.muted, fontSize: 10 }}>
+              <Label
+                style={{
+                  color: selected ? tokens.primary : tokens.muted,
+                  fontSize: lettering.micro,
+                }}
+              >
                 {t(`housegains.screens.tabs.${tab.key}`)}
               </Label>
             ) : null}
@@ -135,7 +141,7 @@ export function ArcadeDashboard(props: DashboardProps) {
           <View
             style={{
               alignItems: 'center',
-              backgroundColor: '#30221a',
+              backgroundColor: palette.arcadeWarm,
               borderColor: tokens.accent,
               borderRadius: 10,
               borderWidth: 1,
@@ -162,7 +168,12 @@ export function ArcadeDashboard(props: DashboardProps) {
         {props.ratingBanner}
 
         <Card
-          style={{ backgroundColor: tokens.surface, borderColor: '#303740', gap: 10, padding: 18 }}
+          style={{
+            backgroundColor: tokens.surface,
+            borderColor: palette.arcadeRule,
+            gap: 10,
+            padding: 18,
+          }}
         >
           <Label
             style={{ color: tokens.muted, fontFamily: tokens.typography.mono, letterSpacing: 1.3 }}
@@ -177,7 +188,7 @@ export function ArcadeDashboard(props: DashboardProps) {
               style={{
                 color: tokens.primary,
                 fontFamily: tokens.typography.bold,
-                fontSize: 54,
+                fontSize: lettering.arcadeScore,
                 fontWeight: '900',
                 lineHeight: 58,
               }}
@@ -194,7 +205,7 @@ export function ArcadeDashboard(props: DashboardProps) {
               style={{
                 color: tokens.text,
                 fontFamily: tokens.typography.mono,
-                fontSize: 18,
+                fontSize: lettering.rank,
                 fontWeight: '800',
               }}
             >
@@ -209,7 +220,8 @@ export function ArcadeDashboard(props: DashboardProps) {
               <View
                 key={index}
                 style={{
-                  backgroundColor: index < completionRatio * 10 ? tokens.primary : '#323840',
+                  backgroundColor:
+                    index < completionRatio * 10 ? tokens.primary : palette.arcadeTrack,
                   borderRadius: 3,
                   flex: 1,
                   height: 8,
@@ -219,7 +231,7 @@ export function ArcadeDashboard(props: DashboardProps) {
           </View>
           <Label
             style={{
-              backgroundColor: '#0B0E11',
+              backgroundColor: palette.arcadeBase,
               borderRadius: 10,
               color: tokens.muted,
               padding: 11,
@@ -277,7 +289,7 @@ export function ArcadeDashboard(props: DashboardProps) {
                     <View
                       style={{
                         alignItems: 'center',
-                        backgroundColor: '#26341b',
+                        backgroundColor: palette.arcadeSelected,
                         borderRadius: 11,
                         height: 42,
                         justifyContent: 'center',
@@ -354,8 +366,10 @@ export function ArcadeDashboard(props: DashboardProps) {
                         <View
                           key={subtask.id}
                           style={{
-                            backgroundColor: completion ? '#1b3023' : '#20262c',
-                            borderColor: completion ? tokens.success : '#37404a',
+                            backgroundColor: completion
+                              ? palette.arcadeSuccess
+                              : palette.arcadeIdle,
+                            borderColor: completion ? tokens.success : palette.arcadeDivider,
                             borderRadius: 8,
                             borderWidth: 1,
                             paddingHorizontal: 9,
@@ -365,7 +379,7 @@ export function ArcadeDashboard(props: DashboardProps) {
                           <Label
                             style={{
                               color: completion ? tokens.success : tokens.muted,
-                              fontSize: 12,
+                              fontSize: lettering.eyebrow,
                             }}
                           >
                             {completion

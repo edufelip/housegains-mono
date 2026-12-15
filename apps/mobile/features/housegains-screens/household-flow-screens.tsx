@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, Share, TextInput, View } from 'react-native';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
+import { palette, lettering } from '@/features/appearance/artwork';
 import { isValidInviteCode, type Chore, type Household, type Member } from '@/features/household';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 import { extractInviteCode } from './invite-link';
@@ -136,7 +137,7 @@ export function InviteHousematesScreen({
                 style={{
                   color: tokens.text,
                   fontFamily: tokens.typography.mono,
-                  fontSize: 22,
+                  fontSize: lettering.inviteCode,
                   fontWeight: '900',
                 }}
               >
@@ -148,7 +149,7 @@ export function InviteHousematesScreen({
         <View
           style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}
         >
-          <Label style={{ color: tokens.onPrimary, flex: 1, fontSize: 13 }}>
+          <Label style={{ color: tokens.onPrimary, flex: 1, fontSize: lettering.caption }}>
             {t('housegains.screens.invite.validity', {
               days: expiryDays,
               date: expiryDate,
@@ -181,7 +182,7 @@ export function InviteHousematesScreen({
               name={copied === 'code' ? 'checkmark' : 'copy-outline'}
               size={16}
             />
-            <Label style={{ color: tokens.text, fontSize: 13, fontWeight: '800' }}>
+            <Label style={{ color: tokens.text, fontSize: lettering.caption, fontWeight: '800' }}>
               {t(
                 copied === 'code'
                   ? 'housegains.screens.invite.copied'
@@ -219,7 +220,7 @@ export function InviteHousematesScreen({
         <View style={{ flex: 1, gap: 9 }}>
           <Label variant="heading">{t('housegains.screens.invite.directLink')}</Label>
           <Card style={{ padding: 11 }}>
-            <Label selectable style={{ fontSize: 13, textAlign: 'center' }}>
+            <Label selectable style={{ fontSize: lettering.caption, textAlign: 'center' }}>
               {inviteLink}
             </Label>
           </Card>
@@ -541,7 +542,7 @@ export function JoinHouseholdScreen({
     return (
       <Modal animationType="slide" onRequestClose={() => setScannerOpen(false)} visible>
         <Screen
-          contentContainerStyle={{ backgroundColor: '#050505', flex: 1 }}
+          contentContainerStyle={{ backgroundColor: palette.scanBackground, flex: 1 }}
           edges={[]}
           scrollable={false}
         >
@@ -553,10 +554,14 @@ export function JoinHouseholdScreen({
                 style={{ flex: 1 }}
               />
             ) : null}
-            <View style={{ backgroundColor: '#050505', gap: 12, padding: 18 }}>
-              <Label style={{ color: '#FFFFFF' }}>{t('housegains.screens.join.scanFrame')}</Label>
+            <View style={{ backgroundColor: palette.scanBackground, gap: 12, padding: 18 }}>
+              <Label style={{ color: palette.white }}>
+                {t('housegains.screens.join.scanFrame')}
+              </Label>
               {scannerError ? (
-                <Label style={{ color: '#FF8A4C' }}>{t('housegains.screens.join.scanError')}</Label>
+                <Label style={{ color: palette.scanError }}>
+                  {t('housegains.screens.join.scanError')}
+                </Label>
               ) : null}
               <Button
                 onPress={() => setScannerOpen(false)}
@@ -652,7 +657,7 @@ export function JoinHouseholdScreen({
                     style={{
                       color: tokens.text,
                       fontFamily: tokens.typography.mono,
-                      fontSize: 22,
+                      fontSize: lettering.inviteCode,
                       fontWeight: '900',
                     }}
                   >
@@ -679,7 +684,7 @@ export function JoinHouseholdScreen({
               style={{
                 backgroundColor: 'transparent',
                 color: 'transparent',
-                fontSize: 22,
+                fontSize: lettering.inviteCode,
                 height: 54,
                 left: 0,
                 letterSpacing: 22,

@@ -9,6 +9,7 @@
     "apps/*"
   ],
   "scripts": {
+    "verify:flow": "bash scripts/flow/run.sh",
     "setup": "bash scripts/setup.sh",
     "local:bun:install": "bash scripts/install-pinned-bun.sh",
     "mobile:start": "cd apps/mobile && bunx expo start",

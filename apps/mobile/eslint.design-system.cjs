@@ -6,25 +6,7 @@
  * `fontSize`. New UI reads them from the theme tokens
  * (`useAppearance().tokens`) instead.
  *
- * Files that predate the design system are listed in LEGACY_FILES and report
- * warnings only, so CI (`eslint --quiet`) stays green while they are migrated.
- * The list may only shrink: remove a file once it is clean, and never add one.
  */
-const LEGACY_FILES = [
-  'components/housegains/phone-preview.tsx',
-  'components/housegains/theme-preview.tsx',
-  'components/housegains/variants/arcade-dashboard.tsx',
-  'components/housegains/variants/soft-dashboard.tsx',
-  'components/housegains/variants/sticker-dashboard.tsx',
-  'features/auth/sign-in-screen.tsx',
-  'features/housegains-screens/chore-management-screens.tsx',
-  'features/housegains-screens/create-household-screen.tsx',
-  'features/housegains-screens/household-flow-screens.tsx',
-  'features/housegains-screens/invite-qr-view.tsx',
-  'features/housegains-screens/screen-elements.tsx',
-  'features/onboarding/theme-picker-screen.tsx',
-];
-
 const MESSAGE =
   'Use design-system tokens (useAppearance().tokens) instead of raw visual values. See apps/mobile/docs/design-system/.';
 
@@ -53,9 +35,5 @@ module.exports = [
   {
     files: FILES,
     rules: { 'no-restricted-syntax': ['error', ...RESTRICTED] },
-  },
-  {
-    files: LEGACY_FILES,
-    rules: { 'no-restricted-syntax': ['warn', ...RESTRICTED] },
   },
 ];

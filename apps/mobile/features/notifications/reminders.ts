@@ -25,7 +25,7 @@ async function requestPermission(): Promise<boolean> {
 async function writeToken(uid: string, token: string, remindersEnabled: boolean): Promise<void> {
   const ref = firestore().doc(`users/${uid}`);
   const snapshot = await ref.get();
-  const tokens = snapshot.data()?.fcmTokens;
+  const tokens: unknown = snapshot.data()?.fcmTokens;
   const existing = Array.isArray(tokens)
     ? tokens.filter((value): value is string => typeof value === 'string')
     : [];

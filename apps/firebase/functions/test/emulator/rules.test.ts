@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
-import { PROJECT_ID } from './helpers';
 
 // Firestore security rules, run against the emulator.
 
@@ -12,7 +11,8 @@ let env: RulesTestEnvironment;
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
+    // clearFirestore resets the entire project. Keep it away from in-flight callable triggers.
+    projectId: 'demo-housegains-rules',
     firestore: { host: '127.0.0.1', port: 8080, rules: RULES },
   });
 });

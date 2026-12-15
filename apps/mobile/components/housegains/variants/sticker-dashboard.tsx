@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Button, Card, Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
+import { palette, lettering } from '@/features/appearance/artwork';
 import { MemberBadge } from '@/features/housegains-screens/screen-elements';
 import {
   deriveDashboardSummary,
@@ -94,7 +95,7 @@ export function StickerDock({
               <Label
                 style={{
                   color: selected ? tokens.primary : tokens.text,
-                  fontSize: 10,
+                  fontSize: lettering.micro,
                   fontWeight: '800',
                 }}
               >
@@ -131,7 +132,7 @@ export function StickerDashboard(props: DashboardProps) {
             <Label
               style={{
                 fontFamily: tokens.typography.heading,
-                fontSize: 31,
+                fontSize: lettering.stickerTitle,
                 fontWeight: '900',
                 lineHeight: 38,
               }}
@@ -189,10 +190,11 @@ export function StickerDashboard(props: DashboardProps) {
             ) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Label
+                testID="housegains.dashboard.weeklyPoints"
                 style={{
                   color: tokens.onPrimary,
                   fontFamily: tokens.typography.bold,
-                  fontSize: 52,
+                  fontSize: lettering.stickerScore,
                   fontWeight: '900',
                   lineHeight: 60,
                 }}
@@ -214,11 +216,18 @@ export function StickerDashboard(props: DashboardProps) {
                   width: 72,
                 }}
               >
-                <Label style={{ color: tokens.text, fontSize: 11, fontWeight: '700' }}>
+                <Label
+                  style={{ color: tokens.text, fontSize: lettering.compact, fontWeight: '700' }}
+                >
                   {t('housegains.screens.dashboard.rank')}
                 </Label>
                 <Label
-                  style={{ color: tokens.text, fontSize: 25, fontWeight: '900', lineHeight: 27 }}
+                  style={{
+                    color: tokens.text,
+                    fontSize: lettering.stickerRank,
+                    fontWeight: '900',
+                    lineHeight: 27,
+                  }}
                 >
                   #{summary.rank}
                 </Label>
@@ -242,7 +251,9 @@ export function StickerDashboard(props: DashboardProps) {
                 }}
               />
             </View>
-            <Label style={{ color: tokens.onPrimary, fontSize: 13, fontWeight: '700' }}>
+            <Label
+              style={{ color: tokens.onPrimary, fontSize: lettering.caption, fontWeight: '700' }}
+            >
               {!summary.leader
                 ? t('housegains.screens.dashboard.noLeaderboardYet')
                 : summary.pointsToOvertake === 0
@@ -303,7 +314,7 @@ export function StickerDashboard(props: DashboardProps) {
               >
                 <Card
                   style={{
-                    backgroundColor: isUnassigned ? '#FFF1C4' : tokens.surface,
+                    backgroundColor: isUnassigned ? palette.stickerHint : tokens.surface,
                     borderColor: tokens.border,
                     borderStyle: isUnassigned ? 'dashed' : 'solid',
                     gap: 10,
@@ -398,7 +409,13 @@ export function StickerDashboard(props: DashboardProps) {
                           {completion ? (
                             <Ionicons color={tokens.text} name="checkmark-circle" size={16} />
                           ) : null}
-                          <Label style={{ color: tokens.text, fontSize: 12, fontWeight: '800' }}>
+                          <Label
+                            style={{
+                              color: tokens.text,
+                              fontSize: lettering.eyebrow,
+                              fontWeight: '800',
+                            }}
+                          >
                             {completion
                               ? t('housegains.screens.dashboard.completedSegment', {
                                   task: subtaskTitle,

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath, URL } from 'node:url';
+import { copyTable as generatedTable } from '../../scripts/localization/copy-table';
 import { SUPPORTED_LOCALES } from '../core';
 import { HOUSEGAINS_DICTIONARIES, translateHouseGains } from './catalog';
 import { THEME_IDS } from '../../features/appearance/types';
@@ -225,9 +226,8 @@ it('documents all six languages and every translated value in the generated tabl
     resolve(MOBILE_ROOT, 'docs/screens/housegains-localized-copy.md'),
     'utf8',
   );
-  for (const locale of SUPPORTED_LOCALES) {
-    assert.ok(table.includes(locale));
-    for (const value of Object.values(HOUSEGAINS_DICTIONARIES[locale]))
-      assert.ok(table.includes(value.replaceAll('|', '\\|').replaceAll('\n', '<br>')), locale);
-  }
+  assert.ok(
+    table === generatedTable,
+    'Run bun scripts/localization/generate-housegains-copy.ts to update the copy table',
+  );
 });

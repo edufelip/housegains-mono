@@ -25,7 +25,7 @@ Run these from `apps/mobile`:
 | `bun run web:export` | Export the web build to `dist/web` |
 | `bun run typecheck` | TypeScript check (`tsc --noEmit`) |
 | `bun run lint` | ESLint |
-| `bun run lint:ci` | oxlint, as used in CI |
+| `bun run lint:ci` | Alias for the same ESLint command CI runs |
 | `bun run format` / `bun run format:check` | Prettier write / check |
 | `bun run test:unit` | Unit tests (`bun test`) |
 | `bun run test:component` | Component tests (Jest) |
