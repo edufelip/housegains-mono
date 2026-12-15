@@ -17,9 +17,32 @@ function visible(id: string) {
   if (!node?.visibleToUser) throw new Error('Expected visible ' + id);
   return node;
 }
+type SnapshotNode = {
+  index: number;
+  parentIndex?: number;
+  ref?: string;
+  type?: string;
+  label?: string;
+  hittable?: boolean;
+};
+
+// LogBox uses nativeID rather than testID. Match only the warning's image button.
+export function warningDismissRef(nodes: SnapshotNode[]) {
+  const banner = nodes.find((n) => n.hittable && n.label === '!, Open debugger to view warnings.');
+  if (!banner) return;
+  const close = nodes.find(
+    (n) =>
+      n.parentIndex === banner.index &&
+      n.hittable &&
+      nodes.some((child) => child.parentIndex === n.index && child.type === 'android.widget.ImageView'),
+  );
+  if (close?.ref) return '@' + close.ref;
+}
+
 function dismissWarning() {
-  const overlay = 'logbox_dismiss_button_warn';
-  if (device('snapshot', '--json').includes(overlay)) device('press', selector(overlay));
+  const snapshot = JSON.parse(device('snapshot', '--json', '--raw'));
+  const ref = warningDismissRef(snapshot.data.nodes);
+  if (ref) device('press', ref, '--settle');
 }
 function press(id: string) {
   see(id);
@@ -32,6 +55,14 @@ export async function openChore(email: string, instanceId: string) {
     cwd: resolve('../../mobile'),
     stdio: ['ignore', 'pipe', 'inherit'],
   });
+  let recording = false;
+  function stop() {
+    try {
+      if (recording) device('record', 'stop');
+    } finally {
+      metro.kill();
+    }
+  }
   const startup = AbortSignal.timeout(90000);
   try {
     await new Promise<void>((ready, reject) => {
@@ -45,14 +76,19 @@ export async function openChore(email: string, instanceId: string) {
     });
     device('reinstall', pkg, process.env.FLOW_APK!);
     device('open', pkg, '--relaunch', '--metro-port', '8098');
-    see('housegains.auth.email', 115000);
+    see('theme-choose.sticker', 115000);
+    dismissWarning();
+    device('record', 'start', '--scope', 'device', out + '/flow.mp4');
+    recording = true;
+    device('screenshot', out + '/theme.png');
+    press('theme-choose.sticker');
+    see('housegains.auth.email');
+    device('screenshot', out + '/sign-in.png');
     device('fill', selector('housegains.auth.email'), email);
     device('fill', selector('housegains.auth.password'), 'correct-horse-battery');
     device('keyboard', 'enter');
     press(card);
     see('housegains.choreDetail.done.wipe');
-    dismissWarning();
-    device('record', 'start', '--scope', 'device', out + '/flow.mp4');
     return {
       complete() {
         see('housegains.choreDetail.subtask.wash.receipt');
@@ -63,8 +99,11 @@ export async function openChore(email: string, instanceId: string) {
         if (!/\+3\b/.test(headline)) throw new Error('Wrong member bonus: ' + headline);
       },
       undo() {
-        // Check that the completed chore survives a cold app restart with the same user.
-        device('open', pkg, '--relaunch', '--metro-port', '8098');
+        device('scroll', 'down', '--until', selector('housegains.celebration.back'), '--max-passes', '4');
+        dismissWarning();
+        press('housegains.celebration.back');
+        see(card);
+        device('screenshot', out + '/today.png');
         press(card);
         const undo = 'housegains.choreDetail.undo.wipe';
         see('housegains.choreDetail.subtask.wash.receipt');
@@ -76,16 +115,10 @@ export async function openChore(email: string, instanceId: string) {
         see('housegains.choreDetail.done.wipe');
         device('screenshot', out + '/undo.png');
       },
-      stop() {
-        try {
-          device('record', 'stop');
-        } finally {
-          metro.kill();
-        }
-      },
+      stop,
     };
   } catch (error) {
-    metro.kill();
+    stop();
     throw error;
   }
 }

@@ -14,7 +14,6 @@ bun run test:component --runInBand housegains-app-flow -t 'completion navigation
 node -e "const run = require(process.env.FLOW_OUT + '/navigation.json'); if (!run.success || run.numPassedTests !== 4) throw Error('Expected four completion cases')"
 if [[ "$FLOW_PLATFORM" == android ]]; then
   cd "$root"
-  export EXPO_PUBLIC_CHORE_FLOW=1
   : "${AGENT_DEVICE:?Set AGENT_DEVICE to the agent-device executable bound to your Android emulator}"
   [[ -x "$AGENT_DEVICE" && "$AGENT_DEVICE" == /* ]] || { echo "Expected absolute AGENT_DEVICE executable" >&2; exit 2; }
   export APP_VARIANT=dev EXPO_PUBLIC_ENV=dev EXPO_PUBLIC_USE_FIREBASE_EMULATORS=1
@@ -36,7 +35,7 @@ npx --prefer-offline -y firebase-tools@14 emulators:exec --only auth,firestore,f
   "cd functions && ./node_modules/.bin/vitest run test/flow/chore-completion.test.ts --testTimeout=420000"
 test -s "$FLOW_OUT/receipt.json"
 if [[ "$FLOW_PLATFORM" == android ]]; then
-  for artifact in celebration.png before-undo.png undo.png flow.mp4; do
+  for artifact in theme.png sign-in.png celebration.png today.png before-undo.png undo.png flow.mp4; do
     test -s "$FLOW_OUT/$artifact"
   done
 fi

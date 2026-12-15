@@ -27,18 +27,19 @@ persistence separately. It does not establish native rendering or input behavior
 Use an Android emulator matching the host CPU, the Android SDK and a bound
 agent-device executable. Set `AGENT_DEVICE` to its absolute path from the Device
 panel. The Android run reinstalls the disposable `com.housegains.app.flow` sandbox,
-starts Metro on port 8098, and preselects Sticker Pop for a fresh profile. It
-signs in through the existing form with an Auth emulator account.
+starts Metro on port 8098 and selects Sticker Pop with the normal picker. It
+signs in through the existing form using a disposable Auth emulator account.
+The recording includes the demo sign-in. Use a dedicated emulator.
 
 ```sh
 bun run verify:flow chore-completion --platform android
 ```
 
-The peer completes Wash through the callable while Sam views the chore. Sam
-completes Wipe, relaunches with the same session and undoes it from the app.
-This path skips the celebration’s return button. Compare `flow.mp4`, `celebration.png`,
-`before-undo.png` and `undo.png` with the same ledger assertions. Only a successful exit counts.
-Theme selection is exercised separately by the Ashnazg smoke tests.
+Alex completes Wash through the callable while Sam views the chore. Sam
+completes Wipe, uses the celebration’s return button, reopens the same chore
+on Today and undoes Wipe. Compare `flow.mp4` and the six screenshots
+(`theme`, `sign-in`, `celebration`, `today`, `before-undo`, `undo`) with
+`receipt.json`. Only a successful exit counts.
 
 ## Close the report
 

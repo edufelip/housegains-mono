@@ -93,11 +93,7 @@ export function ThemeProvider({ children }: AppearanceProviderProps) {
         setSelected(result.themeId);
         setSelectedComposition(result.composition);
       } else {
-        const demo =
-          __DEV__ &&
-          process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS === '1' &&
-          process.env.EXPO_PUBLIC_CHORE_FLOW === '1';
-        setSelected(demo && result.status === 'absent' ? 'sticker' : null);
+        setSelected(null);
         setSelectedComposition(undefined);
       }
       setPendingSave(null);

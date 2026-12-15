@@ -117,30 +117,12 @@ describe('HouseGains appearance picker', () => {
     fakeFirebase.remoteConfigFetchedValue = null;
   });
 
-  test.each([
-    ['1', 'sticker'],
-    ['0', 'none'],
-  ])('demo style fixture requires local emulators (%s)', async (emulators, expected) => {
-    const env = { ...process.env };
-    try {
-      process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS = emulators;
-      process.env.EXPO_PUBLIC_CHORE_FLOW = '1';
-      await renderPicker(jest.fn());
-      await waitForHydrated();
-      expect(screen.getByTestId('appearance.selected')).toHaveTextContent(expected);
-      expect(AsyncStorage.setItem).not.toHaveBeenCalled();
-    } finally {
-      delete process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS;
-      delete process.env.EXPO_PUBLIC_CHORE_FLOW;
-      Object.assign(process.env, env);
-    }
-  });
-
   test('renders the pages in order sticker, arcade, soft and saves nothing before Choose', async () => {
     const onContinue = jest.fn();
     await renderPicker(onContinue);
 
     await waitForHydrated();
+    expect(screen.getByTestId('appearance.selected')).toHaveTextContent('none');
     expect(pageIds()).toEqual(['theme-page.sticker', 'theme-page.arcade', 'theme-page.soft']);
     expect(AsyncStorage.setItem).not.toHaveBeenCalled();
     expect(onContinue).not.toHaveBeenCalled();
