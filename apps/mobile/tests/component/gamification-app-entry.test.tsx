@@ -103,7 +103,7 @@ function model(overrides: Partial<HouseholdViewModel> = {}): HouseholdViewModel 
     setAssignments: noop,
     pauseChore: noop,
     deleteChore: noop,
-    completeSubtask: none,
+    completeSubtask: async () => ({ status: 'partial', celebrations: [] }),
     undoSubtask: noop,
     regenerateInvite: noop,
     finishSetup: noop,
@@ -286,7 +286,7 @@ describe('gamification is always on', () => {
         fullScreen: true,
       },
     ];
-    const completeSubtask = jest.fn(async () => ({ celebrations }));
+    const completeSubtask = jest.fn(async () => ({ status: 'done' as const, celebrations }));
     const gamification = visibleGamification({
       completionBadges: () => [celebrations[1]],
     });

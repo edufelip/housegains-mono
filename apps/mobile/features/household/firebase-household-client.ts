@@ -14,6 +14,7 @@ import {
 import { householdQueryWindow } from './household-query-window';
 import type {
   Chore,
+  CompletionResult,
   Dispute,
   FeedPost,
   Instance,
@@ -174,11 +175,18 @@ export const householdCalls = {
     householdId: string;
     instanceId: string;
     subtaskId: string;
-  }): Promise<ActionCelebrations> =>
-    // Response: { instanceId, subtaskId, status, completionId, celebrations } (contract C8).
-    ({
-      celebrations: parseCelebrations(await callFunction<unknown>('completeSubtask', input)),
-    }),
+  }): Promise<CompletionResult> => {
+    const response = await callFunction<unknown>('completeSubtask', input);
+    if (
+      !response ||
+      typeof response !== 'object' ||
+      !('status' in response) ||
+      (response.status !== 'partial' && response.status !== 'done')
+    ) {
+      throw new Error('Invalid completion status');
+    }
+    return { status: response.status, celebrations: parseCelebrations(response) };
+  },
   undoSubtask: (input: { householdId: string; instanceId: string; subtaskId: string }) =>
     callFunction<unknown>('undoSubtask', input),
   finishSetup: (input: { householdId: string }) => callFunction<unknown>('finishSetup', input),

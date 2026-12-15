@@ -727,21 +727,15 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
         hasError={actionError}
         onBack={() => go({ name: 'today' })}
         onComplete={(instanceId, subtaskId) => {
-          const latest = data.instances.find(({ id }) => id === instanceId);
-          if (!latest) return Promise.reject(new Error('Missing instance.'));
-          const completedIds = new Set(latest.completions.map(({ subtaskId }) => subtaskId));
-          const willFinish =
-            !completedIds.has(subtaskId) &&
-            latest.subtasks.every(({ id }) => id === subtaskId || completedIds.has(id)) &&
-            Date.parse(latest.dueAt) > Date.now();
           return perform(async () => {
             const result = await data.completeSubtask(instanceId, subtaskId);
+            const finished = result.status === 'done';
             // A badge earned by the action that finishes the chore shows inside the S3 screen.
             gamification.receiveActionCelebrations(result.celebrations, {
               instanceId,
-              completesInstance: willFinish,
+              completesInstance: finished,
             });
-            if (willFinish) go({ name: 'celebration', instanceId });
+            if (finished) go({ name: 'celebration', instanceId });
           });
         }}
         onUndo={(instanceId, subtaskId) => perform(() => data.undoSubtask(instanceId, subtaskId))}

@@ -108,7 +108,7 @@ function fakeModel(overrides: Partial<HouseholdViewModel> = {}): HouseholdViewMo
     setAssignments: noop,
     pauseChore: noop,
     deleteChore: noop,
-    completeSubtask: async () => ({ celebrations: [] }),
+    completeSubtask: async () => ({ status: 'partial', celebrations: [] }),
     undoSubtask: noop,
     regenerateInvite: noop,
     finishSetup: noop,
@@ -191,7 +191,9 @@ afterEach(() => jest.useRealTimers());
 
 describe('HouseGains signed-in flow', () => {
   test('completing a chore step on today’s dashboard calls completeSubtask with the instance and step', async () => {
-    const model = fakeModel({ completeSubtask: jest.fn(async () => ({ celebrations: [] })) });
+    const model = fakeModel({
+      completeSubtask: jest.fn(async () => ({ status: 'partial' as const, celebrations: [] })),
+    });
     const view = await renderApp(model);
 
     const todayChore = await findByTestId(
@@ -223,5 +225,63 @@ describe('HouseGains signed-in flow', () => {
     );
 
     await findByTestId(view, 'housegains.join');
+  });
+});
+describe('completion navigation follows the committed status', () => {
+  test.each([
+    [1, 'done'],
+    [2, 'partial'],
+    [2, 'done'],
+    [1, 'partial'],
+  ] as const)('visible steps left %i, server returned %s', async (left, status) => {
+    // The second step is completed or undone by a housemate before our write commits.
+    // Keep the client's last snapshot frozen while the callable resolves.
+    const subtasks = chore.subtasks.slice(0, 2);
+    const other: Member = { ...me, id: 'other', role: 'member', name: 'Jo' };
+    const shown: Instance = {
+      ...instance,
+      subtasks,
+      status: left === 1 ? 'partial' : 'open',
+      completions:
+        left === 1
+          ? [
+              {
+                id: 'previous',
+                instanceId: instance.id,
+                subtaskId: subtasks[1].id,
+                memberId: other.id,
+                xp: subtasks[1].xp,
+                completedAt: NOW,
+                isAssist: true,
+              },
+            ]
+          : [],
+    };
+    expect(shown.subtasks.length - shown.completions.length).toBe(left);
+    const step = shown.subtasks[0].id;
+    const completeSubtask = jest.fn(async () => ({
+      instanceId: shown.id,
+      subtaskId: step,
+      status,
+      completionId: 'new-id',
+      celebrations: [],
+    }));
+    const view = await renderApp(
+      fakeModel({
+        household: { ...household, members: [me, other] },
+        chores: [{ ...chore, subtasks }],
+        instances: [shown],
+        completeSubtask,
+      }),
+    );
+    await fireEvent.press(await findByTestId(view, 'housegains.dashboard.chore.' + shown.id));
+    await fireEvent.press(await findByTestId(view, 'housegains.choreDetail.done.' + step));
+    await waitFor(() => expect(completeSubtask).toHaveBeenCalledWith(shown.id, step));
+    const page = view.queryByTestId('housegains.celebration')
+      ? 'celebration'
+      : view.queryByTestId('housegains.choreDetail')
+        ? 'detail'
+        : 'other';
+    expect(page).toBe(status === 'done' ? 'celebration' : 'detail');
   });
 });

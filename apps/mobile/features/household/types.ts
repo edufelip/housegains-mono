@@ -168,6 +168,10 @@ export interface XpLedgerEntry {
   reversesEntryId?: string;
 }
 
+export interface CompletionResult extends ActionCelebrations {
+  status: 'partial' | 'done';
+}
+
 export interface HouseholdViewModel {
   hydrated: boolean;
   household: Household | null;
@@ -183,8 +187,7 @@ export interface HouseholdViewModel {
   setAssignments(choreId: string, ids: string[]): Promise<void>;
   pauseChore(id: string): Promise<void>;
   deleteChore(id: string): Promise<void>;
-  /** Resolves with the caller's own celebrations (empty unless gamification is live for the household). */
-  completeSubtask(instanceId: string, subtaskId: string): Promise<ActionCelebrations>;
+  completeSubtask(instanceId: string, subtaskId: string): Promise<CompletionResult>;
   undoSubtask(instanceId: string, subtaskId: string): Promise<void>;
   regenerateInvite(): Promise<void>;
   finishSetup(): Promise<void>;
