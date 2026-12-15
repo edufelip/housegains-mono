@@ -11,6 +11,7 @@ import {
 } from '../../../../mobile/features/household/household-mapping';
 import { expect, it } from 'vitest';
 import {
+  adminAuth,
   adminDb,
   choreInput,
   createHousehold,
@@ -19,6 +20,8 @@ import {
   PROJECT_ID,
   withProfile,
 } from '../emulator/helpers';
+
+import { openChore } from './android';
 
 const out = process.env.FLOW_OUT;
 if (!out) throw new Error('Missing FLOW_OUT. Run bun run verify:flow chore-completion --platform firebase.');
@@ -41,7 +44,9 @@ it('shows the committed two-member bonus and reverses it on undo', async () => {
   await must('finishSetup', peer.token, { householdId });
   const instance = await nextOpenInstance(householdId, choreId);
   const home = adminDb().doc('households/' + householdId);
-  const profile = await adminDb().doc('users/' + actor.uid).get();
+  const profile = await adminDb()
+    .doc('users/' + actor.uid)
+    .get();
   expect(mapProfile(profile.data()).householdId).toBe(householdId);
   expect(mapHouseholdDoc((await home.get()).data()).setupComplete).toBe(true);
   expect(mapInvite((await home.collection('meta').doc('invite').get()).data()).uses).toBe(1);
@@ -77,48 +82,50 @@ it('shows the committed two-member bonus and reverses it on undo', async () => {
 
   const input = { householdId, instanceId: instance.id };
   const wipe = { ...input, subtaskId: 'wipe' };
-  const before = await readState();
-  expect(before).toEqual({ status: 'open', xp: [0, 0], ledger: [] });
-  const first = await must('completeSubtask', peer.token, {
-    ...input,
-    subtaskId: 'wash',
-  });
-  expect(first.status).toBe('partial');
-  const partial = await readState();
-  expect(partial.status).toBe('partial');
-  expect(partial.xp).toEqual([10, 0]);
-  const final = await must('completeSubtask', actor.token, wipe);
-  expect(final.status).toBe('done');
-  const done = await readState();
-  expect(done.status).toBe('done');
-  expect(done.xp).toEqual([12, 18]);
-  await must('undoSubtask', actor.token, wipe);
-  const undone = await readState();
-  expect(undone.status).toBe('partial');
-  expect(undone.xp).toEqual([10, 0]);
-  expect(
-    undone.ledger
-      .filter((row) => row.reverses)
-      .map((row) => row.reverses)
-      .sort(),
-  ).toEqual(['bonus', 'bonus', 'subtask']);
-  writeFileSync(
-    out + '/receipt.json',
-    JSON.stringify(
-      {
-        revision: execFileSync('git', ['rev-parse', 'HEAD'], {
-          encoding: 'utf8',
-        }).trim(),
-        platform: 'firebase',
-        project: PROJECT_ID,
-        members: ['Alex', 'Sam'],
-        before,
-        partial,
-        done,
-        undone,
-      },
-      null,
-      2,
-    ) + '\n',
-  );
+  const device =
+    process.env.FLOW_PLATFORM === 'android'
+      ? await openChore((await adminAuth().getUser(actor.uid)).email!, instance.id)
+      : undefined;
+  const receipt = await (async () => {
+    const before = await readState();
+    expect(before).toEqual({ status: 'open', xp: [0, 0], ledger: [] });
+    const first = await must('completeSubtask', peer.token, {
+      ...input,
+      subtaskId: 'wash',
+    });
+    expect(first.status).toBe('partial');
+    const partial = await readState();
+    expect(partial.status).toBe('partial');
+    expect(partial.xp).toEqual([10, 0]);
+    if (device) device.complete();
+    else {
+      const final = await must('completeSubtask', actor.token, wipe);
+      expect(final.status).toBe('done');
+    }
+    const done = await readState();
+    expect(done.status).toBe('done');
+    expect(done.xp).toEqual([12, 18]);
+    if (device) device.undo();
+    else await must('undoSubtask', actor.token, wipe);
+    const undone = await readState();
+    expect(undone.status).toBe('partial');
+    expect(undone.xp).toEqual([10, 0]);
+    expect(
+      undone.ledger
+        .filter((row) => row.reverses)
+        .map((row) => row.reverses)
+        .sort(),
+    ).toEqual(['bonus', 'bonus', 'subtask']);
+    return {
+      revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+      platform: device ? 'android' : 'firebase',
+      project: PROJECT_ID,
+      members: ['Alex', 'Sam'],
+      before,
+      partial,
+      done,
+      undone,
+    };
+  })().finally(() => device?.stop());
+  writeFileSync(out + '/receipt.json', JSON.stringify(receipt, null, 2) + '\n');
 });

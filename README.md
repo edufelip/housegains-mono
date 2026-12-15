@@ -45,7 +45,7 @@ This starts Auth (port 9099), Firestore (8080) and Functions (5001). To point a 
 ## Verify a chore completion
 
 [Replay a two-member chore](scripts/flow/README.md) with demo Firebase
-and compare the bonus and undo ledger. [Check ordered weekly retries](verification/week-close/README.md)
+and compare the bonus and undo ledger, or record the Android flow on a disposable demo install. [Check ordered weekly retries](verification/week-close/README.md)
 with TLC.
 
 ## Run the tests

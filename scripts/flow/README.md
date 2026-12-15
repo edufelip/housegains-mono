@@ -22,6 +22,24 @@ printed directory. Alex earns 10, Sam earns 15, and the five-point bonus splits
 2/3. Undo leaves Alex with 10 and Sam with 0. This verifies routing and
 persistence separately. It does not establish native rendering or input behavior.
 
+## Record the Android flow
+
+Use an Android emulator matching the host CPU, the Android SDK and a bound
+agent-device executable. Set `AGENT_DEVICE` to its absolute path from the Device
+panel. The Android run reinstalls the disposable `com.housegains.app.flow` sandbox,
+starts Metro on port 8098, and preselects Sticker Pop for a fresh profile. It
+signs in through the existing form with an Auth emulator account.
+
+```sh
+bun run verify:flow chore-completion --platform android
+```
+
+The peer completes Wash through the callable while Sam views the chore. Sam
+completes Wipe, relaunches with the same session and undoes it from the app.
+This path skips the celebration’s return button. Compare `flow.mp4`, `celebration.png`
+and `undo.png` with the same ledger assertions. Only a successful exit counts.
+Theme selection is exercised separately by the Ashnazg smoke tests.
+
 ## Close the report
 
 Attach the failing case and the passing receipt to the proposed fix. After an
