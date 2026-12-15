@@ -1,6 +1,6 @@
 name: Android Play internal
 
-# Manual only: builds the signed dev-variant app bundle (com.housegains.app.dev).
+# Manual dispatch builds the signed dev-variant app bundle (com.housegains.app.dev).
 # Play takes an app's first bundle only through its website, so the first run leaves
 # "upload" off and the bundle is downloaded from the run's artifacts.
 on:
@@ -10,7 +10,7 @@ on:
         description: Upload to the Play internal testing track
         type: boolean
         default: false
-  # Builds (never uploads) when this workflow changes, to prove signing still works.
+  # Pull requests build an unsigned dev bundle when this workflow changes.
   pull_request:
     paths:
       - '.github/workflows/android-play-internal.yml'
@@ -51,6 +51,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Write upload key
+        if: github.event_name == 'workflow_dispatch'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -65,18 +66,55 @@ jobs:
           keyPassword=$KEYSTORE_PASSWORD
           EOF
 
+      - name: Build and verify unsigned bundle
+        if: github.event_name == 'pull_request'
+        working-directory: apps/mobile/android
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e keystore.properties
+          init_script="$RUNNER_TEMP/pr-crashlytics.init.gradle"
+          cat > "$init_script" <<'GRADLE'
+          gradle.beforeProject { project ->
+              if (project.path == ':app') {
+                  project.tasks.matching { it.name.startsWith('uploadCrashlytics') }
+                      .configureEach { enabled = false }
+              }
+          }
+          GRADLE
+          ./gradlew --init-script "$init_script" bundleDevRelease \
+            -PdevReleaseWithDebugSigning=false -PCI_VERSION_CODE=${{ github.run_number }} --no-daemon
+
+          python3 -B - app/build/outputs/bundle/devRelease/*.aab <<'PYTHON'
+          import sys
+          from pathlib import PurePosixPath
+          from zipfile import ZipFile
+
+          if len(sys.argv) != 2:
+              sys.exit("Expected exactly one DEV release AAB")
+          with ZipFile(sys.argv[1]) as bundle:
+              for entry in bundle.namelist():
+                  path = PurePosixPath(entry.upper())
+                  if (len(path.parts) == 2 and path.parts[0] == "META-INF"
+                          and (path.suffix in {".SF", ".RSA", ".DSA", ".EC"}
+                               or path.name.startswith("SIG-"))):
+                      sys.exit(f"Expected an unsigned AAB, found signature entry {entry}")
+          PYTHON
+
       - name: Build bundle
+        if: github.event_name == 'workflow_dispatch'
         working-directory: apps/mobile/android
         run: ./gradlew bundleDevRelease -PCI_VERSION_CODE=${{ github.run_number }} --no-daemon
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: housegains-${{ github.run_number }}.aab
           path: apps/mobile/android/app/build/outputs/bundle/devRelease/*.aab
 
       # The app is still a draft in Play, so releases must be drafts too.
       - name: Upload to Play (internal track)
-        if: inputs.upload
+        if: github.event_name == 'workflow_dispatch' && inputs.upload
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -86,5 +124,5 @@ jobs:
           status: draft
 
       - name: Remove key
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch'
         run: rm -f "$RUNNER_TEMP/upload.jks" android/keystore.properties

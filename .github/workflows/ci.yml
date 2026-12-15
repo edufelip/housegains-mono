@@ -68,7 +68,7 @@ jobs:
       - name: Check local legal pages
         run: python3 -B scripts/check_legal_pages.py --local
       - name: Check public legal pages
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         env:
           LEGAL_PAGES_BASE_URL: ${{ vars.LEGAL_PAGES_BASE_URL || 'https://housegains.web.app' }}
         run: python3 -B scripts/check_legal_pages.py
