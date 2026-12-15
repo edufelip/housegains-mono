@@ -55,6 +55,9 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Check ordered weekly reward retries
+        run: bash verification/week-close/check.sh
+
       - name: Install functions dependencies
         working-directory: apps/firebase/functions
         run: npm ci
