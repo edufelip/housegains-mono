@@ -6,11 +6,9 @@ Vite + React 18 + TypeScript; every read and write goes through the `admin*`
 Cloud Functions callables — the client never touches Firestore directly.
 
 `src/api-types.ts` is the API contract: the backend implements exactly those
-request/response shapes. `src/engine-types.ts` copies the engine's rule types
-(`RuleSet`, `EarnRule`, …) from
-`apps/firebase/functions/src/domain/gamification/types.ts` — no cross-package
-import — and `src/engine-types.test.ts` fails if the copy drifts from the
-source. Saving an earn rule writes it into a draft via `adminSaveDraft`;
+request/response shapes. `src/engine-types.ts` re-exports the engine types directly
+from the functions domain using type-only imports. Typechecking verifies that
+the editor offers every event kind. Saving an earn rule writes it into a draft via `adminSaveDraft`;
 publishing and rolling back always ask for confirmation.
 
 ## Setup
