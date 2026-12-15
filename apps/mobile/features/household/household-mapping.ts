@@ -195,7 +195,8 @@ export function mapDispute(id: string, data: unknown): Dispute {
 
 const weekMember = z.object({
   xp: z.int().default(0),
-  subtasks: count.default(0),
+  // Reversals can land in a later week than the original credit.
+  subtasks: z.int().default(0),
   assignedDue: count.default(0),
   missed: count.default(0),
 });

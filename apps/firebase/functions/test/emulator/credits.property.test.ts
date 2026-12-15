@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { expect, it } from 'vitest';
-import { adminDb, choreInput, createHousehold, must, nextOpenInstance, withProfile } from './helpers';
+import { adminDb, choreInput, createHousehold, daytimeZone, must, nextOpenInstance, withProfile } from './helpers';
 
 // Replay with FC_SEED and the shrunk FC_PATH printed by fast-check.
 it('keeps the actual ledger and member counters consistent through reversals and a disputed redo', async () => {
@@ -14,7 +14,7 @@ it('keeps the actual ledger and member counters consistent through reversals and
     const owner = await withProfile('owner', 'Alex');
     const member = await withProfile('member', 'Sam');
     const reporter = await withProfile('reporter', 'Jo');
-    const { householdId, code } = await createHousehold(owner);
+    const { householdId, code } = await createHousehold(owner, daytimeZone());
     for (const user of [member, reporter]) await must('joinHousehold', user.token, { code });
     const chore = choreInput({ bonusXp, subtasks: [
       { id: 'a', name: 'Wash', xp, position: 0 }, { id: 'b', name: 'Dry', xp, position: 1 },

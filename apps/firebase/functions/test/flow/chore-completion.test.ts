@@ -15,6 +15,7 @@ import {
   adminDb,
   choreInput,
   createHousehold,
+  daytimeZone,
   must,
   nextOpenInstance,
   PROJECT_ID,
@@ -33,7 +34,7 @@ it('shows the committed two-member bonus and reverses it on undo', async () => {
   expect(process.env.FUNCTIONS_EMULATOR_HOST ?? '127.0.0.1:5001').toBe('127.0.0.1:5001');
   const peer = await withProfile('peer', 'Alex');
   const actor = await withProfile('actor', 'Sam');
-  const { householdId, code } = await createHousehold(peer);
+  const { householdId, code } = await createHousehold(peer, daytimeZone());
   await must('joinHousehold', actor.token, { code });
   const chore = choreInput();
   chore.subtasks = chore.subtasks.slice(0, 2);
