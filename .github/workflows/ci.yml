@@ -72,6 +72,10 @@ jobs:
         working-directory: apps/firebase/functions
         run: npm ci
 
+      - name: Typecheck functions and test fixtures
+        working-directory: apps/firebase/functions
+        run: npm run typecheck:tests
+
       - name: Build functions
         working-directory: apps/firebase/functions
         run: npm run build

@@ -1,4 +1,4 @@
-import { FieldValue, Timestamp, Transaction, type DocumentReference } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, Transaction } from 'firebase-admin/firestore';
 import { describe, expect, it, vi } from 'vitest';
 import { dateKeyInTimeZone } from '../../src/domain/time';
 import { weekStartKeyForDateKey } from '../../src/domain/gamification';
@@ -111,7 +111,7 @@ describe('the weekly gamification close is retryable (G4)', () => {
     const original = Transaction.prototype.create;
     const spy = vi
       .spyOn(Transaction.prototype, 'create')
-      .mockImplementation(function (this: Transaction, ref: DocumentReference, data: Record<string, unknown>) {
+      .mockImplementation(function (this: Transaction, ref, data) {
         if (ref.path.startsWith(`wallets/${a.uid}/`)) throw new Error('injected engine failure');
         return original.call(this, ref, data);
       });
@@ -188,7 +188,7 @@ describe('a replayed week keeps its snapshot (N5)', () => {
     const original = Transaction.prototype.create;
     const spy = vi
       .spyOn(Transaction.prototype, 'create')
-      .mockImplementation(function (this: Transaction, ref: DocumentReference, data: Record<string, unknown>) {
+      .mockImplementation(function (this: Transaction, ref, data) {
         if (ref.path.startsWith(`wallets/${a.uid}/`)) throw new Error('injected engine failure');
         return original.call(this, ref, data);
       });
@@ -265,7 +265,7 @@ describe('unprocessed week docs replay oldest first (N4)', () => {
     const original = Transaction.prototype.create;
     const spy = vi
       .spyOn(Transaction.prototype, 'create')
-      .mockImplementation(function (this: Transaction, ref: DocumentReference, data: Record<string, unknown>) {
+      .mockImplementation(function (this: Transaction, ref, data) {
         if (ref.path.includes(`earn.week_goal:${OLDER_WEEK}`)) throw new Error('injected engine failure');
         return original.call(this, ref, data);
       });
