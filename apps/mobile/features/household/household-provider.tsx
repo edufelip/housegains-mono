@@ -19,18 +19,19 @@ import {
   type ProfileSnapshot,
 } from './firebase-household-client';
 import { dayKey as currentDayKey, subscribeToDayTicks } from './household-day-clock';
-import { callableErrorKey, mapHousehold, mapInvite, placeholderMember } from './household-mapping';
+import {
+  DEFAULT_MEMBER_COLOR,
+  callableErrorKey,
+  mapHousehold,
+  mapInvite,
+  placeholderMember,
+} from './household-mapping';
 import { deriveMemberStreak, deriveWeeklyTotals } from './household-rules';
 import type { Chore, Household, HouseholdViewModel, Member, XpLedgerEntry } from './types';
 
 const HouseholdContext = createContext<HouseholdViewModel | undefined>(undefined);
 const WAIT_FOR_SNAPSHOT_MS = 5000;
 const NO_LEDGER: XpLedgerEntry[] = [];
-// Member colors are household data, not theme tokens, so this fallback is exempt from the
-// design-system color rule.
-// eslint-disable-next-line no-restricted-syntax
-const NO_MEMBER_COLOR = '#7c5cff';
-
 /** Live household state from Firestore, with the writes the screens call. Demo mode is gone. */
 export function HouseholdProvider({ children }: PropsWithChildren): React.JSX.Element {
   const { status, user } = useAuth();
@@ -107,7 +108,7 @@ export function HouseholdProvider({ children }: PropsWithChildren): React.JSX.El
       placeholderMember(uid ?? '', {
         displayName: profile?.displayName ?? '',
         initials: profile?.initials ?? '',
-        color: profile?.color ?? NO_MEMBER_COLOR,
+        color: profile?.color ?? DEFAULT_MEMBER_COLOR,
       }),
     [household, profile, uid],
   );

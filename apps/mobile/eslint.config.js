@@ -92,5 +92,16 @@ module.exports = defineConfig([
     ignores: ['**/*.test.{ts,tsx}'],
     rules: { '@typescript-eslint/no-floating-promises': 'error' },
   },
+  {
+    files: ['features/household/{firebase-household-client,household-mapping}.ts'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-unsafe-assignment': 'error',
+      '@typescript-eslint/no-unsafe-member-access': 'error',
+      '@typescript-eslint/no-unsafe-call': 'error',
+      '@typescript-eslint/no-unsafe-argument': 'error',
+      '@typescript-eslint/no-unsafe-return': 'error',
+    },
+  },
   ...designSystemConfig,
 ]);
