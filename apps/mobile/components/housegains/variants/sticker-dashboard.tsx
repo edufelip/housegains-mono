@@ -190,6 +190,7 @@ export function StickerDashboard(props: DashboardProps) {
             ) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Label
+                testID="housegains.dashboard.weeklyPoints"
                 style={{
                   color: tokens.onPrimary,
                   fontFamily: tokens.typography.bold,

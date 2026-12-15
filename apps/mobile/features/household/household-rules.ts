@@ -120,9 +120,12 @@ export function deriveWeeklyTotals(
   const daysSinceMonday = (todayDate.getUTCDay() + 6) % 7;
   const mondayKey = dateKeyFromDateOnly(addDays(todayDate, -daysSinceMonday));
   const start = localDateTimeToInstant(mondayKey, '00:00', timeZone).getTime();
+  // Ledger rows are committed by the server. A slow device clock must not hide
+  // the latest credit or reversal until the next snapshot.
+  const end = localDateTimeToInstant(addDaysToDateKey(mondayKey, 7), '00:00', timeZone).getTime();
   for (const entry of entries) {
     const createdAt = Date.parse(entry.createdAt);
-    if (!Number.isFinite(createdAt) || createdAt < start || createdAt > now.getTime()) continue;
+    if (!Number.isFinite(createdAt) || createdAt < start || createdAt >= end) continue;
     totals[entry.memberId] = (totals[entry.memberId] ?? 0) + entry.amount;
   }
   return totals;

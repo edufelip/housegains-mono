@@ -103,7 +103,9 @@ export async function openChore(email: string, instanceId: string) {
         dismissWarning();
         press('housegains.celebration.back');
         see(card);
+        const weeklyPoints = visible('housegains.dashboard.weeklyPoints').label;
         device('screenshot', out + '/today.png');
+        if (weeklyPoints !== '18') throw new Error('Wrong weekly XP after completion: ' + weeklyPoints);
         press(card);
         const undo = 'housegains.choreDetail.undo.wipe';
         see('housegains.choreDetail.subtask.wash.receipt');

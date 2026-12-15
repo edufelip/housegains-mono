@@ -36,8 +36,8 @@ bun run verify:flow chore-completion --platform android
 ```
 
 Alex completes Wash through the callable while Sam views the chore. Sam
-completes Wipe, uses the celebration’s return button, reopens the same chore
-on Today and undoes Wipe. Compare `flow.mp4` and the six screenshots
+completes Wipe, returns to Today using the celebration button, verifies 18
+weekly XP, reopens the chore and undoes Wipe. Compare `flow.mp4` and the six screenshots
 (`theme`, `sign-in`, `celebration`, `today`, `before-undo`, `undo`) with
 `receipt.json`. Only a successful exit counts.
 
