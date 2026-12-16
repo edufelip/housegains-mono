@@ -13,7 +13,7 @@ from unittest.mock import Mock, call, patch
 import check_legal_pages as checker
 
 READ_TEXT = Path.read_text
-FIXTURE_APP_ID = "id1234567890"
+PROD_APP_STORE_URL = "https://apps.apple.com/app/id6835092605"
 FIXTURE_SHA = ":".join(f"{byte:02X}" for byte in range(32))
 
 
@@ -27,9 +27,11 @@ def release_fixture(path, *args, pending=False, **kwargs):
                 target["sha256_cert_fingerprints"] = [checker.PENDING_PLAY_SHA if pending else FIXTURE_SHA]
         return json.dumps(statements)
     if path.name == "index.html":
-        app_id = checker.PENDING_APP_STORE_ID if pending else FIXTURE_APP_ID
-        return re.sub(r'(https://apps\.apple\.com/app/)id(?:[0-9]+|TODO)(?=")',
-                      lambda match: match[1] + app_id, content)
+        directory = "/" + "/".join(path.parent.relative_to(checker.PUBLIC_DIR).parts)
+        url = PROD_APP_STORE_URL
+        if pending and directory.rstrip("/") in checker.LOCALE_PREFIXES:
+            url = checker.PENDING_APP_STORE_LINK
+        return re.sub(r'https://apps\.apple\.com/app/id(?:[0-9]+|TODO)(?=")', url, content)
     return content
 
 
@@ -62,7 +64,7 @@ class LegalPagesTest(unittest.TestCase):
                 self.assertEqual(checker.main(["--local"]), 0)
                 pending_routes = self.stdout.getvalue().split("App Store links: idTODO pending on ")[1].splitlines()[0]
                 self.assertEqual(set(pending_routes.split(", ")), {
-                    prefix + route for prefix in checker.LOCALE_PREFIXES for route in ("/", "/j/")
+                    prefix + "/" for prefix in checker.LOCALE_PREFIXES
                 })
                 self.assertIn("assetlinks.json: PENDING", self.stdout.getvalue())
                 self.assertEqual(checker.main(["--strict-release"]), 1)
@@ -75,6 +77,30 @@ class LegalPagesTest(unittest.TestCase):
                 self.assertEqual(checker.main(["--strict-release"]), 0)
             self.assertEqual(self.stderr.getvalue(), "")
             run.assert_not_called()
+        self.https.assert_not_called()
+
+    def test_all_invites_reject_the_same_incorrect_app_store_link(self):
+        invite_dirs = {checker.PUBLIC_DIR / prefix.strip("/") / "j" for prefix in checker.LOCALE_PREFIXES}
+        for bad_url in (
+            "https://apps.apple.com/app/id9999999999",
+            "https://apps.apple.com/app/idTODO",
+            PROD_APP_STORE_URL + "?pt=1",
+            PROD_APP_STORE_URL + "#details",
+        ):
+            def mutate(path, *args, **kwargs):
+                content = release_fixture(path, *args, **kwargs)
+                if path.name == "index.html" and path.parent in invite_dirs:
+                    return content.replace(PROD_APP_STORE_URL, bad_url)
+                return content
+
+            for mode in ("--local", "--strict-release"):
+                with self.subTest(url=bad_url, mode=mode), patch.object(Path, "read_text", mutate):
+                    self.stderr.seek(0)
+                    self.stderr.truncate()
+                    self.assertEqual(checker.main([mode]), 1)
+                    for prefix in checker.LOCALE_PREFIXES:
+                        self.assertIn(f"{prefix}/j/: expected the exact production App Store link",
+                                      self.stderr.getvalue())
         self.https.assert_not_called()
 
     def test_structural_and_strict_modes_reject_unexpected_file_changes(self):
@@ -92,12 +118,10 @@ class LegalPagesTest(unittest.TestCase):
              "/it-IT/j/: expected invite code extraction for /join/"),
             (checker.PUBLIC_DIR / "pt-BR/index.html", f'id={checker.PROD_PACKAGE}"',
              f'id={checker.DEV_PACKAGE}"', "/pt-BR/: expected the production Google Play link"),
-            (checker.PUBLIC_DIR / "index.html", f"https://apps.apple.com/app/{FIXTURE_APP_ID}",
-             f"https://example.com/app/{FIXTURE_APP_ID}", "/: expected one distinct valid App Store link"),
-            (checker.PUBLIC_DIR / "es-ES/j/index.html", FIXTURE_APP_ID, "idINVALID",
-             "/es-ES/j/: expected one distinct valid App Store link"),
-            (checker.PUBLIC_DIR / "de-DE/j/index.html", FIXTURE_APP_ID, "id9999999999",
-             "App Store links: expected one consistent production App Store ID"),
+            (checker.PUBLIC_DIR / "index.html", PROD_APP_STORE_URL,
+             "https://example.com/app/id6835092605", "/: expected the exact production App Store link"),
+            (checker.PUBLIC_DIR / "es-ES/j/index.html", PROD_APP_STORE_URL, "https://apps.apple.com/app/idINVALID",
+             "/es-ES/j/: expected the exact production App Store link"),
             (checker.FIREBASE_CONFIG, '"/join/**"', '"/other/**"',
              "firebase.json: expected /j/** and /join/**"),
             (checker.PUBLIC_DIR / ".well-known/apple-app-site-association",

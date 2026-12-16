@@ -44,7 +44,8 @@ PENDING_PLAY_SHA = "REPLACE_WITH_PLAY_APP_SIGNING_SHA256"
 DEV_SHA = "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"
 ANDROID_RELATION = ["delegate_permission/common.handle_all_urls"]
 PENDING_APP_STORE_ID = "idTODO"
-APP_STORE_LINK = re.compile(r"https://apps\.apple\.com/app/(id(?:[1-9][0-9]*|TODO))")
+PROD_APP_STORE_LINK = "https://apps.apple.com/app/id6835092605"
+PENDING_APP_STORE_LINK = f"https://apps.apple.com/app/{PENDING_APP_STORE_ID}"
 PLAY_STORE_LINK = f"https://play.google.com/store/apps/details?id={PROD_PACKAGE}"
 
 
@@ -186,13 +187,15 @@ def check_invite_page(page):
         raise ValueError("expected invite normalization, deep link and invalid-link fallback")
 
 
-def check_store_links(page):
+def check_store_links(page, *, allow_pending):
     if PLAY_STORE_LINK not in page.store_links:
         raise ValueError("expected the production Google Play link")
     apple_links = set(page.store_links) - {PLAY_STORE_LINK}
-    if len(apple_links) != 1 or not (match := APP_STORE_LINK.fullmatch(next(iter(apple_links)))):
-        raise ValueError("expected one distinct valid App Store link and no unrelated store links")
-    return match[1]
+    if apple_links == {PROD_APP_STORE_LINK}:
+        return False
+    if allow_pending and apple_links == {PENDING_APP_STORE_LINK}:
+        return True
+    raise ValueError(f"expected the exact production App Store link {PROD_APP_STORE_LINK} and no unrelated store links")
 
 
 def check_hosting(config):
@@ -288,7 +291,7 @@ def main(argv=None):
         host = match[1]
 
     failed = False
-    app_store_ids = {}
+    pending_routes = []
     routes = list(PAGES)
     if local:
         routes.extend(
@@ -314,16 +317,16 @@ def main(argv=None):
             if local:
                 prefix = route.strip("/").split("/", 1)[0]
                 check_local_page(page, route, prefix if f"/{prefix}" in LOCALE_PREFIXES else "en-US")
-                if route.endswith("/j/") or route.rstrip("/") in LOCALE_PREFIXES:
-                    app_store_ids[route] = check_store_links(page)
+                home = route.rstrip("/") in LOCALE_PREFIXES
+                if home or route.endswith("/j/"):
+                    if check_store_links(page, allow_pending=home):
+                        pending_routes.append(route)
         except (OSError, HTTPException, ValueError, re.error) as error:
             print(f"{route}: {error}", file=sys.stderr)
             failed = True
         else:
             print(f"{route}: OK")
     if local:
-        pending_routes = [route for route, app_id in app_store_ids.items() if app_id == PENDING_APP_STORE_ID]
-        numeric_ids = set(app_store_ids.values()) - {PENDING_APP_STORE_ID}
         if pending_routes:
             message = f"App Store links: {PENDING_APP_STORE_ID} pending on {', '.join(pending_routes)}"
             if args.strict_release:
@@ -331,9 +334,6 @@ def main(argv=None):
                 failed = True
             else:
                 print(f"PENDING — {message}")
-        if len(numeric_ids) > 1:
-            print("App Store links: expected one consistent production App Store ID", file=sys.stderr)
-            failed = True
         for path, check in (
             (FIREBASE_CONFIG, check_hosting),
             (PUBLIC_DIR / ".well-known/apple-app-site-association", check_apple_association),
