@@ -40,7 +40,11 @@ INVITE_PATHS = ("/j/", "/join/")
 PROD_PACKAGE = "com.housegains.app"
 DEV_PACKAGE = "com.housegains.app.dev"
 APPLE_TEAM = "L4N9Z3Z82V"
-PENDING_PLAY_SHA = "REPLACE_WITH_PLAY_APP_SIGNING_SHA256"
+PROD_SHA256_FINGERPRINTS = [
+    "C9:4B:24:88:73:97:8F:A4:A4:7B:C0:A9:72:86:0B:92:61:9E:4C:D8:8B:C3:9C:C9:E3:9D:C1:8F:B9:37:9D:D9",
+    "AE:38:0B:AB:61:74:83:EB:15:7A:B0:08:DA:EB:D3:FA:FA:25:AA:78:8A:D5:ED:71:F8:17:C4:BE:00:34:F8:F3",
+    "D2:BC:9F:E5:59:EE:9A:B7:85:03:66:C3:52:77:94:5A:FB:ED:E4:03:3A:34:EB:D5:A1:33:E9:5A:94:50:C2:2F",
+]
 DEV_SHA = "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"
 ANDROID_RELATION = ["delegate_permission/common.handle_all_urls"]
 PROD_APP_STORE_LINK = "https://apps.apple.com/app/id6835092605"
@@ -223,7 +227,7 @@ def check_apple_association(document):
         raise ValueError("expected Apple association paths /j/* and /join/*")
 
 
-def check_android_association(document, strict):
+def check_android_association(document):
     fingerprints = {}
     for statement in document:
         target = statement["target"]
@@ -237,18 +241,8 @@ def check_android_association(document, strict):
         raise ValueError("expected both production and DEV Android packages")
     if fingerprints[DEV_PACKAGE] != [DEV_SHA]:
         raise ValueError(f"expected the DEV signing fingerprint for {DEV_PACKAGE}")
-    prod = fingerprints[PROD_PACKAGE]
-    if prod == [PENDING_PLAY_SHA]:
-        message = f"{PROD_PACKAGE} Play App Signing SHA-256 pending ({PENDING_PLAY_SHA})"
-        if strict:
-            raise ValueError(message)
-        return message
-    if not isinstance(prod, list) or not prod or any(
-        not isinstance(sha, str) or not re.fullmatch(r"(?:[0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2}", sha)
-        or sha.upper() == DEV_SHA for sha in prod
-    ):
-        raise ValueError(f"expected production SHA-256 fingerprint distinct from DEV for {PROD_PACKAGE}")
-    return None
+    if fingerprints[PROD_PACKAGE] != PROD_SHA256_FINGERPRINTS:
+        raise ValueError(f"expected the exact ordered production SHA-256 fingerprints for {PROD_PACKAGE}")
 
 
 def check_support_mx():
@@ -272,9 +266,9 @@ def check_support_mx():
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--local", action="store_true", help="check local pages and association structure")
+    mode.add_argument("--local", action="store_true", help="check local pages and exact app associations")
     mode.add_argument("--strict-release", action="store_true",
-                      help="check local files and require a production Play signing fingerprint")
+                      help="check local files and exact app associations without network access")
     parser.add_argument("--check-mx", action="store_true", help="also query DNS for the contact domain")
     args = parser.parse_args(argv)
     local = args.local or args.strict_release
@@ -326,16 +320,15 @@ def main(argv=None):
         for path, check in (
             (FIREBASE_CONFIG, check_hosting),
             (PUBLIC_DIR / ".well-known/apple-app-site-association", check_apple_association),
-            (PUBLIC_DIR / ".well-known/assetlinks.json",
-             lambda document: check_android_association(document, args.strict_release)),
+            (PUBLIC_DIR / ".well-known/assetlinks.json", check_android_association),
         ):
             try:
-                pending = check(json.loads(path.read_text(encoding="utf-8")))
+                check(json.loads(path.read_text(encoding="utf-8")))
             except (OSError, KeyError, TypeError, ValueError, AttributeError) as error:
                 print(f"{path.name}: {error}", file=sys.stderr)
                 failed = True
             else:
-                print(f"{path.name}: {'PENDING — ' + pending if pending else 'OK'}")
+                print(f"{path.name}: OK")
     if args.check_mx:
         try:
             domain = check_support_mx()

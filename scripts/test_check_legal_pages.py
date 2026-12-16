@@ -14,19 +14,11 @@ import check_legal_pages as checker
 
 READ_TEXT = Path.read_text
 PROD_APP_STORE_URL = "https://apps.apple.com/app/id6835092605"
-FIXTURE_SHA = ":".join(f"{byte:02X}" for byte in range(32))
-
-
-def release_fixture(path, *args, pending=False, **kwargs):
-    content = READ_TEXT(path, *args, **kwargs)
-    if path == checker.PUBLIC_DIR / ".well-known/assetlinks.json":
-        statements = json.loads(content)
-        for statement in statements:
-            target = statement["target"]
-            if target["package_name"] == checker.PROD_PACKAGE:
-                target["sha256_cert_fingerprints"] = [checker.PENDING_PLAY_SHA if pending else FIXTURE_SHA]
-        return json.dumps(statements)
-    return content
+PROD_SHA256_FINGERPRINTS = [
+    "C9:4B:24:88:73:97:8F:A4:A4:7B:C0:A9:72:86:0B:92:61:9E:4C:D8:8B:C3:9C:C9:E3:9D:C1:8F:B9:37:9D:D9",
+    "AE:38:0B:AB:61:74:83:EB:15:7A:B0:08:DA:EB:D3:FA:FA:25:AA:78:8A:D5:ED:71:F8:17:C4:BE:00:34:F8:F3",
+    "D2:BC:9F:E5:59:EE:9A:B7:85:03:66:C3:52:77:94:5A:FB:ED:E4:03:3A:34:EB:D5:A1:33:E9:5A:94:50:C2:2F",
+]
 
 
 class LegalPagesTest(unittest.TestCase):
@@ -50,25 +42,66 @@ class LegalPagesTest(unittest.TestCase):
         self.assertEqual(checker.main(["--local"]), 0)
         self.https.assert_not_called()
 
-    def test_release_modes_with_pending_and_approved_fixtures(self):
+    def test_offline_modes_accept_exact_production_fingerprints(self):
         os.environ["LEGAL_PAGES_BASE_URL"] = "http://invalid.example"
+        path = checker.PUBLIC_DIR / ".well-known/assetlinks.json"
+        targets = [statement["target"] for statement in json.loads(path.read_text())]
+        production = next(target for target in targets if target["package_name"] == checker.PROD_PACKAGE)
+        self.assertEqual(production["sha256_cert_fingerprints"], PROD_SHA256_FINGERPRINTS)
         with patch.object(checker.subprocess, "run") as run:
-            with patch.object(Path, "read_text", lambda path, *args, **kwargs:
-                              release_fixture(path, *args, pending=True, **kwargs)):
-                self.assertEqual(checker.main(["--local"]), 0)
-                self.assertIn("assetlinks.json: PENDING", self.stdout.getvalue())
-                self.assertEqual(checker.main(["--strict-release"]), 1)
-                self.assertEqual(self.stderr.getvalue().splitlines(), [
-                    f"assetlinks.json: {checker.PROD_PACKAGE} Play App Signing SHA-256 "
-                    f"pending ({checker.PENDING_PLAY_SHA})"
-                ])
-            self.stderr.seek(0)
-            self.stderr.truncate()
-            with patch.object(Path, "read_text", release_fixture):
-                self.assertEqual(checker.main(["--local"]), 0)
-                self.assertEqual(checker.main(["--strict-release"]), 0)
-            self.assertEqual(self.stderr.getvalue(), "")
+            for mode in ("--local", "--strict-release"):
+                with self.subTest(mode=mode):
+                    self.stdout.seek(0)
+                    self.stdout.truncate()
+                    self.assertEqual(checker.main([mode]), 0)
+                    self.assertIn("assetlinks.json: OK", self.stdout.getvalue())
             run.assert_not_called()
+        self.assertEqual(self.stderr.getvalue(), "")
+        self.https.assert_not_called()
+
+    def test_offline_modes_reject_invalid_production_fingerprints(self):
+        path = checker.PUBLIC_DIR / ".well-known/assetlinks.json"
+        first, second, third = PROD_SHA256_FINGERPRINTS
+        wrong = ":".join(["00"] * 32)
+        cases = (
+            ("missing", None),
+            ("malformed list", first),
+            ("malformed fingerprint", [first, second, "invalid"]),
+            ("empty", []),
+            ("partial", [first, second]),
+            ("duplicate", [first, second, second]),
+            ("reordered", [second, first, third]),
+            ("extra", [first, second, third, wrong]),
+            ("wrong", [first, second, wrong]),
+            ("lowercase", [first.lower(), second, third]),
+            ("DEV", [first, second, checker.DEV_SHA]),
+            ("placeholder", ["REPLACE_WITH_PLAY_APP_SIGNING_SHA256"]),
+        )
+        for defect, fingerprints in cases:
+            statements = json.loads(path.read_text())
+            production = next(
+                statement["target"] for statement in statements
+                if statement["target"]["package_name"] == checker.PROD_PACKAGE
+            )
+            if fingerprints is None:
+                del production["sha256_cert_fingerprints"]
+                diagnostic = "sha256_cert_fingerprints"
+            else:
+                production["sha256_cert_fingerprints"] = fingerprints
+                diagnostic = "expected the exact ordered production SHA-256 fingerprints"
+
+            def mutate(file, *args, **kwargs):
+                if file == path:
+                    return json.dumps(statements)
+                return READ_TEXT(file, *args, **kwargs)
+
+            for mode in ("--local", "--strict-release"):
+                with self.subTest(defect=defect, mode=mode), patch.object(Path, "read_text", mutate):
+                    self.stderr.seek(0)
+                    self.stderr.truncate()
+                    self.assertEqual(checker.main([mode]), 1)
+                    self.assertIn("assetlinks.json:", self.stderr.getvalue())
+                    self.assertIn(diagnostic, self.stderr.getvalue())
         self.https.assert_not_called()
 
     def test_checked_in_home_and_invite_badges_in_all_locales(self):
@@ -107,7 +140,7 @@ class LegalPagesTest(unittest.TestCase):
                 return replacement
 
             def mutate(path, *args, **kwargs):
-                content = release_fixture(path, *args, **kwargs)
+                content = READ_TEXT(path, *args, **kwargs)
                 if path == target:
                     content, changed = apple_anchor.subn(change_badge, content, count=limit)
                     self.assertEqual(changed, limit)
@@ -136,7 +169,7 @@ class LegalPagesTest(unittest.TestCase):
             PROD_APP_STORE_URL + "#details",
         ):
             def mutate(path, *args, **kwargs):
-                content = release_fixture(path, *args, **kwargs)
+                content = READ_TEXT(path, *args, **kwargs)
                 if path.name == "index.html" and path.parent in invite_dirs:
                     return content.replace(PROD_APP_STORE_URL, bad_url)
                 return content
@@ -178,17 +211,12 @@ class LegalPagesTest(unittest.TestCase):
             (checker.PUBLIC_DIR / ".well-known/apple-app-site-association",
              '"/join/*"', '"/other/*"', "apple-app-site-association: expected Apple association paths"),
             (checker.PUBLIC_DIR / ".well-known/assetlinks.json",
-             FIXTURE_SHA, checker.DEV_SHA.lower(),
-             "assetlinks.json: expected production SHA-256 fingerprint distinct from DEV"),
-            (checker.PUBLIC_DIR / ".well-known/assetlinks.json",
-             checker.DEV_SHA, checker.PENDING_PLAY_SHA,
+             checker.DEV_SHA, "REPLACE_WITH_PLAY_APP_SIGNING_SHA256",
              "assetlinks.json: expected the DEV signing fingerprint"),
-            (checker.PUBLIC_DIR / ".well-known/assetlinks.json",
-             FIXTURE_SHA, "", "assetlinks.json: expected production SHA-256"),
         )
         for target, before, after, diagnostic in cases:
             def mutate(path, *args, **kwargs):
-                content = release_fixture(path, *args, **kwargs)
+                content = READ_TEXT(path, *args, **kwargs)
                 if path == target:
                     self.assertIn(before, content)
                     return content.replace(before, after)
