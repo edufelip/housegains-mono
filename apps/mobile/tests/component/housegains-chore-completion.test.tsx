@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Dimensions } from 'react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { useSyncExternalStore } from 'react';
+import { DeviceEventEmitter, Dimensions, View } from 'react-native';
 import { APPEARANCE_STORAGE_KEY, getThemeTokens, ThemeProvider } from '@/features/appearance';
 import {
   CelebrationScreen,
@@ -81,13 +82,15 @@ describe('HouseGains chore completion screens', () => {
   });
 
   test.each(['arcade', 'sticker', 'soft'] as const)(
-    '%s gives step titles the full card width at maximum text size',
+    '%s reflows both mounted clients and restores their progress from a single undo',
     async (themeId) => {
       mockStorage[APPEARANCE_STORAGE_KEY] = JSON.stringify({ version: 1, themeId });
       mockStorage['app.language.override'] = 'pt-BR';
-      const dimensions = { width: 375, height: 667, fontScale: 3.571, scale: 2 };
-      const dimensionsSpy = jest.spyOn(Dimensions, 'get').mockReturnValue(dimensions);
-      const onUndo = jest.fn().mockResolvedValue(undefined);
+      const originalDimensions = {
+        window: Dimensions.get('window'),
+        screen: Dimensions.get('screen'),
+      };
+      const defaultWindow = { width: 375, height: 667, fontScale: 1, scale: 2 };
       const tokens = getThemeTokens(themeId);
       const sprint: Chore = {
         ...chore,
@@ -114,47 +117,130 @@ describe('HouseGains chore completion screens', () => {
         ],
       };
 
-      try {
-        await renderWithTheme(
-          <LocaleProvider>
+      let snapshot = instance;
+      const listeners = new Set<() => void>();
+      const subscribe = (listener: () => void) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      };
+      const getSnapshot = () => snapshot;
+      const undo = jest.fn(async (instanceId: string, subtaskId: string) => {
+        if (snapshot.id !== instanceId) throw new Error('Unexpected instance');
+        const completions = snapshot.completions.filter((entry) => entry.subtaskId !== subtaskId);
+        snapshot = {
+          ...snapshot,
+          completions,
+          status: completions.length ? 'partial' : 'open',
+        };
+        for (const listener of listeners) listener();
+      });
+      const observerUndo = jest.fn();
+
+      function Client({ member, onUndo }: { member: Member; onUndo: typeof undo }) {
+        const liveInstance = useSyncExternalStore(subscribe, getSnapshot);
+        return (
+          <View testID={`client.${member.id}`}>
             <ChoreDetailScreen
               householdId="household-1"
               chore={sprint}
-              currentMember={currentMember}
+              currentMember={member}
               hasError={false}
-              instance={instance}
+              instance={liveInstance}
               members={members}
               onBack={jest.fn()}
               onComplete={jest.fn()}
               onUndo={onUndo}
             />
+          </View>
+        );
+      }
+
+      try {
+        DeviceEventEmitter.emit('didUpdateDimensions', { window: defaultWindow });
+        const view = await renderWithTheme(
+          <LocaleProvider>
+            <Client member={currentMember} onUndo={undo} />
+            <Client member={members[0]} onUndo={observerUndo} />
           </LocaleProvider>,
         );
-        const title = await screen.findByRole('header', { name: /Tarefa:.*Sprint da cozinha/ });
-        const stepTitle = screen.getByRole('header', { name: 'Limpar bancadas e pia' });
-        expect(title).toHaveStyle({ fontSize: tokens.type.heading.fontSize });
-        expect(stepTitle).toHaveStyle({ fontSize: tokens.type.body.fontSize });
-        expect(title).toHaveProp('allowFontScaling', true);
-        expect(stepTitle).toHaveProp('allowFontScaling', true);
-        expect(screen.getByTestId('housegains.choreDetail.subtask.walk.summary')).toHaveStyle({
-          flexDirection: 'column',
-          alignItems: 'stretch',
-        });
-        expect(screen.getByText('1 de 2 etapas concluídas')).toHaveStyle({
-          fontSize: tokens.type.body.fontSize,
-          fontWeight: tokens.type.body.fontWeight,
-        });
-        expect(screen.getByRole('progressbar', { name: '1 de 2 etapas concluídas' })).toBeTruthy();
+        const actor = within(view.getByTestId(`client.${currentMember.id}`));
+        const observer = within(view.getByTestId(`client.${members[0].id}`));
+        const clients = [actor, observer];
+        const titles = await Promise.all(
+          clients.map((client) =>
+            client.findByRole('header', { name: /Tarefa:.*Sprint da cozinha/ }),
+          ),
+        );
+        const getSummary = (client: typeof actor) =>
+          client.getByTestId('housegains.choreDetail.subtask.walk.summary');
+        const summaries = clients.map(getSummary);
+        const initialProgress = '1 de 2 etapas concluídas';
+        const totalXp = sprint.subtasks.reduce((total, step) => total + step.xp, 0);
+        const completionXp = instance.completions[0].xp;
+        for (const [index, client] of clients.entries()) {
+          expect(titles[index]).toHaveStyle({ fontSize: tokens.type.title.fontSize });
+          expect(summaries[index]).toHaveStyle({ flexDirection: 'row' });
+          expect(client.getByRole('progressbar', { name: initialProgress })).toHaveProp(
+            'accessibilityValue',
+            { min: 0, max: 2, now: 1 },
+          );
+          expect(client.getByText(`${completionXp} de ${totalXp} XP ganhos`)).toBeVisible();
+        }
 
-        const undo = screen.getByTestId('housegains.choreDetail.undo.feed');
-        expect(undo).toHaveTextContent(/Você pode desfazer por mais 05:00/);
-        await act(async () => fireEvent.press(undo));
-        expect(onUndo).toHaveBeenCalledTimes(1);
-        expect(onUndo).toHaveBeenCalledWith(instance.id, 'feed');
+        await act(async () => {
+          DeviceEventEmitter.emit('didUpdateDimensions', {
+            window: { ...defaultWindow, fontScale: 3.571 },
+          });
+        });
+        for (const [index, client] of clients.entries()) {
+          const title = client.getByRole('header', { name: /Tarefa:.*Sprint da cozinha/ });
+          const stepTitle = client.getByRole('header', { name: 'Limpar bancadas e pia' });
+          expect(title).toBe(titles[index]);
+          expect(title).toHaveStyle({ fontSize: tokens.type.heading.fontSize });
+          expect(stepTitle).toHaveStyle({ fontSize: tokens.type.body.fontSize });
+          expect(title).toHaveProp('allowFontScaling', true);
+          expect(stepTitle).toHaveProp('allowFontScaling', true);
+          expect(getSummary(client)).toBe(summaries[index]);
+          expect(getSummary(client)).toHaveStyle({
+            flexDirection: 'column',
+            alignItems: 'stretch',
+          });
+          expect(client.getByText(initialProgress)).toHaveStyle({
+            fontSize: tokens.type.body.fontSize,
+            fontWeight: tokens.type.body.fontWeight,
+          });
+        }
+
+        expect(observer.queryByTestId(/^housegains\.choreDetail\.undo\./)).toBeNull();
+        const undoButtons = actor.getAllByTestId(/^housegains\.choreDetail\.undo\./);
+        expect(undoButtons).toHaveLength(1);
+        const [undoButton] = undoButtons;
+        expect(undoButton).toBeVisible();
+        expect(undoButton).toHaveTextContent(/Você pode desfazer por mais 05:00/);
+        await act(async () => fireEvent.press(undoButton));
+        expect(undo).toHaveBeenCalledTimes(1);
+        expect(undo).toHaveBeenCalledWith(instance.id, 'feed');
+        expect(observerUndo).not.toHaveBeenCalled();
+
+        for (const [index, client] of clients.entries()) {
+          expect(client.getByRole('progressbar', { name: '0 de 2 etapas concluídas' })).toHaveProp(
+            'accessibilityValue',
+            { min: 0, max: 2, now: 0 },
+          );
+          expect(client.getByText(`0 de ${totalXp} XP ganhos`)).toBeVisible();
+          expect(client.queryByTestId(/^housegains\.choreDetail\.undo\./)).toBeNull();
+          expect(client.getByTestId('housegains.choreDetail.done.feed')).toBeVisible();
+          expect(getSummary(client)).toBe(summaries[index]);
+          expect(getSummary(client)).toHaveStyle({ flexDirection: 'column' });
+        }
       } finally {
+        await act(async () => {
+          DeviceEventEmitter.emit('didUpdateDimensions', originalDimensions);
+        });
         delete mockStorage[APPEARANCE_STORAGE_KEY];
         delete mockStorage['app.language.override'];
-        dimensionsSpy.mockRestore();
       }
     },
   );

@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
+import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import {
   completionReceipt,
   mapChore,
@@ -54,9 +56,28 @@ it('shows the committed two-member bonus and reverses it on undo', async () => {
   expect(mapInvite((await home.collection('meta').doc('invite').get()).data()).uses).toBe(1);
   expect(mapChore(choreId, (await home.collection('chores').doc(choreId).get()).data()).bonusXp).toBe(5);
 
+  function ledgerState(rows: ReturnType<typeof mapLedgerEntry>[]) {
+    return rows
+      .map((row) => ({
+        member: row.memberId === actor.uid ? 'Sam' : 'Alex',
+        amount: row.amount,
+        source: row.source,
+        reverses: rows.find((original) => original.id === row.reversesEntryId)?.source,
+      }))
+      .sort((a, b) => a.source.localeCompare(b.source) || a.amount - b.amount);
+  }
+
   async function readState() {
     const entries = await home.collection('ledger').where('instanceId', '==', instance.id).get();
     const rows = entries.docs.map((doc) => mapLedgerEntry(doc.id, doc.data()));
+    for (const row of rows.filter((entry) => entry.source.startsWith('undo-'))) {
+      const original = rows.find((entry) => entry.id === row.reversesEntryId);
+      expect(original).toMatchObject({
+        memberId: row.memberId,
+        amount: -row.amount,
+        source: row.source.slice('undo-'.length),
+      });
+    }
     const state = mapInstance(instance.id, (await instance.ref.get()).data());
     const xp = await Promise.all(
       [peer, actor].map(async ({ uid }) => {
@@ -68,18 +89,7 @@ it('shows the committed two-member bonus and reverses it on undo', async () => {
         return value;
       }),
     );
-    return {
-      status: state.status,
-      xp,
-      ledger: rows
-        .map((row) => ({
-          member: row.memberId === actor.uid ? 'Sam' : 'Alex',
-          amount: row.amount,
-          source: row.source,
-          reverses: rows.find((original) => original.id === row.reversesEntryId)?.source,
-        }))
-        .sort((a, b) => a.source.localeCompare(b.source) || a.amount - b.amount),
-    };
+    return { status: state.status, xp, ledger: ledgerState(rows) };
   }
 
   const input = { householdId, instanceId: instance.id };
@@ -89,45 +99,143 @@ it('shows the committed two-member bonus and reverses it on undo', async () => {
       ? await openChore((await adminAuth().getUser(actor.uid)).email!, instance.id)
       : undefined;
   const receipt = await (async () => {
-    const before = await readState();
-    expect(before).toEqual({ status: 'open', xp: [0, 0], ledger: [] });
-    const first = await must('completeSubtask', peer.token, {
-      ...input,
-      subtaskId: 'wash',
+    const listeners = await initializeTestEnvironment({
+      projectId: PROJECT_ID,
+      firestore: { host: '127.0.0.1', port: 8080 },
     });
-    expect(completionReceipt.parse(first).status).toBe('partial');
-    const partial = await readState();
-    expect(partial.status).toBe('partial');
-    expect(partial.xp).toEqual([10, 0]);
-    if (device) device.complete();
-    else {
-      const final = await must('completeSubtask', actor.token, wipe);
-      expect(completionReceipt.parse(final).status).toBe('done');
+    const unsubscribe: (() => void)[] = [];
+    try {
+      const clients = [peer, actor].map(({ uid }) => {
+        const db = listeners.authenticatedContext(uid).firestore();
+        const members = collection(db, home.path, 'members');
+        const entries = query(
+          collection(db, home.path, 'ledger'),
+          where('instanceId', '==', instance.id),
+        );
+        const state: Partial<Awaited<ReturnType<typeof readState>>> = {};
+        let detail: ReturnType<typeof mapInstance> | undefined;
+        const xpByMember = new Map<string, number | undefined>();
+        let listenerError: Error | undefined;
+        const onError = (error: Error) => {
+          listenerError = error;
+        };
+        // Metadata changes deliver server confirmation even when cached data was already identical.
+        const options = { includeMetadataChanges: true };
+        const serverConfirmed = (metadata: { fromCache: boolean; hasPendingWrites: boolean }) =>
+          !metadata.fromCache && !metadata.hasPendingWrites;
+
+        for (const member of [peer, actor]) {
+          unsubscribe.push(
+            onSnapshot(doc(members, member.uid), options, (snapshot) => {
+              if (!serverConfirmed(snapshot.metadata)) return;
+              xpByMember.set(member.uid, mapMember(member.uid, snapshot.data()).xp);
+              state.xp = [xpByMember.get(peer.uid), xpByMember.get(actor.uid)];
+            }, onError),
+          );
+        }
+        unsubscribe.push(
+          onSnapshot(doc(db, instance.ref.path), options, (snapshot) => {
+            if (serverConfirmed(snapshot.metadata)) {
+              detail = mapInstance(instance.id, snapshot.data());
+              state.status = detail.status;
+            }
+          }, onError),
+        );
+        unsubscribe.push(
+          onSnapshot(entries, options, (snapshot) => {
+            if (serverConfirmed(snapshot.metadata)) {
+              state.ledger = ledgerState(snapshot.docs.map((row) => mapLedgerEntry(row.id, row.data())));
+            }
+          }, onError),
+        );
+
+        return {
+          uid,
+          state,
+          get instance() {
+            return detail;
+          },
+          get error() {
+            return listenerError;
+          },
+        };
+      });
+
+      async function expectObserved(phase: string, expected: Awaited<ReturnType<typeof readState>>) {
+        const completed = expected.status === 'done';
+        const steps = expected.status === 'open' ? [] : [['wash', peer.uid, 10]];
+        if (completed) steps.push(['wipe', actor.uid, 15]);
+        const awards = completed ? { [peer.uid]: 2, [actor.uid]: 3 } : {};
+        await Promise.all(
+          clients.map((client) =>
+            expect.poll(() => ({
+              error: client.error,
+              state: client.state,
+              steps: client.instance?.completions
+                .map(({ subtaskId, memberId, xp }) => [subtaskId, memberId, xp])
+                .sort(),
+              awards: client.instance?.bonusAwards,
+            }), {
+              message: `Firestore listener for ${client.uid} at ${phase}`,
+              timeout: 5000,
+            }).toEqual({ error: undefined, state: expected, steps, awards }),
+          ),
+        );
+      }
+
+      const before = await readState();
+      expect(before).toEqual({ status: 'open', xp: [0, 0], ledger: [] });
+      await expectObserved('before completion', before);
+      const first = await must('completeSubtask', peer.token, {
+        ...input,
+        subtaskId: 'wash',
+      });
+      expect(completionReceipt.parse(first).status).toBe('partial');
+      const partial = await readState();
+      expect(partial.status).toBe('partial');
+      expect(partial.xp).toEqual([10, 0]);
+      await expectObserved('partial completion', partial);
+      if (device) device.complete();
+      else {
+        const final = await must('completeSubtask', actor.token, wipe);
+        expect(completionReceipt.parse(final).status).toBe('done');
+      }
+      const done = await readState();
+      expect(done.status).toBe('done');
+      expect(done.xp).toEqual([12, 18]);
+      expect(done.ledger).toEqual([
+        { member: 'Alex', amount: 2, source: 'bonus' },
+        { member: 'Sam', amount: 3, source: 'bonus' },
+        { member: 'Alex', amount: 10, source: 'subtask' },
+        { member: 'Sam', amount: 15, source: 'subtask' },
+      ]);
+      await expectObserved('completed', done);
+      if (device) device.undo();
+      else await must('undoSubtask', actor.token, wipe);
+      const undone = await readState();
+      expect(undone.status).toBe('partial');
+      expect(undone.xp).toEqual([10, 0]);
+      expect(undone.ledger).toEqual([
+        ...done.ledger,
+        { member: 'Sam', amount: -3, source: 'undo-bonus', reverses: 'bonus' },
+        { member: 'Alex', amount: -2, source: 'undo-bonus', reverses: 'bonus' },
+        { member: 'Sam', amount: -15, source: 'undo-subtask', reverses: 'subtask' },
+      ]);
+      await expectObserved('undone', undone);
+      return {
+        revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+        platform: device ? 'android' : 'firebase',
+        project: PROJECT_ID,
+        members: ['Alex', 'Sam'],
+        before,
+        partial,
+        done,
+        undone,
+      };
+    } finally {
+      unsubscribe.forEach((stop) => stop());
+      await listeners.cleanup();
     }
-    const done = await readState();
-    expect(done.status).toBe('done');
-    expect(done.xp).toEqual([12, 18]);
-    if (device) device.undo();
-    else await must('undoSubtask', actor.token, wipe);
-    const undone = await readState();
-    expect(undone.status).toBe('partial');
-    expect(undone.xp).toEqual([10, 0]);
-    expect(
-      undone.ledger
-        .filter((row) => row.reverses)
-        .map((row) => row.reverses)
-        .sort(),
-    ).toEqual(['bonus', 'bonus', 'subtask']);
-    return {
-      revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-      platform: device ? 'android' : 'firebase',
-      project: PROJECT_ID,
-      members: ['Alex', 'Sam'],
-      before,
-      partial,
-      done,
-      undone,
-    };
   })().finally(() => device?.stop());
   writeFileSync(out + '/receipt.json', JSON.stringify(receipt, null, 2) + '\n');
 });

@@ -1,6 +1,9 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Share, View as MockCamera } from 'react-native';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { Linking, Share, View as MockCamera } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import appConfig from '@/app.config';
 import { contrastRatio, getThemeTokens, ThemeProvider } from '@/features/appearance';
 import { AuthContext, type AuthValue } from '@/features/auth';
 import { HouseGainsApp } from '@/features/housegains-screens';
@@ -17,7 +20,9 @@ import {
   type Member,
 } from '@/features/household';
 import { HouseholdContext } from '@/features/household/household-provider';
+import { translateHouseGains } from '@/localization/housegains/catalog';
 import { LocaleProvider } from '@/localization/locale-context';
+import type * as ExpoConstantsModule from 'expo-constants';
 import type { ReactNode } from 'react';
 
 const NOW = '2026-11-13T12:00:00.000Z';
@@ -28,6 +33,8 @@ const metrics = {
 
 let mockCameraGranted = false;
 let mockThemeId = 'arcade';
+let mockLocale = 'en-US';
+let mockExpoConfig: ReturnType<typeof appConfig> | undefined;
 let mockRouteParams: { code?: string | string[] } = {};
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -37,7 +44,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
       key === 'housegains.appearance.v1'
         ? JSON.stringify({ version: 1, themeId: mockThemeId })
         : key === 'app.language.override'
-          ? 'en-US'
+          ? mockLocale
           : null,
     ),
     setItem: jest.fn(async () => undefined),
@@ -48,6 +55,20 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockRouteParams,
 }));
+
+jest.mock('expo-constants', () => {
+  const actual = jest.requireActual<typeof ExpoConstantsModule>('expo-constants');
+  return {
+    __esModule: true,
+    ...actual,
+    default: {
+      ...actual.default,
+      get expoConfig() {
+        return mockExpoConfig ?? actual.default.expoConfig;
+      },
+    },
+  };
+});
 
 jest.mock('expo-camera', () => ({
   CameraView: (props: object) => <MockCamera {...props} testID="mock-camera" />,
@@ -226,10 +247,98 @@ beforeEach(() => {
   });
   mockRouteParams = {};
   mockThemeId = 'arcade';
+  mockLocale = 'en-US';
+  mockExpoConfig = undefined;
   mockCameraGranted = false;
 });
 
 afterEach(() => jest.useRealTimers());
+
+describe('Settings account deletion help', () => {
+  it.each([
+    ['en-US', 'Delete your HouseGains account', 'Delete in the app', 'Delete by email'],
+    ['pt-BR', 'Exclua sua conta do HouseGains', 'Excluir pelo app', 'Excluir por e-mail'],
+    ['es-ES', 'Elimina tu cuenta de HouseGains', 'Eliminar desde la app', 'Eliminar por correo'],
+    [
+      'fr-FR',
+      'Supprimer votre compte HouseGains',
+      "Supprimer depuis l'application",
+      'Supprimer par e-mail',
+    ],
+    ['de-DE', 'Dein HouseGains-Konto löschen', 'In der App löschen', 'Per E-Mail löschen'],
+    ['it-IT', 'Elimina il tuo account HouseGains', "Elimina dall'app", 'Elimina via email'],
+  ] as const)(
+    'opens %s help separately from review and recovers after a failed opening',
+    async (locale, heading, inApp, byEmail) => {
+      mockLocale = locale;
+      const environment = jest.replaceProperty(process, 'env', {
+        NODE_ENV: 'test',
+        APP_VARIANT: 'prod',
+        EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: 'unused-test-client',
+      });
+      try {
+        const projectRoot = resolve(__dirname, '../..');
+        mockExpoConfig = appConfig({
+          config: { name: 'HouseGains', slug: 'housegains' },
+          projectRoot,
+          staticConfigPath: resolve(projectRoot, 'app.json'),
+          packageJsonPath: resolve(projectRoot, 'package.json'),
+        });
+      } finally {
+        environment.restore();
+      }
+      expect(mockExpoConfig.extra?.deleteAccountUrl).toBe(
+        'https://housegains.web.app/delete-account/',
+      );
+      const t = (key: string) => translateHouseGains(locale, key);
+      const open = jest
+        .spyOn(Linking, 'openURL')
+        .mockRejectedValueOnce(new Error('No app can open this URL'))
+        .mockResolvedValue(true);
+
+      const view = await renderApp(fakeModel());
+      await fireEvent.press(await findByTestId(view, 'housegains.dock.arcade.me'));
+      const about = await findByTestId(view, 'housegains.settings.about');
+      const help = within(about).getByTestId('housegains.settings.about.deleteAccountHelp');
+      expect(help).toHaveTextContent(t('housegains.account.about.deleteAccountHelp'));
+      const error = t('housegains.account.about.openError');
+      const prefix = locale === 'en-US' ? '' : `/${locale}`;
+      const expectedUrl = `https://housegains.web.app${prefix}/delete-account/`;
+
+      await fireEvent.press(help);
+      expect(await view.findByText(error)).toBeTruthy();
+      expect(view.queryByTestId('housegains.deleteAccount')).toBeNull();
+
+      await fireEvent.press(help);
+      await waitFor(() => expect(view.queryByText(error)).toBeNull());
+      expect(open.mock.calls).toEqual([[expectedUrl], [expectedUrl]]);
+      expect(view.queryByTestId('housegains.deleteAccount')).toBeNull();
+
+      const opened = new URL(open.mock.calls[1][0]);
+      const html = readFileSync(
+        resolve(__dirname, '../../../firebase/hosting/public', `.${opened.pathname}index.html`),
+        'utf8',
+      );
+      expect(html).toContain(`<html lang="${locale}">`);
+      expect(html).toContain(`<h1>${heading}</h1>`);
+      expect(html).toContain(`<h2>${inApp}</h2>`);
+      expect(html).toContain(`<h2>${byEmail}</h2>`);
+      expect(html).toMatch(
+        /href="mailto:eduardofelipi@gmail\.com\?subject=[^"]+">eduardofelipi@gmail\.com<\/a>/,
+      );
+
+      await fireEvent.press(view.getByTestId('housegains.settings.deleteAccount'));
+      expect(await findByTestId(view, 'housegains.deleteAccount')).toBeTruthy();
+      expect(view.getByText(t('housegains.account.delete.title'))).toBeTruthy();
+      expect(view.getByTestId('housegains.deleteAccount.confirm')).toBeTruthy();
+      expect(view.queryByTestId('housegains.settings.about')).toBeNull();
+      expect(open).toHaveBeenCalledTimes(2);
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.cancel'));
+      expect(await findByTestId(view, 'housegains.settings.about')).toBeTruthy();
+      expect(view.queryByTestId('housegains.deleteAccount')).toBeNull();
+    },
+  );
+});
 
 describe('HouseGains signed-in flow', () => {
   test('completing a chore step on today’s dashboard calls completeSubtask with the instance and step', async () => {
