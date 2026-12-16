@@ -26,12 +26,6 @@ def release_fixture(path, *args, pending=False, **kwargs):
             if target["package_name"] == checker.PROD_PACKAGE:
                 target["sha256_cert_fingerprints"] = [checker.PENDING_PLAY_SHA if pending else FIXTURE_SHA]
         return json.dumps(statements)
-    if path.name == "index.html":
-        directory = "/" + "/".join(path.parent.relative_to(checker.PUBLIC_DIR).parts)
-        url = PROD_APP_STORE_URL
-        if pending and directory.rstrip("/") in checker.LOCALE_PREFIXES:
-            url = checker.PENDING_APP_STORE_LINK
-        return re.sub(r'https://apps\.apple\.com/app/id(?:[0-9]+|TODO)(?=")', url, content)
     return content
 
 
@@ -62,14 +56,12 @@ class LegalPagesTest(unittest.TestCase):
             with patch.object(Path, "read_text", lambda path, *args, **kwargs:
                               release_fixture(path, *args, pending=True, **kwargs)):
                 self.assertEqual(checker.main(["--local"]), 0)
-                pending_routes = self.stdout.getvalue().split("App Store links: idTODO pending on ")[1].splitlines()[0]
-                self.assertEqual(set(pending_routes.split(", ")), {
-                    prefix + "/" for prefix in checker.LOCALE_PREFIXES
-                })
                 self.assertIn("assetlinks.json: PENDING", self.stdout.getvalue())
                 self.assertEqual(checker.main(["--strict-release"]), 1)
-                self.assertIn("App Store links: idTODO pending", self.stderr.getvalue())
-                self.assertIn(checker.PENDING_PLAY_SHA, self.stderr.getvalue())
+                self.assertEqual(self.stderr.getvalue().splitlines(), [
+                    f"assetlinks.json: {checker.PROD_PACKAGE} Play App Signing SHA-256 "
+                    f"pending ({checker.PENDING_PLAY_SHA})"
+                ])
             self.stderr.seek(0)
             self.stderr.truncate()
             with patch.object(Path, "read_text", release_fixture):
@@ -77,6 +69,62 @@ class LegalPagesTest(unittest.TestCase):
                 self.assertEqual(checker.main(["--strict-release"]), 0)
             self.assertEqual(self.stderr.getvalue(), "")
             run.assert_not_called()
+        self.https.assert_not_called()
+
+    def test_checked_in_home_and_invite_badges_in_all_locales(self):
+        for prefix in checker.LOCALE_PREFIXES:
+            for suffix, count in (("/", 2), ("/j/", 1)):
+                route = prefix + suffix
+                with self.subTest(route=route):
+                    page = checker.LegalPage()
+                    path = checker.PUBLIC_DIR / route.strip("/") / "index.html"
+                    page.feed(path.read_text(encoding="utf-8"))
+                    page.close()
+                    self.assertEqual(
+                        [href for href in page.store_links if href != checker.PLAY_STORE_LINK],
+                        [PROD_APP_STORE_URL] * count,
+                    )
+
+    def test_offline_modes_reject_bad_apple_badge_counts_and_home_destinations(self):
+        cases = (
+            ("/", "single missing", "", 1),
+            ("/", "single corrupt", '<a class="badge" href="/broken">App Store</a>', 1),
+            ("/", "single duplicate", None, 1),
+            ("/", "both wrong numeric IDs", "https://apps.apple.com/app/id9999999999", 2),
+            ("/", "both placeholders", "https://apps.apple.com/app/idTODO", 2),
+            ("/j/", "missing invite badge", "", 1),
+            ("/j/", "duplicate invite badge", None, 1),
+        )
+        apple_anchor = re.compile(rf'<a class="badge" href="{re.escape(PROD_APP_STORE_URL)}">[^<]+</a>')
+        for route, defect, replacement, limit in cases:
+            target = checker.PUBLIC_DIR / route.strip("/") / "index.html"
+
+            def change_badge(match):
+                if replacement is None:
+                    return match[0] * 2
+                if replacement.startswith("https://"):
+                    return match[0].replace(PROD_APP_STORE_URL, replacement)
+                return replacement
+
+            def mutate(path, *args, **kwargs):
+                content = release_fixture(path, *args, **kwargs)
+                if path == target:
+                    content, changed = apple_anchor.subn(change_badge, content, count=limit)
+                    self.assertEqual(changed, limit)
+                return content
+
+            for mode in ("--local", "--strict-release"):
+                with self.subTest(route=route, defect=defect, mode=mode), patch.object(
+                    Path, "read_text", mutate
+                ):
+                    self.stderr.seek(0)
+                    self.stderr.truncate()
+                    self.assertEqual(checker.main([mode]), 1)
+                    expected_count = 2 if route == "/" else 1
+                    self.assertEqual(self.stderr.getvalue().splitlines(), [
+                        f"{route}: expected the exact production App Store link {PROD_APP_STORE_URL} "
+                        f"exactly {expected_count} time(s) and no unrelated store links"
+                    ])
         self.https.assert_not_called()
 
     def test_all_invites_reject_the_same_incorrect_app_store_link(self):
