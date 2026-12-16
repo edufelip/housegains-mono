@@ -7,7 +7,8 @@ Provide a single translation-ready source for user-facing strings in V2 screen s
 ## Locales
 
 - Source locale: `en-US`
-- Required locales: `pt-BR`, `es-ES`
+- Required locales: `pt-BR`, `es-ES`, `fr-FR`, `de-DE`, `it-IT`
+- [Generated translations for all active keys](../housegains-localized-copy.md)
 
 ## Key Format
 

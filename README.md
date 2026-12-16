@@ -46,6 +46,12 @@ with `bun run android:dev` or `bun run ios:dev`. Use the same flag when starting
 Metro separately. A flagged development bundle requires a native build configured
 for `demo-housegains`. See the [mobile emulator setup](apps/mobile/README.md#run-a-native-build-against-the-firebase-emulators).
 
+## Verify a chore completion
+
+[Replay a two-member chore](scripts/flow/README.md) with demo Firebase
+and compare the bonus and undo ledger, or record the Android flow on a disposable demo install. [Check ordered weekly retries](verification/week-close/README.md)
+with TLC.
+
 ## Run the tests
 
 Mobile:

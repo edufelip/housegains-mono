@@ -1,5 +1,6 @@
 import Svg, { Path, Rect } from 'react-native-svg';
 import { Card } from '@/components/housegains/ui';
+import { palette } from '@/features/appearance/artwork';
 import { createInviteQr } from './invite-qr';
 
 export function InviteQrView({ code, label }: { code: string; label: string }) {
@@ -23,8 +24,8 @@ export function InviteQrView({ code, label }: { code: string; label: string }) {
         viewBox={`0 0 ${dimension} ${dimension}`}
         width={208}
       >
-        <Rect fill="#ffffff" height={dimension} width={dimension} x={0} y={0} />
-        <Path d={path} fill="#111111" />
+        <Rect fill={palette.white} height={dimension} width={dimension} x={0} y={0} />
+        <Path d={path} fill={palette.ink} />
       </Svg>
     </Card>
   );

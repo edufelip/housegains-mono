@@ -137,8 +137,15 @@ async function profile() {
   await act(() => doc(`users/${mockUid}`, { householdId: 'home' }));
 }
 
+const householdData = {
+  name: 'Willow House',
+  icon: '🏠',
+  color: '#7c5cff',
+  timeZone: 'UTC',
+};
+
 function household() {
-  doc(HOME, { name: 'Willow House', setupComplete: true, timeZone: 'UTC' });
+  doc(HOME, { ...householdData, setupComplete: true });
 }
 
 function members() {
@@ -146,16 +153,42 @@ function members() {
 }
 
 const choreName = 'Clean the hallway';
+const choreSnapshot = {
+  name: choreName,
+  icon: '🧹',
+  category: 'cleaning',
+  recurrence: 'daily',
+  dueTime: '18:00',
+};
+const subtasks = [{ id: 'sweep', name: 'Sweep', xp: 10, position: 0 }];
+
+function choreData() {
+  return { ...choreSnapshot, subtasks, bonusXp: 0, assigneeIds: [mockUid], isActive: true };
+}
 
 function instances() {
   collection('instances', {
     work: {
       choreId: 'hallway',
-      choreSnapshot: { name: choreName, icon: '🧹' },
+      choreSnapshot,
       status: 'open',
       dueAt: new Date(),
       assigneeIds: [mockUid],
-      subtasks: [{ id: 'sweep', name: 'Sweep', xp: 10 }],
+      subtasks,
+      bonusXp: 0,
+    },
+  });
+}
+
+function ledger() {
+  collection('ledger', {
+    earn: {
+      instanceId: 'previous-work',
+      subtaskId: 'sweep',
+      memberId: mockUid,
+      amount: 20,
+      source: 'subtask',
+      createdAt: new Date(),
     },
   });
 }
@@ -314,7 +347,7 @@ it('suppresses false Today, Feed, and last-week empties while their listeners ar
     household();
     members();
     collection('chores');
-    collection('ledger', { earn: { memberId: mockUid, amount: 20, createdAt: new Date() } });
+    ledger();
     fail(`${HOME}/instances`);
     collection('feed', {}, true);
     fail(`${HOME}/feed`);
@@ -371,7 +404,7 @@ it.each(THEME_IDS)('keeps %s Today work and scores through failure and retry', a
     members();
     instances();
     collection('chores');
-    collection('ledger', { earn: { memberId: mockUid, amount: 20, createdAt: new Date() } });
+    ledger();
   });
 
   await act(() => {
@@ -406,7 +439,7 @@ it('keeps both Ranks snapshots through failure and retry', async () => {
   await act(() => {
     household();
     members();
-    collection('ledger', { earn: { memberId: mockUid, amount: 20, createdAt: new Date() } });
+    ledger();
     collection('weeks', {
       closed: { weekStart: '2026-11-23', topMember: { memberId: mockUid, xp: 20, subtasks: 2 } },
     });
@@ -474,7 +507,7 @@ const INVITE_PATH = `${HOME}/meta/invite`;
 const CATALOG_TOGGLE = 'housegains.catalog.toggle.catalog-kitchen-blitz';
 
 function incompleteCreator() {
-  doc(HOME, { name: 'Willow House', setupComplete: false, timeZone: 'UTC' });
+  doc(HOME, { ...householdData, setupComplete: false });
   collection('members', { [mockUid]: { name: 'Riley', role: 'creator' } });
 }
 
@@ -518,7 +551,9 @@ it.each([false, true])(
       await act(() => previous.next({ docs: [], metadata: { fromCache: false } }));
       expect(screen.getByTestId('housegains.loading')).toBeTruthy();
     }
-    await act(() => collection('chores', { saved: { catalogId: 'catalog-kitchen-blitz' } }));
+    await act(() =>
+      collection('chores', { saved: { ...choreData(), catalogId: 'catalog-kitchen-blitz' } }),
+    );
     expect(screen.getByTestId(CATALOG_TOGGLE)).toBeSelected();
   },
 );
@@ -614,7 +649,7 @@ it('ignores an old invite listener after a household switch', async () => {
   await act(() => doc('users/member', { householdId: 'new' }));
   expect(mockListeners.has(INVITE_PATH)).toBe(false);
   await act(() => {
-    doc('households/new', { name: 'New House' });
+    doc('households/new', { ...householdData, name: 'New House' });
     mockListeners.get('households/new/members')!.next({
       docs: [{ id: mockUid, data: () => ({ name: 'Riley', role: 'creator' }) }],
     });
@@ -631,7 +666,7 @@ it('ignores an old invite listener after a household switch', async () => {
 it('preserves a chore draft when its source read fails and is retried', async () => {
   await render(<App />);
   await profile();
-  const savedChore = { name: choreName, isActive: true, recurrence: 'daily' };
+  const savedChore = choreData();
   await act(() => {
     household();
     collection('members', { [mockUid]: { name: 'Riley', role: 'creator' } });

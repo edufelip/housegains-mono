@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { Button, Label, Screen } from '@/components/housegains/ui';
 import { getThemeTokens, isDarkColor, useAppearance } from '@/features/appearance';
+import { lettering } from '@/features/appearance/artwork';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 import { authErrorKey } from './auth-errors';
 import { useAuth } from './auth-provider';
@@ -325,7 +326,7 @@ const styles = StyleSheet.create({
   divider: { alignItems: 'center', flexDirection: 'row', gap: 10 },
   rule: { flex: 1, height: StyleSheet.hairlineWidth * 2 },
   field: { gap: 6 },
-  input: { borderWidth: 1, fontSize: 16, minHeight: 48, paddingHorizontal: 14 },
+  input: { borderWidth: 1, fontSize: lettering.body, minHeight: 48, paddingHorizontal: 14 },
   links: {
     alignItems: 'center',
     flexDirection: 'row',

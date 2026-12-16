@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { getThemeTokens, type AppearanceTokens, type ThemeId } from '@/features/appearance';
+import { palette, lettering } from '@/features/appearance/artwork';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 import type { ReactNode } from 'react';
 
@@ -99,12 +100,12 @@ function ArcadePreview({ tokens, variant }: CompositionProps) {
                 height: 7,
                 borderRadius: 4,
                 marginRight: index === 9 ? 0 : 3,
-                backgroundColor: index < 8 ? tokens.primary : '#30363D',
+                backgroundColor: index < 8 ? tokens.primary : palette.arcadeRim,
               }}
             />
           ))}
         </View>
-        <View style={[styles.arcadeCallout, { backgroundColor: '#090C10' }]}>
+        <View style={[styles.arcadeCallout, { backgroundColor: palette.arcadeWell }]}>
           <MiniText style={[styles.rankNumber, { color: tokens.text }]}>#2</MiniText>
           <MiniText lines={2} style={[styles.calloutText, { color: tokens.text }]}>
             {t('housegains.preview.arcade_delta', {
@@ -151,7 +152,7 @@ function ArcadePreview({ tokens, variant }: CompositionProps) {
             { borderColor: tokens.primary, backgroundColor: tokens.surface },
           ]}
         >
-          <View style={[styles.emptyCheck, { borderColor: '#586270' }]} />
+          <View style={[styles.emptyCheck, { borderColor: palette.arcadeMuted }]} />
           <View style={styles.flexOne}>
             <MiniText style={[styles.taskName, { color: tokens.text }]}>
               {t('housegains.preview.task_dishes')}
@@ -172,7 +173,7 @@ function ArcadePreview({ tokens, variant }: CompositionProps) {
                 { borderColor: tokens.border, backgroundColor: tokens.surface },
               ]}
             >
-              <View style={[styles.emptyCheck, { borderColor: '#586270' }]} />
+              <View style={[styles.emptyCheck, { borderColor: palette.arcadeMuted }]} />
               <View style={styles.flexOne}>
                 <MiniText style={[styles.taskName, { color: tokens.text }]}>
                   {t('housegains.preview.task_vacuum')}
@@ -191,7 +192,7 @@ function ArcadePreview({ tokens, variant }: CompositionProps) {
                 { borderColor: tokens.border, backgroundColor: tokens.surface },
               ]}
             >
-              <View style={[styles.emptyCheck, { borderColor: '#586270' }]} />
+              <View style={[styles.emptyCheck, { borderColor: palette.arcadeMuted }]} />
               <View style={styles.flexOne}>
                 <MiniText style={[styles.taskName, { color: tokens.text }]}>
                   {t('housegains.preview.task_plants')}
@@ -245,7 +246,10 @@ function StickerPreview({ tokens, variant }: CompositionProps) {
       <View style={styles.hardShadowWrap}>
         <View style={[styles.hardShadow, { backgroundColor: tokens.border, borderRadius: 18 }]} />
         <View
-          style={[styles.stickerScore, { backgroundColor: '#3D58F4', borderColor: tokens.border }]}
+          style={[
+            styles.stickerScore,
+            { backgroundColor: palette.stickerLink, borderColor: tokens.border },
+          ]}
         >
           <MiniText style={styles.pointsWhite}>{t('housegains.preview.points')}</MiniText>
           <MiniText style={styles.stickerNumber}>320</MiniText>
@@ -396,8 +400,8 @@ function SoftPreview({ tokens, variant }: CompositionProps) {
             {t('housegains.preview.member_name')}
           </MiniText>
         </View>
-        <View style={[styles.softAvatar, { backgroundColor: '#FDE2D3' }]}>
-          <MiniText style={[styles.softAvatarText, { color: '#9D4C2A' }]}>
+        <View style={[styles.softAvatar, { backgroundColor: palette.peach }]}>
+          <MiniText style={[styles.softAvatarText, { color: palette.clay }]}>
             {t('housegains.preview.member_initials')}
           </MiniText>
         </View>
@@ -406,7 +410,7 @@ function SoftPreview({ tokens, variant }: CompositionProps) {
       <View style={[styles.softScore, { backgroundColor: tokens.surface }]}>
         <View style={styles.ringWrap}>
           <Svg width={74} height={74} viewBox="0 0 74 74" accessibilityElementsHidden>
-            <Circle cx="37" cy="37" r="29" fill="none" stroke="#E9E4F4" strokeWidth="8" />
+            <Circle cx="37" cy="37" r="29" fill="none" stroke={palette.lavender} strokeWidth="8" />
             <Circle
               cx="37"
               cy="37"
@@ -433,9 +437,9 @@ function SoftPreview({ tokens, variant }: CompositionProps) {
           <MiniText style={[styles.softGoalProgress, { color: tokens.text }]}>
             {t('housegains.preview.goal_progress', { percent: 80 })}
           </MiniText>
-          <View style={[styles.softStreak, { backgroundColor: '#FFF0D2' }]}>
-            <MiniText style={[styles.softStreakGlyph, { color: '#9D5E13' }]}>🔥</MiniText>
-            <MiniText style={[styles.softStreakText, { color: '#704210' }]}>
+          <View style={[styles.softStreak, { backgroundColor: palette.oatmeal }]}>
+            <MiniText style={[styles.softStreakGlyph, { color: palette.honey }]}>🔥</MiniText>
+            <MiniText style={[styles.softStreakText, { color: palette.cocoa }]}>
               {t('housegains.preview.streak')}
             </MiniText>
           </View>
@@ -446,26 +450,26 @@ function SoftPreview({ tokens, variant }: CompositionProps) {
         <MemberChip
           name={t('housegains.preview.member_rafa')}
           points={365}
-          fill="#D9F1E5"
+          fill={palette.mint}
           tokens={tokens}
         />
         <MemberChip
           name={t('housegains.preview.you')}
           points={320}
-          fill="#E7E3FF"
+          fill={palette.violet}
           active
           tokens={tokens}
         />
         <MemberChip
           name={t('housegains.preview.member_bia')}
           points={290}
-          fill="#FCE1D3"
+          fill={palette.coral}
           tokens={tokens}
         />
         <MemberChip
           name={t('housegains.preview.member_thiago')}
           points={140}
-          fill="#DDEAFF"
+          fill={palette.sky}
           tokens={tokens}
         />
       </View>
@@ -481,7 +485,7 @@ function SoftPreview({ tokens, variant }: CompositionProps) {
       <View style={styles.taskStack}>
         <View style={[styles.softTask, { backgroundColor: tokens.surface }]}>
           <View style={[styles.softCheck, { backgroundColor: tokens.primary }]}>
-            <MiniText style={[styles.checkGlyph, { color: '#FFFFFF' }]}>✓</MiniText>
+            <MiniText style={[styles.checkGlyph, { color: palette.white }]}>✓</MiniText>
           </View>
           <MiniText
             lines={2}
@@ -492,7 +496,7 @@ function SoftPreview({ tokens, variant }: CompositionProps) {
           <MiniText style={[styles.xp, { color: tokens.muted }]}>+15</MiniText>
         </View>
         <View style={[styles.softTask, { backgroundColor: tokens.surface }]}>
-          <View style={[styles.softEmpty, { borderColor: '#C8BFE3' }]} />
+          <View style={[styles.softEmpty, { borderColor: palette.softOutline }]} />
           <View style={styles.flexOne}>
             <MiniText lines={1} style={[styles.taskName, { color: tokens.text }]}>
               {t('housegains.preview.task_dishes')}
@@ -501,14 +505,16 @@ function SoftPreview({ tokens, variant }: CompositionProps) {
               {t('housegains.preview.task_dishes_hint')}
             </MiniText>
           </View>
-          <MiniText style={[styles.softXp, { color: tokens.primary, backgroundColor: '#EAE6FF' }]}>
+          <MiniText
+            style={[styles.softXp, { color: tokens.primary, backgroundColor: palette.softBadge }]}
+          >
             +20
           </MiniText>
         </View>
         {phone ? (
           <>
             <View style={[styles.softTask, { backgroundColor: tokens.surface }]}>
-              <View style={[styles.softEmpty, { borderColor: '#C8BFE3' }]} />
+              <View style={[styles.softEmpty, { borderColor: palette.softOutline }]} />
               <View style={styles.flexOne}>
                 <MiniText lines={1} style={[styles.taskName, { color: tokens.text }]}>
                   {t('housegains.preview.task_vacuum')}
@@ -518,13 +524,16 @@ function SoftPreview({ tokens, variant }: CompositionProps) {
                 </MiniText>
               </View>
               <MiniText
-                style={[styles.softXp, { color: tokens.primary, backgroundColor: '#EAE6FF' }]}
+                style={[
+                  styles.softXp,
+                  { color: tokens.primary, backgroundColor: palette.softBadge },
+                ]}
               >
                 +25
               </MiniText>
             </View>
             <View style={[styles.softTask, { backgroundColor: tokens.surface }]}>
-              <View style={[styles.softEmpty, { borderColor: '#C8BFE3' }]} />
+              <View style={[styles.softEmpty, { borderColor: palette.softOutline }]} />
               <View style={styles.flexOne}>
                 <MiniText lines={1} style={[styles.taskName, { color: tokens.text }]}>
                   {t('housegains.preview.task_plants')}
@@ -533,8 +542,8 @@ function SoftPreview({ tokens, variant }: CompositionProps) {
                   {t('housegains.preview.bounty_hint')}
                 </MiniText>
               </View>
-              <View style={[styles.ctaPill, { backgroundColor: '#FDE2D3' }]}>
-                <MiniText style={[styles.ctaText, { color: '#9D4C2A' }]}>
+              <View style={[styles.ctaPill, { backgroundColor: palette.peach }]}>
+                <MiniText style={[styles.ctaText, { color: palette.clay }]}>
                   {t('housegains.preview.claim')}
                 </MiniText>
               </View>
@@ -590,15 +599,15 @@ function MiniDock({
       style={[
         styles.dock,
         themeId === 'arcade'
-          ? { backgroundColor: '#10151C', borderColor: '#242B35' }
+          ? { backgroundColor: palette.arcadeCard, borderColor: palette.arcadePanel }
           : themeId === 'sticker'
             ? {
-                backgroundColor: '#FFFFFF',
+                backgroundColor: palette.white,
                 borderColor: tokens.border,
                 borderWidth: 2,
                 borderRadius: 15,
               }
-            : { backgroundColor: '#211A35', borderColor: '#211A35', borderRadius: 24 },
+            : { backgroundColor: palette.softInk, borderColor: palette.softInk, borderRadius: 24 },
         variant === 'phone' ? { marginTop: 'auto' } : null,
       ]}
     >
@@ -608,7 +617,7 @@ function MiniDock({
           style={[
             styles.dockGlyph,
             { color: index === 0 ? tokens.primary : tokens.muted },
-            themeId === 'soft' ? { color: '#D8D1EA' } : null,
+            themeId === 'soft' ? { color: palette.softTrack } : null,
           ]}
         >
           {icon}
@@ -638,7 +647,7 @@ function MiniDock({
           style={[
             styles.dockGlyph,
             { color: tokens.muted },
-            themeId === 'soft' ? { color: '#D8D1EA' } : null,
+            themeId === 'soft' ? { color: palette.softTrack } : null,
           ]}
         >
           {icon}
@@ -709,9 +718,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ctaText: {
-    fontSize: 8,
+    fontSize: lettering.previewLabel,
     lineHeight: 10,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   flexOne: {
     flex: 1,
@@ -730,19 +739,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   initials: {
-    fontSize: 10,
-    fontFamily: 'Geist_700Bold',
+    fontSize: lettering.micro,
+    fontFamily: lettering.bold,
   },
   memberName: {
-    fontSize: 12,
+    fontSize: lettering.eyebrow,
     lineHeight: 15,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   level: {
     marginTop: 1,
-    fontSize: 8,
+    fontSize: lettering.previewLabel,
     lineHeight: 11,
-    fontFamily: 'Geist_500Medium',
+    fontFamily: lettering.medium,
   },
   arcadeStreak: {
     minHeight: 28,
@@ -755,12 +764,12 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   streakGlyph: {
-    fontSize: 10,
+    fontSize: lettering.micro,
   },
   streakText: {
-    fontSize: 9,
+    fontSize: lettering.previewCaption,
     lineHeight: 13,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
     flexShrink: 1,
   },
   arcadeScore: {
@@ -770,9 +779,9 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   overline: {
-    fontSize: 8,
+    fontSize: lettering.previewLabel,
     lineHeight: 10,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
     textTransform: 'uppercase',
   },
   scoreLine: {
@@ -781,14 +790,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   arcadeNumber: {
-    fontSize: 30,
+    fontSize: lettering.softDisplay,
     lineHeight: 34,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
     letterSpacing: -1.4,
   },
   scoreUnit: {
-    fontSize: 9,
-    fontFamily: 'Geist_700Bold',
+    fontSize: lettering.previewCaption,
+    fontFamily: lettering.bold,
   },
   progressSegments: {
     flexDirection: 'row',
@@ -804,15 +813,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   rankNumber: {
-    fontSize: 9,
+    fontSize: lettering.previewCaption,
     lineHeight: 13,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   calloutText: {
     flex: 1,
-    fontSize: 8,
+    fontSize: lettering.previewLabel,
     lineHeight: 10,
-    fontFamily: 'Geist_500Medium',
+    fontFamily: lettering.medium,
   },
   sectionHeading: {
     flexDirection: 'row',
@@ -821,15 +830,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   sectionTitle: {
-    fontSize: 13,
+    fontSize: lettering.caption,
     lineHeight: 17,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
     flexShrink: 1,
   },
   count: {
-    fontSize: 8,
+    fontSize: lettering.previewLabel,
     lineHeight: 11,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   taskStack: {
     gap: 4,
@@ -855,9 +864,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkGlyph: {
-    fontSize: 11,
+    fontSize: lettering.compact,
     lineHeight: 15,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   emptyCheck: {
     width: 20,
@@ -866,22 +875,22 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   taskName: {
-    fontSize: 9,
+    fontSize: lettering.previewCaption,
     lineHeight: 12,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   taskSub: {
-    fontSize: 7,
+    fontSize: lettering.previewSmall,
     lineHeight: 9,
-    fontFamily: 'Geist_500Medium',
+    fontFamily: lettering.medium,
   },
   struck: {
     textDecorationLine: 'line-through',
   },
   xp: {
-    fontSize: 9,
+    fontSize: lettering.previewCaption,
     lineHeight: 13,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   xpBadge: {
     minWidth: 31,
@@ -891,9 +900,9 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   xpBadgeText: {
-    fontSize: 9,
+    fontSize: lettering.previewCaption,
     lineHeight: 12,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   dock: {
     height: 30,
@@ -905,7 +914,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
   },
   dockGlyph: {
-    fontSize: 12,
+    fontSize: lettering.eyebrow,
     lineHeight: 16,
   },
   addDock: {
@@ -916,9 +925,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addDockText: {
-    fontSize: 18,
+    fontSize: lettering.rank,
     lineHeight: 21,
-    fontFamily: 'Geist_500Medium',
+    fontFamily: lettering.medium,
   },
   stickerHeader: {
     flexDirection: 'row',
@@ -926,14 +935,14 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   houseName: {
-    fontSize: 8,
+    fontSize: lettering.previewLabel,
     lineHeight: 11,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   stickerGreeting: {
-    fontSize: 18,
+    fontSize: lettering.rank,
     lineHeight: 21,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
     letterSpacing: -0.6,
   },
   streakSticker: {
@@ -947,9 +956,9 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '4deg' }],
   },
   stickerStreak: {
-    fontSize: 8,
+    fontSize: lettering.previewLabel,
     lineHeight: 11,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
     flexShrink: 1,
   },
   hardShadowWrap: {
@@ -970,22 +979,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   pointsWhite: {
-    color: '#FFFFFF',
-    fontSize: 9,
+    color: palette.white,
+    fontSize: lettering.previewCaption,
     lineHeight: 12,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   stickerNumber: {
-    color: '#FFFFFF',
-    fontSize: 30,
+    color: palette.white,
+    fontSize: lettering.softDisplay,
     lineHeight: 34,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
     letterSpacing: -1.1,
   },
   stickerProgressOuter: {
     height: 11,
-    backgroundColor: '#FFFFFF',
-    borderColor: '#111111',
+    backgroundColor: palette.white,
+    borderColor: palette.ink,
     borderWidth: 2,
     borderRadius: 8,
     overflow: 'hidden',
@@ -995,10 +1004,10 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   stickerDelta: {
-    color: '#FFFFFF',
-    fontSize: 8,
+    color: palette.white,
+    fontSize: lettering.previewLabel,
     lineHeight: 10,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
     maxWidth: '88%',
   },
   rankSticker: {
@@ -1014,19 +1023,19 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '8deg' }],
   },
   rankStickerLabel: {
-    fontSize: 6,
+    fontSize: lettering.previewTiny,
     lineHeight: 8,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   rankStickerValue: {
-    fontSize: 14,
+    fontSize: lettering.small,
     lineHeight: 16,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   stickerTaskHeading: {
-    fontSize: 14,
+    fontSize: lettering.small,
     lineHeight: 17,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   stickerTask: {
     minHeight: 33,
@@ -1046,9 +1055,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stickerCheckGlyph: {
-    fontSize: 12,
+    fontSize: lettering.eyebrow,
     lineHeight: 15,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   stickerEmpty: {
     width: 20,
@@ -1066,9 +1075,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stickerXpText: {
-    fontSize: 9,
+    fontSize: lettering.previewCaption,
     lineHeight: 11,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   softHeader: {
     flexDirection: 'row',
@@ -1076,14 +1085,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   softGreeting: {
-    fontSize: 11,
+    fontSize: lettering.compact,
     lineHeight: 14,
-    fontFamily: 'Georgia',
+    fontFamily: lettering.serif,
   },
   softName: {
-    fontSize: 21,
+    fontSize: lettering.heading,
     lineHeight: 25,
-    fontFamily: 'Georgia',
+    fontFamily: lettering.serif,
   },
   softAvatar: {
     width: 34,
@@ -1093,9 +1102,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   softAvatarText: {
-    fontSize: 10,
+    fontSize: lettering.micro,
     lineHeight: 13,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   softScore: {
     borderRadius: 22,
@@ -1104,7 +1113,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    shadowColor: '#2F2454',
+    shadowColor: palette.softHeading,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.08,
     shadowRadius: 8,
@@ -1121,28 +1130,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   softNumber: {
-    fontSize: 15,
+    fontSize: lettering.previewBody,
     lineHeight: 18,
-    fontFamily: 'Georgia',
+    fontFamily: lettering.serif,
   },
   ringCaption: {
-    fontSize: 6,
+    fontSize: lettering.previewTiny,
     lineHeight: 8,
-    fontFamily: 'Geist_500Medium',
+    fontFamily: lettering.medium,
   },
   softScoreDetails: {
     flex: 1,
     gap: 3,
   },
   softGoal: {
-    fontSize: 8,
+    fontSize: lettering.previewLabel,
     lineHeight: 11,
-    fontFamily: 'Geist_500Medium',
+    fontFamily: lettering.medium,
   },
   softGoalProgress: {
-    fontSize: 12,
+    fontSize: lettering.eyebrow,
     lineHeight: 16,
-    fontFamily: 'Georgia',
+    fontFamily: lettering.serif,
   },
   softStreak: {
     alignSelf: 'flex-start',
@@ -1154,12 +1163,12 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   softStreakGlyph: {
-    fontSize: 8,
+    fontSize: lettering.previewLabel,
   },
   softStreakText: {
-    fontSize: 7,
+    fontSize: lettering.previewSmall,
     lineHeight: 10,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   memberChips: {
     flexDirection: 'row',
@@ -1176,19 +1185,19 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   memberChipName: {
-    fontSize: 7,
+    fontSize: lettering.previewSmall,
     lineHeight: 9,
-    fontFamily: 'Geist_500Medium',
+    fontFamily: lettering.medium,
   },
   memberChipPoints: {
-    fontSize: 9,
+    fontSize: lettering.previewCaption,
     lineHeight: 12,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
   softTaskHeading: {
-    fontSize: 15,
+    fontSize: lettering.previewBody,
     lineHeight: 19,
-    fontFamily: 'Georgia',
+    fontFamily: lettering.serif,
   },
   softTask: {
     minHeight: 33,
@@ -1217,8 +1226,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 5,
     paddingVertical: 3,
-    fontSize: 9,
+    fontSize: lettering.previewCaption,
     lineHeight: 12,
-    fontFamily: 'Geist_700Bold',
+    fontFamily: lettering.bold,
   },
 });

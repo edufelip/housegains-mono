@@ -854,7 +854,7 @@ export function CelebrationScreen({
   const soft = themeId === 'soft';
   const xpColor = themeId === 'arcade' ? tokens.muted : tokens.text;
   const breakdown = deriveContributorBreakdown(instance, members);
-  const allocatedBonus = bonusTotal(instance);
+  const allocatedBonus = instance.bonusAwards[currentMember.id] ?? 0;
   const shouldShowError = hasError || postState === 'error';
 
   const post = async () => {

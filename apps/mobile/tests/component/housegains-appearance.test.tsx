@@ -125,6 +125,7 @@ describe('HouseGains appearance picker', () => {
     await renderPicker(onContinue);
 
     await waitForHydrated();
+    expect(screen.getByTestId('appearance.selected')).toHaveTextContent('none');
     expect(pageIds()).toEqual(['theme-page.sticker', 'theme-page.arcade', 'theme-page.soft']);
     expect(AsyncStorage.setItem).not.toHaveBeenCalled();
     expect(onContinue).not.toHaveBeenCalled();

@@ -88,12 +88,12 @@ export async function withProfile(label: string, displayName: string): Promise<T
   return user;
 }
 
-export async function createHousehold(creator: TestUser): Promise<{ householdId: string; code: string }> {
+export async function createHousehold(creator: TestUser, timeZone = 'UTC'): Promise<{ householdId: string; code: string }> {
   const { householdId } = await must('createHousehold', creator.token, {
     name: 'Apto 302',
     icon: 'house',
     color: '#76ff03',
-    timeZone: 'UTC',
+    timeZone,
   });
   const invite = await adminDb().doc(`households/${householdId}/meta/invite`).get();
   return { householdId, code: invite.get('code') as string };
@@ -130,4 +130,9 @@ export async function nextOpenInstance(householdId: string, choreId: string) {
   const doc = snap.docs.find((d) => d.get('dueAt').toMillis() > now);
   if (!doc) throw new Error('no future open instance');
   return doc;
+}
+
+// Keep today's 23:59 deadline at least nine hours away throughout the flow.
+export function daytimeZone(now = new Date()) {
+  return now.getUTCHours() < 12 ? 'UTC' : 'Pacific/Honolulu';
 }

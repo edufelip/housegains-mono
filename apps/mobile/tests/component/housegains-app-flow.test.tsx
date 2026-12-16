@@ -119,7 +119,7 @@ function fakeModel(overrides: Partial<HouseholdViewModel> = {}): HouseholdViewMo
     setAssignments: noop,
     pauseChore: noop,
     deleteChore: noop,
-    completeSubtask: async () => ({ celebrations: [] }),
+    completeSubtask: async () => ({ completionId: 'new-id', status: 'partial', celebrations: [] }),
     undoSubtask: noop,
     regenerateInvite: noop,
     finishSetup: noop,
@@ -233,7 +233,13 @@ afterEach(() => jest.useRealTimers());
 
 describe('HouseGains signed-in flow', () => {
   test('completing a chore step on today’s dashboard calls completeSubtask with the instance and step', async () => {
-    const model = fakeModel({ completeSubtask: jest.fn(async () => ({ celebrations: [] })) });
+    const model = fakeModel({
+      completeSubtask: jest.fn(async () => ({
+        completionId: 'new-id',
+        status: 'partial' as const,
+        celebrations: [],
+      })),
+    });
     const view = await renderApp(model);
 
     const todayChore = await findByTestId(
@@ -425,5 +431,94 @@ describe('HouseGains invitations', () => {
     ]) {
       expect(view.getByText(text)).toHaveStyle({ color: getThemeTokens('arcade').onPrimary });
     }
+  });
+});
+
+describe('completion navigation follows the committed status', () => {
+  test.each([
+    [1, 'done'],
+    [2, 'partial'],
+    [2, 'done'],
+    [1, 'partial'],
+  ] as const)('visible steps left %i, server returned %s', async (left, status) => {
+    // The second step is completed or undone by a housemate before our write commits.
+    // Keep the client's last snapshot frozen while the callable resolves.
+    const subtasks = chore.subtasks.slice(0, 2);
+    const other: Member = { ...me, id: 'other', role: 'member', name: 'Jo' };
+    const shown: Instance = {
+      ...instance,
+      subtasks,
+      bonusXp: 5,
+      status: left === 1 ? 'partial' : 'open',
+      completions:
+        left === 1
+          ? [
+              {
+                id: 'previous',
+                instanceId: instance.id,
+                subtaskId: subtasks[1].id,
+                memberId: other.id,
+                xp: subtasks[1].xp,
+                completedAt: NOW,
+                isAssist: true,
+              },
+            ]
+          : [],
+    };
+    expect(shown.subtasks.length - shown.completions.length).toBe(left);
+    const step = shown.subtasks[0].id;
+    const completeSubtask = jest.fn(async () => ({
+      instanceId: shown.id,
+      subtaskId: step,
+      status,
+      completionId: 'new-id',
+      celebrations: [],
+    }));
+    const model = fakeModel({
+      household: { ...household, members: [me, other] },
+      chores: [{ ...chore, subtasks, bonusXp: 5 }],
+      instances: [shown],
+      completeSubtask,
+    });
+    const view = await renderApp(model);
+    await fireEvent.press(await findByTestId(view, 'housegains.dashboard.chore.' + shown.id));
+    await fireEvent.press(await findByTestId(view, 'housegains.choreDetail.done.' + step));
+    await waitFor(() => expect(completeSubtask).toHaveBeenCalledWith(shown.id, step));
+    if (status === 'partial') {
+      expect(view.getByTestId('housegains.choreDetail')).toBeTruthy();
+      expect(view.queryByTestId('housegains.celebration')).toBeNull();
+      return;
+    }
+    expect(view.queryByTestId('housegains.celebration.bonus')).toBeNull();
+    expect(view.getByTestId('housegains.celebration.pendingBack')).toBeTruthy();
+    const completed: Instance = {
+      ...shown,
+      status: 'done',
+      completions: subtasks.map(({ id, xp }, index) => ({
+        id: index === 0 ? 'new-id' : 'previous',
+        instanceId: shown.id,
+        subtaskId: id,
+        memberId: index === 0 ? me.id : other.id,
+        xp,
+        completedAt: NOW,
+        isAssist: false,
+      })),
+      bonusAwards: { me: 3, other: 2 },
+    };
+    const stale = {
+      ...completed,
+      completions: completed.completions.map((c) => ({ ...c, id: 'old-' + c.id })),
+    };
+    await view.rerender(appTree({ ...model, instances: [stale] }));
+    expect(view.queryByTestId('housegains.celebration.bonus')).toBeNull();
+    await view.rerender(appTree({ ...model, instances: [completed] }));
+    expect(view.getByTestId('housegains.celebration.bonus')).toHaveTextContent(/\+3\b/);
+    expect(view.getByTestId('housegains.celebration.contributor.other.bonus')).toHaveTextContent(
+      /\+2\b/,
+    );
+    // A concurrent reversal may leave the receipt absent indefinitely.
+    await view.rerender(appTree(model));
+    await fireEvent.press(view.getByTestId('housegains.celebration.pendingBack'));
+    expect(view.getByTestId('housegains.dashboard.chore.' + shown.id)).toBeTruthy();
   });
 });

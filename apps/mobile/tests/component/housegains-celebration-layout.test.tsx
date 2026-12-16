@@ -80,13 +80,13 @@ const instance: Instance = {
   bonusAwards: { bia: 15 },
 };
 
-async function renderCelebration() {
+async function renderCelebration(data = instance) {
   return render(
     <CelebrationScreen
       chore={chore}
       currentMember={members[0]}
       hasError={false}
-      instance={instance}
+      instance={data}
       members={members}
       onBack={jest.fn()}
       onPostToFeed={jest.fn().mockResolvedValue(undefined)}
@@ -95,6 +95,15 @@ async function renderCelebration() {
 }
 
 describe('S3 completion disc', () => {
+  test('the headline shows only the current member’s share of a split bonus', async () => {
+    mockTheme = 'sticker';
+    mockLocale = 'en-US';
+    await renderCelebration({ ...instance, bonusXp: 5, bonusAwards: { bia: 3, edu: 2 } });
+    expect(screen.getByTestId('housegains.celebration.bonus')).toHaveTextContent(
+      'You earned +3 bonus XP',
+    );
+  });
+
   test.each(THEME_IDS)(
     '%s: the disc grows with its text instead of a fixed circle, and holds only the big number and its word',
     async (themeId) => {

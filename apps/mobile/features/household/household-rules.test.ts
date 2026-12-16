@@ -145,3 +145,23 @@ void test('invite codes use the unambiguous six-character alphabet', () => {
   expect(isValidInviteCode('HG0O1I')).toBe(false);
   expect(isValidInviteCode('HG7K2')).toBe(false);
 });
+
+void test('weekly points include committed credits ahead of the device clock until next local Monday', () => {
+  // New York switches to daylight time on Sunday. The week is only 167 hours long.
+  const credit = (createdAt: string, amount: number): XpLedgerEntry => ({
+    id: createdAt,
+    instanceId: 'kitchen',
+    memberId: 'sam',
+    amount,
+    source: 'subtask',
+    createdAt,
+  });
+  const entries = [
+    credit('2026-03-02T04:59:59Z', 8),
+    credit('2026-03-02T05:00:00Z', 15),
+    credit('2026-03-09T03:59:59Z', 3),
+    credit('2026-03-09T04:00:00Z', 25),
+  ];
+  const phone = new Date('2026-03-09T03:59:57Z');
+  expect(deriveWeeklyTotals(entries, ['sam'], phone, 'America/New_York')).toEqual({ sam: 18 });
+});

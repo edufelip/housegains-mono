@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Circle, Svg } from 'react-native-svg';
 import { Button, Card, Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
+import { palette, lettering } from '@/features/appearance/artwork';
 import { getThemeTokens } from '@/features/appearance/tokens';
 import { HouseGainsGlyph, MemberBadge } from '@/features/housegains-screens/screen-elements';
 import {
@@ -152,15 +153,15 @@ function SoftProgressRing({
       <View style={{ alignItems: 'center', position: 'absolute' }}>
         <Label
           style={{
-            color: '#241E37',
+            color: palette.softText,
             fontFamily: tokens.typography.heading,
-            fontSize: 23,
+            fontSize: lettering.softTitle,
             fontWeight: '700',
           }}
         >
           {done}
         </Label>
-        <Label variant="caption" style={{ color: '#5D566F', fontSize: 10 }}>
+        <Label variant="caption" style={{ color: palette.softMuted, fontSize: lettering.micro }}>
           {total === null
             ? t('housegains.screens.dashboard.goalNotSet')
             : t('housegains.screens.dashboard.ofGoal', { goal: total })}
@@ -196,7 +197,13 @@ export function SoftDashboard(props: DashboardProps) {
             <Label variant="caption" style={{ color: tokens.muted, textTransform: 'capitalize' }}>
               {weekday}
             </Label>
-            <Label style={{ fontFamily: tokens.typography.heading, fontSize: 30, lineHeight: 37 }}>
+            <Label
+              style={{
+                fontFamily: tokens.typography.heading,
+                fontSize: lettering.softDisplay,
+                lineHeight: 37,
+              }}
+            >
               {t('housegains.screens.dashboard.softGreeting', { name: props.currentMember.name })}
             </Label>
           </View>
@@ -229,7 +236,7 @@ export function SoftDashboard(props: DashboardProps) {
                 done={summary.weeklyPoints}
                 progress={progress}
                 total={weeklyGoal.goal}
-                trackColor="#EAE5F5"
+                trackColor={palette.softProgress}
               />
               <View style={{ flex: 1, gap: 8 }}>
                 <Label variant="heading" style={{ fontFamily: tokens.typography.heading }}>
@@ -245,7 +252,7 @@ export function SoftDashboard(props: DashboardProps) {
                 <View
                   style={{
                     alignSelf: 'flex-start',
-                    backgroundColor: '#FFF0D5',
+                    backgroundColor: palette.softWarm,
                     borderRadius: 999,
                     flexDirection: 'row',
                     gap: 5,
@@ -253,8 +260,14 @@ export function SoftDashboard(props: DashboardProps) {
                     paddingVertical: 7,
                   }}
                 >
-                  <Ionicons color="#B86B36" name="flame" size={15} />
-                  <Label style={{ color: '#714821', fontSize: 13, fontWeight: '700' }}>
+                  <Ionicons color={palette.softFlame} name="flame" size={15} />
+                  <Label
+                    style={{
+                      color: palette.softStreak,
+                      fontSize: lettering.caption,
+                      fontWeight: '700',
+                    }}
+                  >
                     {t('housegains.screens.dashboard.streakDays', { count: props.streak })}
                   </Label>
                 </View>
@@ -276,7 +289,7 @@ export function SoftDashboard(props: DashboardProps) {
                       key={member.id}
                       style={{
                         alignItems: 'center',
-                        backgroundColor: isCurrent ? '#ECE9FF' : tokens.surface,
+                        backgroundColor: isCurrent ? palette.softChip : tokens.surface,
                         borderColor: isCurrent ? tokens.primary : 'transparent',
                         borderRadius: 17,
                         borderWidth: isCurrent ? 1.5 : 0,
@@ -288,13 +301,15 @@ export function SoftDashboard(props: DashboardProps) {
                       <Label
                         style={{
                           color: tokens.text,
-                          fontSize: 13,
+                          fontSize: lettering.caption,
                           fontWeight: isCurrent ? '700' : '500',
                         }}
                       >
                         {isCurrent ? t('housegains.screens.dashboard.you') : member.name}
                       </Label>
-                      <Label style={{ color: tokens.muted, fontSize: 12 }}>{points}</Label>
+                      <Label style={{ color: tokens.muted, fontSize: lettering.eyebrow }}>
+                        {points}
+                      </Label>
                     </View>
                   );
                 })}
@@ -348,7 +363,7 @@ export function SoftDashboard(props: DashboardProps) {
                     <View
                       style={{
                         alignItems: 'center',
-                        backgroundColor: '#F1EDF9',
+                        backgroundColor: palette.softCard,
                         borderRadius: 14,
                         height: 42,
                         justifyContent: 'center',
@@ -411,13 +426,13 @@ export function SoftDashboard(props: DashboardProps) {
                         <View
                           key={subtask.id}
                           style={{
-                            backgroundColor: completion ? '#EAE5FF' : '#F6F4FA',
+                            backgroundColor: completion ? palette.softFocus : palette.softCanvas,
                             borderRadius: 8,
                             paddingHorizontal: 9,
                             paddingVertical: 6,
                           }}
                         >
-                          <Label style={{ color: tokens.text, fontSize: 12 }}>
+                          <Label style={{ color: tokens.text, fontSize: lettering.eyebrow }}>
                             {completion
                               ? t('housegains.screens.dashboard.completedSegment', {
                                   task: subtaskTitle,

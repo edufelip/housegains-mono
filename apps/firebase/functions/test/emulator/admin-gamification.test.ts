@@ -360,7 +360,7 @@ describe('adjustments', () => {
       { amount: 10, note: '   ' },
       { amount: 10, reasonCode: 'because' },
     ]) {
-      await expectError('adminAdjust', admin.token, { uid: member.uid, amount: 10, reasonCode: 'correction', note: 'ok', ...bad }, 'invalid-argument');
+      await expectError('adminAdjust', admin.token, { uid: member.uid, reasonCode: 'correction', note: 'ok', ...bad }, 'invalid-argument');
     }
     await expectError('adminAdjust', admin.token, { uid: 'ghost', amount: 10, reasonCode: 'correction', note: 'ok' }, 'not-found');
     await expectError('adminAdjust', admin.token, { uid: 'ghost', amount: 900, reasonCode: 'correction', note: 'ok' }, 'not-found');

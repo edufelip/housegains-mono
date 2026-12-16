@@ -1,5 +1,4 @@
 // https://docs.expo.dev/guides/using-eslint/
-/* global __dirname -- CommonJS flat config */
 const { defineConfig } = require('eslint/config');
 const tsParser = require('@typescript-eslint/parser');
 const tsPlugin = require('@typescript-eslint/eslint-plugin');
@@ -27,6 +26,11 @@ const typedTypeScriptConfig = tsPlugin.configs['flat/recommended-type-checked'].
 
 module.exports = defineConfig([
   expoConfig,
+  {
+    files: ['eslint.config.js'],
+    languageOptions: { sourceType: 'commonjs', globals: { __dirname: 'readonly' } },
+  },
+  { linterOptions: { noInlineConfig: true } },
   {
     ignores: [
       'dist/*',
@@ -85,6 +89,22 @@ module.exports = defineConfig([
       '@typescript-eslint/no-unsafe-member-access': 'warn',
       '@typescript-eslint/no-unsafe-return': 'warn',
       '@typescript-eslint/unbound-method': 'warn',
+    },
+  },
+  {
+    files: ['{app,housegains-app,features,components,localization}/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: { '@typescript-eslint/no-floating-promises': 'error' },
+  },
+  {
+    files: ['features/household/{firebase-household-client,household-mapping}.ts'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-unsafe-assignment': 'error',
+      '@typescript-eslint/no-unsafe-member-access': 'error',
+      '@typescript-eslint/no-unsafe-call': 'error',
+      '@typescript-eslint/no-unsafe-argument': 'error',
+      '@typescript-eslint/no-unsafe-return': 'error',
     },
   },
   ...designSystemConfig,

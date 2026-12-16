@@ -18,6 +18,7 @@ import { LanguagePicker } from '@/components/housegains/language-picker';
 import { PHONE_ASPECT, PhonePreview } from '@/components/housegains/phone-preview';
 import { Button, Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
+import { palette, lettering } from '@/features/appearance/artwork';
 import {
   isDarkColor,
   resolvePickerCopy,
@@ -165,7 +166,11 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
       300,
       Math.min(sample.h, (sample.w - 2 * SIDE_CONTROL_SPACE) / PHONE_ASPECT, 560),
     );
-    const dotColor = isDarkColor(k.canvas) ? '#30363D' : sticker ? '#8A8574' : k.border;
+    const dotColor = isDarkColor(k.canvas)
+      ? palette.arcadeRim
+      : sticker
+        ? palette.pickerMuted
+        : k.border;
     const showSaveError = saveError && failedId === style.id;
     const retrying = showSaveError && !busy;
     const chooseTitle = retrying
@@ -176,13 +181,23 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
 
     const nameStyle: TextStyle =
       style.nameTreatment === 'accent'
-        ? { fontFamily: k.typography.bold, fontSize: 36, lineHeight: 44, color: k.primary }
+        ? {
+            fontFamily: k.typography.bold,
+            fontSize: lettering.pickerTitle,
+            lineHeight: 44,
+            color: k.primary,
+          }
         : style.nameTreatment === 'sticker'
-          ? { fontFamily: k.typography.bold, fontSize: 36, lineHeight: 44, color: k.text }
+          ? {
+              fontFamily: k.typography.bold,
+              fontSize: lettering.pickerTitle,
+              lineHeight: 44,
+              color: k.text,
+            }
           : {
               fontFamily: style.headingFont === 'serif' ? k.typography.heading : k.typography.body,
               fontWeight: '400',
-              fontSize: 36,
+              fontSize: lettering.pickerTitle,
               lineHeight: 44,
               color: k.text,
             };
@@ -489,7 +504,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
             accessibilityRole="button"
             accessibilityLabel={t('housegains.appearance.language_done')}
             onPress={closeSheet}
-            style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,16,35,0.42)' }]}
+            style={[StyleSheet.absoluteFill, { backgroundColor: palette.pickerBackdrop }]}
           />
           <View
             testID="theme-picker.language-sheet"
@@ -501,7 +516,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
                 paddingBottom: 18 + insets.bottom,
               },
               sheetStyle.composition === 'sticker'
-                ? { borderWidth: 2.5, borderColor: '#111111' }
+                ? { borderWidth: 2.5, borderColor: palette.ink }
                 : null,
             ]}
           >
@@ -560,7 +575,11 @@ function ErrorBadge({
   color: string;
 }) {
   const glyph =
-    composition === 'sticker' ? '#141414' : composition === 'arcade' ? '#0D1117' : '#FFFFFF';
+    composition === 'sticker'
+      ? palette.stickerText
+      : composition === 'arcade'
+        ? palette.arcadeCanvas
+        : palette.white;
   return (
     <View style={[pickerStyles.badge, { backgroundColor: color }]}>
       <Text style={[pickerStyles.badgeGlyph, { color: glyph }]}>!</Text>
@@ -596,7 +615,7 @@ const pickerStyles = StyleSheet.create({
     gap: 8,
   },
   eyebrow: {
-    fontSize: 14,
+    fontSize: lettering.small,
     lineHeight: 19,
     fontWeight: '700',
     letterSpacing: 0.8,
@@ -613,7 +632,7 @@ const pickerStyles = StyleSheet.create({
     fontWeight: '700',
   },
   stickerShadow: {
-    shadowColor: '#111111',
+    shadowColor: palette.ink,
     shadowOffset: { width: 2, height: 2 },
     shadowOpacity: 1,
     shadowRadius: 0,
@@ -650,7 +669,7 @@ const pickerStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   arrowGlyph: {
-    fontSize: 20,
+    fontSize: lettering.code,
     lineHeight: 24,
   },
   dimmed: {
@@ -714,7 +733,7 @@ const pickerStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeGlyph: {
-    fontSize: 14,
+    fontSize: lettering.small,
     lineHeight: 18,
     fontWeight: '700',
   },

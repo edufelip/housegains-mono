@@ -1,8 +1,10 @@
 from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from http.client import HTTPSConnection
 from io import StringIO
+import json
 import os
 from pathlib import Path
+import re
 from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
 import unittest
@@ -10,13 +12,34 @@ from unittest.mock import Mock, call, patch
 
 import check_legal_pages as checker
 
+READ_TEXT = Path.read_text
+FIXTURE_APP_ID = "id1234567890"
+FIXTURE_SHA = ":".join(f"{byte:02X}" for byte in range(32))
+
+
+def release_fixture(path, *args, pending=False, **kwargs):
+    content = READ_TEXT(path, *args, **kwargs)
+    if path == checker.PUBLIC_DIR / ".well-known/assetlinks.json":
+        statements = json.loads(content)
+        for statement in statements:
+            target = statement["target"]
+            if target["package_name"] == checker.PROD_PACKAGE:
+                target["sha256_cert_fingerprints"] = [checker.PENDING_PLAY_SHA if pending else FIXTURE_SHA]
+        return json.dumps(statements)
+    if path.name == "index.html":
+        app_id = checker.PENDING_APP_STORE_ID if pending else FIXTURE_APP_ID
+        return re.sub(r'(https://apps\.apple\.com/app/)id(?:[0-9]+|TODO)(?=")',
+                      lambda match: match[1] + app_id, content)
+    return content
+
 
 class LegalPagesTest(unittest.TestCase):
     def setUp(self):
         stack = ExitStack()
         self.addCleanup(stack.close)
         self.stderr = StringIO()
-        stack.enter_context(redirect_stdout(StringIO()))
+        self.stdout = StringIO()
+        stack.enter_context(redirect_stdout(self.stdout))
         stack.enter_context(redirect_stderr(self.stderr))
         stack.enter_context(patch.dict(os.environ, {}, clear=True))
         self.https = stack.enter_context(patch.object(checker, "HTTPSConnection", spec=HTTPSConnection))
@@ -29,6 +52,84 @@ class LegalPagesTest(unittest.TestCase):
     def test_local(self):
         os.environ["LEGAL_PAGES_BASE_URL"] = "http://invalid.example"
         self.assertEqual(checker.main(["--local"]), 0)
+        self.https.assert_not_called()
+
+    def test_release_modes_with_pending_and_approved_fixtures(self):
+        os.environ["LEGAL_PAGES_BASE_URL"] = "http://invalid.example"
+        with patch.object(checker.subprocess, "run") as run:
+            with patch.object(Path, "read_text", lambda path, *args, **kwargs:
+                              release_fixture(path, *args, pending=True, **kwargs)):
+                self.assertEqual(checker.main(["--local"]), 0)
+                pending_routes = self.stdout.getvalue().split("App Store links: idTODO pending on ")[1].splitlines()[0]
+                self.assertEqual(set(pending_routes.split(", ")), {
+                    prefix + route for prefix in checker.LOCALE_PREFIXES for route in ("/", "/j/")
+                })
+                self.assertIn("assetlinks.json: PENDING", self.stdout.getvalue())
+                self.assertEqual(checker.main(["--strict-release"]), 1)
+                self.assertIn("App Store links: idTODO pending", self.stderr.getvalue())
+                self.assertIn(checker.PENDING_PLAY_SHA, self.stderr.getvalue())
+            self.stderr.seek(0)
+            self.stderr.truncate()
+            with patch.object(Path, "read_text", release_fixture):
+                self.assertEqual(checker.main(["--local"]), 0)
+                self.assertEqual(checker.main(["--strict-release"]), 0)
+            self.assertEqual(self.stderr.getvalue(), "")
+            run.assert_not_called()
+        self.https.assert_not_called()
+
+    def test_structural_and_strict_modes_reject_unexpected_file_changes(self):
+        cases = (
+            (checker.PUBLIC_DIR / "es-ES/support/index.html",
+             f'<a href="mailto:{checker.SUPPORT_EMAIL}">{checker.SUPPORT_EMAIL}</a>. Leemos',
+             f"{checker.SUPPORT_EMAIL}. Leemos", "/es-ES/support/: expected support contact"),
+            (checker.PUBLIC_DIR / "de-DE/delete-account/index.html",
+             "„Mein Konto löschen“", "„Anderer Betreff“",
+             "/de-DE/delete-account/: expected deletion email subject"),
+            (checker.PUBLIC_DIR / "fr-FR/delete-account/index.html",
+             "subject=Supprimer%20mon%20compte", "subject=Other",
+             "/fr-FR/delete-account/: expected deletion email subject"),
+            (checker.PUBLIC_DIR / "it-IT/j/index.html", "(?:j|join)", "(?:j)",
+             "/it-IT/j/: expected invite code extraction for /join/"),
+            (checker.PUBLIC_DIR / "pt-BR/index.html", f'id={checker.PROD_PACKAGE}"',
+             f'id={checker.DEV_PACKAGE}"', "/pt-BR/: expected the production Google Play link"),
+            (checker.PUBLIC_DIR / "index.html", f"https://apps.apple.com/app/{FIXTURE_APP_ID}",
+             f"https://example.com/app/{FIXTURE_APP_ID}", "/: expected one distinct valid App Store link"),
+            (checker.PUBLIC_DIR / "es-ES/j/index.html", FIXTURE_APP_ID, "idINVALID",
+             "/es-ES/j/: expected one distinct valid App Store link"),
+            (checker.PUBLIC_DIR / "de-DE/j/index.html", FIXTURE_APP_ID, "id9999999999",
+             "App Store links: expected one consistent production App Store ID"),
+            (checker.FIREBASE_CONFIG, '"/join/**"', '"/other/**"',
+             "firebase.json: expected /j/** and /join/**"),
+            (checker.PUBLIC_DIR / ".well-known/apple-app-site-association",
+             f"{checker.APPLE_TEAM}.{checker.PROD_PACKAGE}\"", "WRONG.com.housegains.app\"",
+             "apple-app-site-association: expected Apple team"),
+            (checker.PUBLIC_DIR / ".well-known/apple-app-site-association",
+             '"/join/*"', '"/other/*"', "apple-app-site-association: expected Apple association paths"),
+            (checker.PUBLIC_DIR / ".well-known/assetlinks.json",
+             FIXTURE_SHA, checker.DEV_SHA.lower(),
+             "assetlinks.json: expected production SHA-256 fingerprint distinct from DEV"),
+            (checker.PUBLIC_DIR / ".well-known/assetlinks.json",
+             checker.DEV_SHA, checker.PENDING_PLAY_SHA,
+             "assetlinks.json: expected the DEV signing fingerprint"),
+            (checker.PUBLIC_DIR / ".well-known/assetlinks.json",
+             FIXTURE_SHA, "", "assetlinks.json: expected production SHA-256"),
+        )
+        for target, before, after, diagnostic in cases:
+            def mutate(path, *args, **kwargs):
+                content = release_fixture(path, *args, **kwargs)
+                if path == target:
+                    self.assertIn(before, content)
+                    return content.replace(before, after)
+                return content
+
+            for mode in ("--local", "--strict-release"):
+                with self.subTest(target=target.name, diagnostic=diagnostic, mode=mode), patch.object(
+                    Path, "read_text", mutate
+                ):
+                    self.stderr.seek(0)
+                    self.stderr.truncate()
+                    self.assertEqual(checker.main([mode]), 1)
+                    self.assertIn(diagnostic, self.stderr.getvalue())
         self.https.assert_not_called()
 
     def test_local_missing_and_wrong_pages(self):

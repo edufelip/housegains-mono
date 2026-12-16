@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
+import { palette, lettering } from '@/features/appearance/artwork';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 import { FormField, HouseGainsGlyph, tokenShadowStyle } from './screen-elements';
 import { choreDisplayName, subtaskDisplayName } from './screen-model';
@@ -249,7 +250,7 @@ export function ChoreListScreen({
                     testID={`housegains.chores.edit.${chore.id}`}
                     style={iconActionStyle(tokens)}
                   >
-                    <Label style={{ fontSize: 21 }}>›</Label>
+                    <Label style={{ fontSize: lettering.heading }}>›</Label>
                   </Pressable>
                 ) : null}
               </View>
@@ -292,7 +293,7 @@ export function ChoreListScreen({
                           >
                             <Label
                               style={{
-                                color: selected ? '#111111' : tokens.text,
+                                color: selected ? palette.ink : tokens.text,
                                 fontWeight: '800',
                               }}
                             >
@@ -300,7 +301,7 @@ export function ChoreListScreen({
                             </Label>
                             <Label
                               style={{
-                                color: selected ? '#111111' : tokens.text,
+                                color: selected ? palette.ink : tokens.text,
                                 fontWeight: '700',
                               }}
                             >
@@ -881,10 +882,10 @@ export function BuilderScreen({
                 }}
                 testID={`housegains.builder.assignee.${member.id}`}
               >
-                <Label style={{ color: selected ? '#111111' : tokens.text, fontWeight: '800' }}>
+                <Label style={{ color: selected ? palette.ink : tokens.text, fontWeight: '800' }}>
                   {member.initials}
                 </Label>
-                <Label style={{ color: selected ? '#111111' : tokens.text, fontWeight: '700' }}>
+                <Label style={{ color: selected ? palette.ink : tokens.text, fontWeight: '700' }}>
                   {member.name}
                 </Label>
               </Pressable>
@@ -1134,7 +1135,9 @@ function ScreenBackBar({
         })}
         testID="housegains.screen.back"
       >
-        <Label style={{ fontSize: 27, lineHeight: 30 }}>{close ? '×' : '‹'}</Label>
+        <Label style={{ fontSize: lettering.navigation, lineHeight: 30 }}>
+          {close ? '×' : '‹'}
+        </Label>
       </Pressable>
       {icon ? <HouseGainsGlyph icon={icon} size={22} /> : null}
       <Label style={{ flex: 1, fontWeight: '800' }}>{title}</Label>
@@ -1177,7 +1180,7 @@ function StatusPill({ active }: { active: boolean }) {
         paddingVertical: 2,
       }}
     >
-      <Label style={{ fontSize: 12, fontWeight: '800' }}>
+      <Label style={{ fontSize: lettering.eyebrow, fontWeight: '800' }}>
         {t(
           active
             ? 'housegains.screens.chores.status.active'
@@ -1358,7 +1361,9 @@ function SubtaskDraftRow({
           testID={`housegains.builder.drag.${index}`}
           {...responder.panHandlers}
         >
-          <Label style={{ color: tokens.muted, fontSize: 22, fontWeight: '800' }}>⠿</Label>
+          <Label style={{ color: tokens.muted, fontSize: lettering.inviteCode, fontWeight: '800' }}>
+            ⠿
+          </Label>
         </View>
         <TextInput
           accessibilityLabel={t('housegains.screens.builder.subtaskName', { number: index + 1 })}
@@ -1382,7 +1387,7 @@ function SubtaskDraftRow({
             style={{ alignItems: 'center', height: 42, justifyContent: 'center', width: 36 }}
             testID={`housegains.builder.remove.${index}`}
           >
-            <Label style={{ color: tokens.danger, fontSize: 21 }}>×</Label>
+            <Label style={{ color: tokens.danger, fontSize: lettering.heading }}>×</Label>
           </Pressable>
         ) : null}
       </View>
@@ -1519,7 +1524,7 @@ function StepButton({
       }}
       testID={testID}
     >
-      <Label style={{ fontSize: 20, fontWeight: '800' }}>{title}</Label>
+      <Label style={{ fontSize: lettering.code, fontWeight: '800' }}>{title}</Label>
     </Pressable>
   );
 }
@@ -1560,7 +1565,7 @@ function DashedAction({
       })}
       testID={testID}
     >
-      <Label style={{ fontSize: 19, fontWeight: '800' }}>＋</Label>
+      <Label style={{ fontSize: lettering.addIcon, fontWeight: '800' }}>＋</Label>
       <Label style={{ fontWeight: '800' }}>{title}</Label>
     </Pressable>
   );
@@ -1600,7 +1605,7 @@ function fieldValueStyle(tokens: ReturnType<typeof useAppearance>['tokens'], sty
     borderRadius: tokens.radius,
     borderWidth: tokens.borderWidth,
     color: tokens.text,
-    fontSize: 16,
+    fontSize: lettering.body,
     minHeight: 42,
     paddingHorizontal: 11,
     ...tokenShadowStyle(tokens.shadow),

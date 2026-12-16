@@ -1,0 +1,15 @@
+// Applied only by the local verification driver. Give the disposable app its own sandbox.
+beforeProject { project ->
+    if (project.path == ':app') {
+        project.plugins.withId('com.android.application') {
+            project.androidComponents.finalizeDsl { android ->
+                android.productFlavors.getByName('dev').applicationIdSuffix = '.flow'
+            }
+        }
+        project.gradle.projectsEvaluated {
+            project.tasks.named('processDevDebugGoogleServices').configure { task ->
+                task.googleServicesJsonFiles.set([project.rootProject.file('../../../scripts/flow/demo.json')])
+            }
+        }
+    }
+}
