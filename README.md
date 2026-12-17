@@ -77,6 +77,16 @@ npx -y firebase-tools@14 emulators:exec --only auth,firestore,functions --projec
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the mobile, Firebase and admin checks on every pull request and on pushes to `main`.
 
+The **iOS build** workflow checks the proposed merge on GitHub-hosted Linux.
+Ordinary app screens, components, tests and translations stay on Linux.
+Native files, assets, app configuration, dependency changes and unfamiliar
+inputs trigger an unsigned simulator build on GitHub-hosted macOS. Release
+and hotfix branches always build. To request a build for any branch, use
+**Actions → iOS build → Run workflow**. This never distributes the app.
+TestFlight, Firebase distribution and Play uploads remain manual.
+
+Run `node --test scripts/ci/ios-impact.test.mjs` to check the routing rules.
+
 ## Admin app
 
 `apps/admin` is the gamification rules engine admin (contract Part C10): rule-set drafts with a JSON diff, an earn-rule editor with a live toast preview, a
