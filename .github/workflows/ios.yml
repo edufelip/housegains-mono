@@ -3,10 +3,6 @@ name: iOS build
 on:
   workflow_dispatch:
   pull_request:
-    paths:
-      - 'apps/mobile/**'
-      - 'bun.lock'
-      - '.github/workflows/ios.yml'
 
 concurrency:
   group: ios-${{ github.event.pull_request.number || github.ref }}
@@ -16,8 +12,30 @@ permissions:
   contents: read
 
 jobs:
+  impact:
+    name: Check iOS build inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.route.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test build routing
+        run: node --test scripts/ci/ios-impact.test.mjs
+      - name: Decide whether to compile
+        id: route
+        run: node scripts/ci/ios-impact.mjs >> "$GITHUB_OUTPUT"
+
   build:
     name: iOS simulator build
+    needs: impact
+    if: needs.impact.outputs.build != 'false'
     runs-on: macos-15
     timeout-minutes: 60
     defaults:
@@ -30,7 +48,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xcode_app="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)"
+          xcode_app="$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -n 1)"
           [[ -n "$xcode_app" ]] || { echo "Xcode 26 is not installed on this runner." >&2; exit 1; }
           echo "DEVELOPER_DIR=$xcode_app/Contents/Developer" >> "$GITHUB_ENV"
           DEVELOPER_DIR="$xcode_app/Contents/Developer" xcodebuild -version
