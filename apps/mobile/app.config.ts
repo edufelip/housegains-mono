@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-const DEFAULT_TERMS_URL = 'https://housegains.app/terms';
-const DEFAULT_PRIVACY_POLICY_URL = 'https://housegains.app/privacy';
-const SUPPORT_URL = 'https://housegains.app/support';
-const DELETE_ACCOUNT_URL = 'https://housegains.app/delete-account';
+const DEFAULT_TERMS_URL = 'https://housegains.web.app/terms/';
+const DEFAULT_PRIVACY_POLICY_URL = 'https://housegains.web.app/privacy/';
+const SUPPORT_URL = 'https://housegains.web.app/support/';
+const DELETE_ACCOUNT_URL = 'https://housegains.web.app/delete-account/';
 
 type AppVariant = 'dev' | 'prod';
 
@@ -11,7 +13,6 @@ type VariantConfig = {
   name: string;
   iosBundleId: string;
   androidPackage: string;
-  firebaseProject: string;
 };
 
 type TermsConfig = {
@@ -44,11 +45,48 @@ function resolveTermsConfig(): TermsConfig {
   };
 }
 
-function resolveGoogleAuthConfig(): GoogleAuthConfig {
+type GoogleServices = {
+  project_info?: { project_id?: string };
+  client?: {
+    client_info?: { android_client_info?: { package_name?: string } };
+    oauth_client?: { client_type?: number; client_id?: string }[];
+  }[];
+};
+
+function readGoogleWebClientId(googleServicesFile: string, androidPackage: string): string {
+  try {
+    const services: GoogleServices = JSON.parse(
+      readFileSync(resolve(__dirname, googleServicesFile), 'utf8'),
+    );
+    if (services.project_info?.project_id === 'housegains') {
+      const client = services.client?.find(
+        (entry) => entry.client_info?.android_client_info?.package_name === androidPackage,
+      );
+      const webClient = client?.oauth_client?.find(
+        (entry) => entry.client_type === 3 && entry.client_id?.trim(),
+      );
+      if (webClient?.client_id) return webClient.client_id.trim();
+    }
+  } catch {
+    // Use the same value-free diagnostic for missing and malformed config.
+  }
+  throw new Error(
+    `Missing Google OAuth web client for ${androidPackage} in ${googleServicesFile}.`,
+  );
+}
+
+function resolveGoogleAuthConfig(
+  googleServicesFile: string,
+  androidPackage: string,
+  useFirebaseEmulators: boolean,
+): GoogleAuthConfig {
   return {
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_OAUTH_IOS_CLIENT_ID?.trim() ?? '',
     androidClientId: process.env.EXPO_PUBLIC_GOOGLE_OAUTH_ANDROID_CLIENT_ID?.trim() ?? '',
-    webClientId: process.env.EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID?.trim() ?? '',
+    webClientId: useFirebaseEmulators
+      ? ''
+      : process.env.EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID?.trim() ||
+        readGoogleWebClientId(googleServicesFile, androidPackage),
   };
 }
 
@@ -64,21 +102,28 @@ const VARIANT_IDENTIFIERS: Record<AppVariant, VariantConfig> = {
     name: 'HouseGains Dev',
     iosBundleId: 'com.housegains.app.dev',
     androidPackage: 'com.housegains.app.dev',
-    firebaseProject: 'housegains-dev',
   },
   prod: {
     name: 'HouseGains',
     iosBundleId: 'com.housegains.app',
     androidPackage: 'com.housegains.app',
-    firebaseProject: 'housegains-prod',
   },
 };
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = process.env.APP_VARIANT === 'prod' ? 'prod' : 'dev';
-  const { name, iosBundleId, androidPackage, firebaseProject } = VARIANT_IDENTIFIERS[variant];
+  const { name, iosBundleId, androidPackage } = VARIANT_IDENTIFIERS[variant];
+  const useFirebaseEmulators =
+    variant === 'dev' && process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS === '1';
   const terms = resolveTermsConfig();
-  const googleAuth = resolveGoogleAuthConfig();
+  const googleServicesFile = useFirebaseEmulators
+    ? './android/app/src/demo-housegains/google-services.json'
+    : `./android/app/src/${variant === 'prod' ? 'production' : 'dev'}/google-services.json`;
+  const googleAuth = resolveGoogleAuthConfig(
+    googleServicesFile,
+    androidPackage,
+    useFirebaseEmulators,
+  );
   const appleWebAuth = resolveAppleWebAuthConfig();
 
   return {
@@ -92,11 +137,30 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     userInterfaceStyle: 'automatic',
     newArchEnabled: true,
     ios: {
+      scheme:
+        variant === 'prod'
+          ? 'com.googleusercontent.apps.1096770967095-3t1p5h5q7q3vc4r052piuj70t36eo161'
+          : 'com.googleusercontent.apps.1096770967095-0ubdh84a5vgi87b35ol7l5hphj69fuaa',
+      googleServicesFile: useFirebaseEmulators
+        ? './ios/HouseGains/Firebase/GoogleService-Info.demo-housegains.plist'
+        : `./ios/HouseGains/Firebase/GoogleService-Info.${variant}.plist`,
       supportsTablet: false,
       bundleIdentifier: iosBundleId,
-      associatedDomains: ['applinks:housegains.app'],
+      associatedDomains: ['applinks:housegains.web.app'],
       infoPlist: {
         CFBundleLocalizations: ['en', 'pt-BR', 'es', 'fr', 'de', 'it'],
+        UIApplicationSceneManifest: {
+          UIApplicationSupportsMultipleScenes: false,
+          UISceneConfigurations: {
+            UIWindowSceneSessionRoleApplication: [
+              {
+                UISceneClassName: 'UIWindowScene',
+                UISceneConfigurationName: 'Default Configuration',
+                UISceneDelegateClassName: 'HouseGainsSceneDelegate',
+              },
+            ],
+          },
+        },
         NSCameraUsageDescription:
           'HouseGains uses the camera to scan household invitation QR codes.',
         // Native permission strings live in ios/HouseGains/Info.plist (native folders are maintained by hand).
@@ -112,6 +176,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
       package: androidPackage,
+      googleServicesFile,
+      blockedPermissions: [
+        'android.permission.RECORD_AUDIO',
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'android.permission.WRITE_EXTERNAL_STORAGE',
+        'android.permission.ACCESS_WIFI_STATE',
+      ],
       // Fallback target of the "rate the app" banner when the native review dialog is unavailable.
       playStoreUrl: `https://play.google.com/store/apps/details?id=${androidPackage}`,
       intentFilters: [
@@ -120,8 +191,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           autoVerify: true,
           category: ['BROWSABLE', 'DEFAULT'],
           data: [
-            { scheme: 'https', host: 'housegains.app', pathPrefix: '/j/' },
-            { scheme: 'https', host: 'housegains.app', pathPrefix: '/join/' },
+            { scheme: 'https', host: 'housegains.web.app', pathPrefix: '/j/' },
+            { scheme: 'https', host: 'housegains.web.app', pathPrefix: '/join/' },
           ],
         },
       ],
@@ -155,7 +226,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     extra: {
       appVariant: variant,
-      firebaseProject,
+      firebaseProject: useFirebaseEmulators ? 'demo-housegains' : 'housegains',
       terms,
       supportUrl: SUPPORT_URL,
       deleteAccountUrl: DELETE_ACCOUNT_URL,

@@ -127,6 +127,7 @@ export const gamificationEsES: Record<keyof typeof gamificationEnUS, string> = {
   'housegains.gamification.streak.weeks.empty': 'Tu primera semana cerrada aparecerá aquí.',
   'housegains.gamification.streak.folgas.title': 'Días de descanso',
   'housegains.gamification.streak.folgas.count': '{count} disponibles',
+  'housegains.gamification.streak.folgas.countOne': '{count} disponible',
   'housegains.gamification.streak.folgas.hint':
     'Un día de descanso mantiene tu racha cuando te saltas una semana. Ganas uno cada {weeks} semanas contadas.',
   'housegains.gamification.streak.folgas.progress':
@@ -171,6 +172,7 @@ export const gamificationEsES: Record<keyof typeof gamificationEnUS, string> = {
     'Nivel {level}, {percent} % del camino al nivel {next}',
   'housegains.gamification.wallet.achievements.title': 'Logros',
   'housegains.gamification.wallet.achievements.count': '{count} desbloqueados',
+  'housegains.gamification.wallet.achievements.countOne': '{count} desbloqueado',
   'housegains.gamification.wallet.achievements.empty':
     'Tu primer logro te espera. Sigue completando pasos.',
   'housegains.gamification.wallet.ledger.title': 'Actividad reciente',
@@ -200,6 +202,8 @@ export const gamificationEsES: Record<keyof typeof gamificationEnUS, string> = {
     'Mantén el 60 % de las tareas a tiempo en una semana para empezar la racha.',
   'housegains.gamification.organizer.streakBroken':
     'La racha está descansando. Récord: {count} semanas.',
+  'housegains.gamification.organizer.streakBrokenOne':
+    'La racha está descansando. Récord: {count} semana.',
   'housegains.gamification.organizer.achievementsTitle': 'Logros de organización',
   'housegains.gamification.organizer.achievementsEmpty': 'Aún no hay logros de organización.',
   'housegains.gamification.organizer.health.title': 'A tiempo últimamente',

@@ -25,8 +25,7 @@ jest.mock('@expo/vector-icons', () => {
   };
   return { MaterialIcons: icon('material-icon'), Ionicons: icon('ionicon') };
 });
-// Native Firebase, Google and Apple modules: components under test never call them, they only need to import.
-// Native Firebase modules are faked below (mockFirebase); Google and Apple only need to import.
+// Native sign-in modules are stubbed so component tests can run without a device.
 jest.mock('@react-native-google-signin/google-signin', () => {
   const React = jest.requireActual<typeof ReactModule>('react');
   const { Pressable } = jest.requireActual<typeof ReactNativeModule>('react-native');
@@ -49,7 +48,13 @@ jest.mock('expo-apple-authentication', () => ({
   AppleAuthenticationButtonStyle: { WHITE: 0, BLACK: 1 },
   AppleAuthenticationButtonType: { SIGN_IN: 0 },
   AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
-  signInAsync: async () => ({}),
+  signInAsync: jest.fn(async () => ({})),
+}));
+
+jest.mock('expo-crypto', () => ({
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  digestStringAsync: jest.fn(),
+  randomUUID: jest.fn(),
 }));
 
 // Native store review: the OS dialog is never shown in tests. restoreMocks resets these
@@ -74,6 +79,7 @@ const mockFirebase = {
   reads: [] as string[],
   queries: [] as { path: string; op: string; args: unknown[] }[],
   calls: [] as { name: string; data: unknown }[],
+  emulatorRoutes: [] as [service: string, host: string, port?: number, region?: string][],
   failures: {} as Record<string, { code: string; message?: string }>,
   signOuts: 0,
   permission: 1,
@@ -89,7 +95,17 @@ const mockFirebase = {
 };
 (globalThis as { mockFirebase?: typeof mockFirebase }).mockFirebase = mockFirebase;
 
+jest.mock('@react-native-firebase/app', () => ({
+  getApp: () => ({
+    options: {
+      projectId:
+        process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS === '1' ? 'demo-housegains' : 'housegains',
+    },
+  }),
+}));
+
 jest.mock('@react-native-firebase/auth', () => {
+  const signInWithCredential = jest.fn(async () => ({ user: mockFirebase.currentUser }));
   const auth = () => ({
     get currentUser() {
       return mockFirebase.currentUser;
@@ -105,13 +121,21 @@ jest.mock('@react-native-firebase/auth', () => {
       };
     },
     signInWithEmailAndPassword: async () => ({ user: mockFirebase.currentUser }),
+    signInWithCredential,
     createUserWithEmailAndPassword: async () => ({ user: mockFirebase.currentUser }),
-    useEmulator: () => undefined,
+    useEmulator: (url: string) => {
+      mockFirebase.emulatorRoutes.push(['auth', url]);
+    },
   });
   return {
     __esModule: true,
     default: Object.assign(auth, {
-      AppleAuthProvider: { credential: () => ({}) },
+      AppleAuthProvider: {
+        credential: jest.fn((identityToken: string, rawNonce: string) => ({
+          identityToken,
+          rawNonce,
+        })),
+      },
       GoogleAuthProvider: { credential: () => ({}) },
     }),
   };
@@ -138,7 +162,7 @@ jest.mock('@react-native-firebase/firestore', () => {
       if (mockFirebase.failProfileRead)
         throw Object.assign(new Error('offline'), { code: 'unavailable' });
       return {
-        exists: Boolean(mockFirebase.docs[path]),
+        exists: () => Boolean(mockFirebase.docs[path]),
         data: () => mockFirebase.docs[path],
       };
     },
@@ -147,10 +171,16 @@ jest.mock('@react-native-firebase/firestore', () => {
     },
   });
   const firestore = () => ({
+    useEmulator: (host: string, port: number) => {
+      mockFirebase.emulatorRoutes.push(['firestore', host, port]);
+    },
     doc: (path: string) => ({
       get: async () => {
         mockFirebase.reads.push(path);
-        return { exists: Boolean(mockFirebase.docs[path]), data: () => mockFirebase.docs[path] };
+        return {
+          exists: () => Boolean(mockFirebase.docs[path]),
+          data: () => mockFirebase.docs[path],
+        };
       },
       update: async (data: Record<string, unknown>) => {
         if (mockFirebase.hangUpdates) return new Promise(() => undefined);
@@ -226,8 +256,10 @@ jest.mock('@react-native-firebase/remote-config', () => {
 jest.mock('@react-native-firebase/functions', () => ({
   firebase: {
     app: () => ({
-      functions: () => ({
-        useEmulator: () => undefined,
+      functions: (region: string) => ({
+        useEmulator: (host: string, port: number) => {
+          mockFirebase.emulatorRoutes.push(['functions', host, port, region]);
+        },
         httpsCallable: (name: string) => async (data: unknown) => {
           mockFirebase.calls.push({ name, data });
           const failure = mockFirebase.failures[name];

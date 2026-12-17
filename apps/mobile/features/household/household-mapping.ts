@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidInviteCode } from './household-rules';
 import type {
   Chore,
   Dispute,
@@ -75,15 +76,48 @@ export function splitMembers(docs: { id: string; data: unknown }[]): {
   return { roster, formerMembers };
 }
 
-const invite = z.object({
-  code: label,
-  expiresAt: timestamp.optional().default(''),
-  uses: count.default(0),
-  maxUses: count.default(DEFAULT_INVITE_MAX_USES),
-  revoked: z.boolean().default(false),
+const inviteFields = z.object({
+  code: z.unknown().optional(),
+  expiresAt: z.unknown().optional(),
+  uses: z.unknown().optional(),
+  maxUses: z.unknown().optional(),
+  revoked: z.unknown().optional(),
 });
+
 export function mapInvite(data: unknown): Invite {
-  return invite.parse(data ?? {});
+  const {
+    code,
+    expiresAt: timestamp,
+    uses,
+    maxUses,
+    revoked,
+  } = inviteFields.safeParse(data).data ?? {};
+  let expiresAt = '';
+  try {
+    expiresAt = isoOf(timestamp);
+  } catch {
+    // A malformed timestamp makes the invite unavailable.
+  }
+
+  const hasValidUses = typeof uses === 'number' && Number.isSafeInteger(uses) && uses >= 0;
+  const hasValidMaxUses =
+    typeof maxUses === 'number' && Number.isSafeInteger(maxUses) && maxUses > 0;
+  const hasValidMetadata =
+    typeof code === 'string' &&
+    isValidInviteCode(code) &&
+    typeof expiresAt === 'string' &&
+    Number.isFinite(Date.parse(expiresAt)) &&
+    hasValidUses &&
+    hasValidMaxUses &&
+    typeof revoked === 'boolean';
+
+  return {
+    code: hasValidMetadata ? code : '',
+    expiresAt,
+    uses: hasValidUses ? uses : 0,
+    maxUses: hasValidMaxUses ? maxUses : DEFAULT_INVITE_MAX_USES,
+    revoked: revoked === true,
+  };
 }
 
 const subtask = z.object({

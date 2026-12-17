@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { Linking, Switch, View } from 'react-native';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { deleteAccount, signOut } from '@/features/account/account-api';
-import { accountErrorKey, legalUrl, type LegalKind } from '@/features/account/account-rules';
-import { useAppearance } from '@/features/appearance';
+import { accountErrorKey, legalUrl } from '@/features/account/account-rules';
+import { contrastRatio, useAppearance } from '@/features/appearance';
 import {
   disableReminders,
   enableReminders,
@@ -13,9 +13,11 @@ import {
 } from '@/features/notifications/reminders';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 import { ScreenTitle } from './screen-elements';
+import type { Household, Member } from '@/features/household';
 
 type ExtraConfig = {
   supportUrl?: string;
+  deleteAccountUrl?: string;
   terms?: { url?: string; privacyPolicyUrl?: string };
 };
 
@@ -69,11 +71,24 @@ export function AccountSection({ onDeleteAccount }: { onDeleteAccount(): void })
 }
 
 /** Confirmation screen for account deletion. Success returns to sign-in through the auth state. */
-export function DeleteAccountScreen({ onCancel }: { onCancel(): void }) {
+export function DeleteAccountScreen({
+  household,
+  currentMember,
+  onCancel,
+}: {
+  household: Household | null;
+  currentMember: Member;
+  onCancel: () => void;
+}) {
   const { tokens } = useAppearance();
   const { t } = useHouseGainsTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isLastMember = household?.members.length === 1;
+  const dangerTextColor =
+    contrastRatio(tokens.text, tokens.danger) > contrastRatio(tokens.onPrimary, tokens.danger)
+      ? tokens.text
+      : tokens.onPrimary;
 
   const confirm = async () => {
     setBusy(true);
@@ -99,13 +114,24 @@ export function DeleteAccountScreen({ onCancel }: { onCancel(): void }) {
         <Label variant="heading">{t('housegains.account.delete.removedTitle')}</Label>
         <Label>{t('housegains.account.delete.removed')}</Label>
       </Card>
-      <Card style={{ gap: 8 }}>
-        <Label variant="heading">{t('housegains.account.delete.keptTitle')}</Label>
-        <Label>{t('housegains.account.delete.kept')}</Label>
-      </Card>
+      {household ? (
+        <Card style={{ gap: 8 }}>
+          {isLastMember ? (
+            <Label>{t('housegains.account.delete.lastMember')}</Label>
+          ) : (
+            <>
+              <Label variant="heading">{t('housegains.account.delete.keptTitle')}</Label>
+              <Label>{t('housegains.account.delete.kept')}</Label>
+              {currentMember.role === 'creator' ? (
+                <Label>{t('housegains.account.leave.bodyCreator')}</Label>
+              ) : null}
+            </>
+          )}
+        </Card>
+      ) : null}
       {error ? (
         <Card style={{ borderColor: tokens.danger }} testID="housegains.deleteAccount.error">
-          <Label style={{ color: tokens.danger }}>{error}</Label>
+          <Label>{error}</Label>
         </Card>
       ) : null}
       <View style={{ gap: 10, marginTop: 'auto' }}>
@@ -114,6 +140,7 @@ export function DeleteAccountScreen({ onCancel }: { onCancel(): void }) {
           onPress={() => void confirm()}
           testID="housegains.deleteAccount.confirm"
           style={{ backgroundColor: tokens.danger, borderColor: tokens.danger }}
+          textColor={dangerTextColor}
           title={
             busy ? t('housegains.account.delete.busy') : t('housegains.account.delete.confirm')
           }
@@ -159,47 +186,57 @@ export function ReminderSection() {
     <Card style={{ gap: 10 }}>
       <Label variant="heading">{t('housegains.account.section.reminders')}</Label>
       <Label variant="caption">{t('housegains.account.reminders.description')}</Label>
-      <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Label style={{ fontWeight: '700' }}>{t('housegains.account.reminders.toggle')}</Label>
-        <Switch
-          accessibilityLabel={t('housegains.account.reminders.toggle')}
-          disabled={busy || !preference.ready}
-          onValueChange={(value) => void change(value)}
-          testID="housegains.settings.reminders"
-          thumbColor={tokens.onPrimary}
-          trackColor={{ false: tokens.border, true: tokens.primary }}
-          value={preference.enabled}
-        />
-      </View>
+      {preference.status === 'unavailable' ? (
+        <Label accessibilityLiveRegion="polite">
+          {t('housegains.account.reminders.unavailable')}
+        </Label>
+      ) : (
+        <View
+          style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}
+        >
+          <Label style={{ fontWeight: '700' }}>{t('housegains.account.reminders.toggle')}</Label>
+          <Switch
+            accessibilityLabel={t('housegains.account.reminders.toggle')}
+            disabled={busy || preference.status !== 'ready'}
+            onValueChange={(value) => void change(value)}
+            testID="housegains.settings.reminders"
+            thumbColor={tokens.onPrimary}
+            trackColor={{ false: tokens.border, true: tokens.primary }}
+            value={preference.enabled}
+          />
+        </View>
+      )}
       {message ? <Label style={{ color: tokens.danger }}>{message}</Label> : null}
     </Card>
   );
 }
 
-/** Privacy, terms, support and the app version. Links open in the browser. */
+/** Public legal and help links, plus the app version. Links open in the browser. */
 export function AboutSection() {
   const { tokens } = useAppearance();
   const { t, locale } = useHouseGainsTranslation();
   const [message, setMessage] = useState<string | null>(null);
   const extra = (Constants.expoConfig?.extra ?? {}) as ExtraConfig;
-  const links: { key: string; kind: LegalKind; url: string; label: string }[] = [
+  const links: { key: string; url: string; label: string }[] = [
     {
       key: 'privacy',
-      kind: 'privacy',
       url: legalUrl('privacy', locale, extra.terms?.privacyPolicyUrl),
       label: t('housegains.account.about.privacy'),
     },
     {
       key: 'terms',
-      kind: 'terms',
       url: legalUrl('terms', locale, extra.terms?.url),
       label: t('housegains.account.about.terms'),
     },
     {
       key: 'support',
-      kind: 'support',
       url: legalUrl('support', locale, extra.supportUrl),
       label: t('housegains.account.about.support'),
+    },
+    {
+      key: 'deleteAccountHelp',
+      url: legalUrl('delete-account', locale, extra.deleteAccountUrl),
+      label: t('housegains.account.about.deleteAccountHelp'),
     },
   ];
 

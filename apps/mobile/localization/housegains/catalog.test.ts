@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath, URL } from 'node:url';
 import { copyTable as generatedTable } from '../../scripts/localization/copy-table';
 import { SUPPORTED_LOCALES } from '../core';
-import { HOUSEGAINS_DICTIONARIES, translateHouseGains } from './catalog';
+import { HOUSEGAINS_DICTIONARIES, translateHouseGains, type HouseGainsLocale } from './catalog';
 import { THEME_IDS } from '../../features/appearance/types';
 import { ACHIEVEMENTS, RULE_IDS } from '../../features/gamification/gamification-catalog';
 import { MEMBER_TITLE_KEYS, ORGANIZER_TITLE_KEYS } from '../../features/gamification/levels';
@@ -143,6 +143,141 @@ function collectScreenTranslationKeys(): Set<string> {
 }
 
 describe('HouseGains locale catalog', () => {
+  const counters = [
+    ['catalog.selectedCount', 'tarefa selecionada', 'tarefas selecionadas'],
+    ['assignments.unassignedCount', 'tarefa sem responsável', 'tarefas sem responsável'],
+    ['assignments.assignedCount', 'responsável', 'responsáveis'],
+    ['dashboard.streakDays', 'dia seguido', 'dias seguidos'],
+    ['chores.activeCount', 'tarefa ativa', 'tarefas ativas'],
+  ] as const;
+
+  for (const [counter, singular, plural] of counters) {
+    it(`selects the pt-BR form for ${counter} with numeric and string counts`, () => {
+      for (const number of [0, 1, 2]) {
+        for (const count of [number, String(number)]) {
+          assert.equal(
+            translateHouseGains('pt-BR', `housegains.screens.${counter}`, { count }),
+            `${count} ${number === 2 ? plural : singular}`,
+          );
+        }
+      }
+    });
+  }
+
+  it('selects count forms for 0, 1 and 2 in every locale without Intl.PluralRules', () => {
+    const pairs = [
+      ...[
+        'appearance.swipe_hint',
+        'screens.common.everyDays',
+        'screens.chores.activeCount',
+        'screens.chores.pausedCount',
+        'screens.catalog.choreMeta',
+        'screens.choreDetail.progress',
+        'screens.catalog.selectedCount',
+        'screens.invite.memberCount',
+        'screens.assignments.assignedCount',
+        'screens.assignments.unassignedCount',
+        'screens.dashboard.streakDays',
+        'screens.dashboard.doneCount',
+        'gamification.streak.folgas.count',
+        'gamification.wallet.achievements.count',
+        'gamification.organizer.streakBroken',
+      ].map((key) => ({ keys: [key], one: `${key}One`, other: key })),
+      ...['count', 'record', 'broken'].map((name) => {
+        const base = `gamification.streak.${name}`;
+        const one = `${base}One`;
+        const other = `${base}Other`;
+        return { keys: [base, one, other], one, other };
+      }),
+      {
+        keys: ['screens.celebration.contributor', 'screens.celebration.contributors'],
+        one: 'screens.celebration.contributor',
+        other: 'screens.celebration.contributors',
+      },
+    ];
+    const pluralRules = Object.getOwnPropertyDescriptor(Intl, 'PluralRules');
+    Reflect.deleteProperty(Intl, 'PluralRules');
+    try {
+      assert.equal(typeof Intl.PluralRules, 'undefined');
+      for (const locale of SUPPORTED_LOCALES) {
+        const dictionary = HOUSEGAINS_DICTIONARIES[locale];
+        for (const count of [0, 1, 2]) {
+          const singular = count === 1 || (count === 0 && ['pt-BR', 'fr-FR'].includes(locale));
+          for (const { keys, one, other } of pairs) {
+            const expected = dictionary[`housegains.${singular ? one : other}`]
+              .replaceAll('{count}', String(count))
+              .replaceAll('{done}', '0')
+              .replaceAll('{total}', String(count))
+              .replaceAll('{recurrence}', '…');
+            for (const key of keys) {
+              assert.equal(
+                translateHouseGains(locale, `housegains.${key}`, {
+                  count,
+                  done: 0,
+                  total: count,
+                  recurrence: '…',
+                }),
+                expected,
+                `${locale}: ${key} with count ${count}`,
+              );
+            }
+          }
+        }
+      }
+    } finally {
+      if (pluralRules) Object.defineProperty(Intl, 'PluralRules', pluralRules);
+    }
+  });
+
+  it('uses the total for Portuguese detail progress with numeric and string totals', () => {
+    const key = 'housegains.screens.choreDetail.progress';
+    for (const total of [1, '1']) {
+      assert.equal(translateHouseGains('pt-BR', key, { done: 0, total }), '0 de 1 etapa concluída');
+      assert.equal(translateHouseGains('pt-BR', key, { done: 1, total }), '1 de 1 etapa concluída');
+    }
+    for (const total of [2, '2']) {
+      assert.equal(
+        translateHouseGains('pt-BR', key, { done: 1, total }),
+        '1 de 2 etapas concluídas',
+      );
+    }
+  });
+
+  void it('uses the total for Portuguese dashboard progress with numeric and string totals', () => {
+    const key = 'housegains.screens.dashboard.doneCount';
+    for (const total of [1, '1']) {
+      assert.equal(translateHouseGains('pt-BR', key, { done: 0, total }), '0 de 1 concluída');
+      assert.equal(translateHouseGains('pt-BR', key, { done: 1, total }), '1 de 1 concluída');
+    }
+    for (const total of [2, '2']) {
+      assert.equal(translateHouseGains('pt-BR', key, { done: 1, total }), '1 de 2 concluídas');
+    }
+  });
+
+  it('interpolates ratios and away-week usage without changing their copy', () => {
+    assert.equal(
+      translateHouseGains('en-US', 'housegains.screens.choreDetail.reportReasonCount', {
+        count: 1,
+      }),
+      '1/280',
+    );
+    assert.equal(
+      translateHouseGains('en-US', 'housegains.gamification.away.used', {
+        count: 1,
+        max: 5,
+        year: 2026,
+      }),
+      '1 of 5 away weeks used in 2026',
+    );
+  });
+
+  it('uses the English plural rule when the locale falls back to English', () => {
+    const locale = 'unsupported' as HouseGainsLocale;
+    const key = 'housegains.screens.chores.activeCount';
+    assert.equal(translateHouseGains(locale, key, { count: 0 }), '0 active chores');
+    assert.equal(translateHouseGains(locale, key, { count: '1' }), '1 active chore');
+  });
+
   it('keeps every supported HouseGains language complete and nonempty', () => {
     const keys = Object.keys(HOUSEGAINS_DICTIONARIES['en-US']).sort();
     assert.deepEqual(Object.keys(HOUSEGAINS_DICTIONARIES).sort(), [...SUPPORTED_LOCALES].sort());

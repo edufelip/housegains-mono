@@ -15,10 +15,12 @@ export const accountDeDE: Record<string, string> = {
     'Dein HouseGains-Konto und deine Anmeldung werden dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.',
   'housegains.account.delete.removedTitle': 'Was gelöscht wird',
   'housegains.account.delete.removed':
-    'Dein Name, deine E-Mail, deine Anmeldung und dein Platz im Haushalt.',
+    'Dein Name, deine E-Mail-Adresse, dein Kontozugang, dein persönliches Ganhos-Guthaben und dein Wallet-Verlauf.',
   'housegains.account.delete.keptTitle': 'Was bleibt',
   'housegains.account.delete.kept':
     'Erledigte Aufgaben und Punkte bleiben im Haushaltsverlauf, angezeigt als „Ehemaliges Mitglied“.',
+  'housegains.account.delete.lastMember':
+    'Dadurch werden auch dein Haushalt, seine Aufgaben und sein Verlauf dauerhaft gelöscht.',
   'housegains.account.delete.confirm': 'Mein Konto löschen',
   'housegains.account.delete.busy': 'Wird gelöscht…',
   'housegains.account.delete.keep': 'Konto behalten',
@@ -28,6 +30,8 @@ export const accountDeDE: Record<string, string> = {
   'housegains.account.members.removeTitle': '{name} entfernen?',
   'housegains.account.members.removeBody':
     '{name} verliert den Zugriff auf diesen Haushalt. Erledigte Aufgaben bleiben als „Ehemaliges Mitglied“ erhalten.',
+  'housegains.account.members.removeRotatesInvite':
+    'Wenn du dieses Mitglied entfernst, wird der Einladungscode des Haushalts ersetzt. Der alte Code funktioniert dann nicht mehr.',
   'housegains.account.members.removeConfirm': 'Entfernen',
   'housegains.account.household.report': 'Haushalt melden',
   'housegains.account.household.leave': 'Haushalt verlassen',
@@ -35,9 +39,9 @@ export const accountDeDE: Record<string, string> = {
   'housegains.account.leave.body':
     'Du verlierst den Zugriff auf diesen Haushalt und seine Aufgaben. Deine erledigten Aufgaben bleiben als „Ehemaliges Mitglied“ erhalten.',
   'housegains.account.leave.bodyCreator':
-    'Du hast den Haushalt erstellt. Die Verantwortung geht an das Mitglied über, das am längsten dabei ist.',
+    'Der Haushalt geht an die Person über, die von den verbleibenden Admins am längsten dabei ist. Gibt es keine Admins mehr, übernimmt das Mitglied, das am längsten dabei ist.',
   'housegains.account.leave.bodyLast':
-    'Du bist das letzte Mitglied. Der Haushalt und seine Aufgaben werden gelöscht.',
+    'Du bist das letzte Mitglied. Dein Haushalt, seine Aufgaben und sein Verlauf werden dauerhaft gelöscht.',
   'housegains.account.leave.confirm': 'Verlassen',
   'housegains.account.report.title': 'Melden',
   'housegains.account.report.subtitle': 'Sag uns, was nicht stimmt. Wir prüfen jede Meldung.',
@@ -65,9 +69,12 @@ export const accountDeDE: Record<string, string> = {
   'housegains.account.reminders.notNow': 'Nicht jetzt',
   'housegains.account.reminders.denied':
     'Benachrichtigungen sind für HouseGains ausgeschaltet. Aktiviere sie in den Einstellungen deines Telefons.',
+  'housegains.account.reminders.unavailable':
+    'Die Einstellungen für Erinnerungen sind derzeit nicht verfügbar.',
   'housegains.account.about.privacy': 'Datenschutzerklärung',
   'housegains.account.about.terms': 'Nutzungsbedingungen',
   'housegains.account.about.support': 'Support',
+  'housegains.account.about.deleteAccountHelp': 'Hilfe zur Kontolöschung',
   'housegains.account.about.version': 'Version {version}',
   'housegains.account.about.openError': 'Dieser Link konnte nicht geöffnet werden.',
   'housegains.account.error.generic': 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',

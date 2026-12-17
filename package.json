@@ -8,6 +8,9 @@
   "workspaces": [
     "apps/*"
   ],
+  "patchedDependencies": {
+    "react-native-reanimated@4.1.7": "patches/react-native-reanimated@4.1.7.patch"
+  },
   "scripts": {
     "verify:flow": "bash scripts/flow/run.sh",
     "setup": "bash scripts/setup.sh",
@@ -15,6 +18,6 @@
     "mobile:start": "cd apps/mobile && bunx expo start",
     "mobile:android": "cd apps/mobile && bunx expo run:android",
     "mobile:ios": "cd apps/mobile && bunx expo run:ios",
-    "firebase:emulators": "cd apps/firebase && npx -y firebase-tools@14 emulators:start"
+    "firebase:emulators": "cd apps/firebase && npx --yes firebase-tools@15.36.0 emulators:start --project demo-housegains"
   }
 }

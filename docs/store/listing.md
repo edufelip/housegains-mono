@@ -42,7 +42,7 @@ SIMPLE, FAIR AND FREE
 - Optional reminders when your chore is due.
 - Six languages: English, Portuguese, Spanish, French, German and Italian.
 
-HouseGains asks for no location, contacts or photos. Read our privacy policy at https://housegains.app/privacy/
+HouseGains asks for no location, contacts or photos. Read our privacy policy at https://housegains.web.app/privacy/
 
 #### keywords
 household,roommates,couples,family,split,tasks,cleaning,shared,streak,ranking,reminders,gamified
@@ -78,7 +78,7 @@ SIMPLE, FAIR AND FREE
 - Optional reminders when your chore is due.
 - Six languages: English, Portuguese, Spanish, French, German and Italian.
 
-HouseGains asks for no location, contacts or photos. Read our privacy policy at https://housegains.app/privacy/
+HouseGains asks for no location, contacts or photos. Read our privacy policy at https://housegains.web.app/privacy/
 
 ## pt-BR
 
@@ -116,7 +116,7 @@ SIMPLES, JUSTO E GRÁTIS
 - Lembretes opcionais quando a sua tarefa vencer.
 - Seis idiomas: inglês, português, espanhol, francês, alemão e italiano.
 
-O HouseGains não pede localização, contatos nem fotos. Leia nossa política de privacidade em https://housegains.app/pt-BR/privacy/
+O HouseGains não pede localização, contatos nem fotos. Leia nossa política de privacidade em https://housegains.web.app/pt-BR/privacy/
 
 #### keywords
 casa,colegas,casal,família,dividir,rotina,limpeza,compartilhado,sequência,ranking,lembretes
@@ -152,7 +152,7 @@ SIMPLES, JUSTO E GRÁTIS
 - Lembretes opcionais quando a sua tarefa vencer.
 - Seis idiomas: inglês, português, espanhol, francês, alemão e italiano.
 
-O HouseGains não pede localização, contatos nem fotos. Leia nossa política de privacidade em https://housegains.app/pt-BR/privacy/
+O HouseGains não pede localização, contatos nem fotos. Leia nossa política de privacidade em https://housegains.web.app/pt-BR/privacy/
 
 ## es-ES
 
@@ -190,7 +190,7 @@ SENCILLO, JUSTO Y GRATIS
 - Recordatorios opcionales cuando una tarea está por vencer.
 - Seis idiomas: inglés, portugués, español, francés, alemán e italiano.
 
-HouseGains no pide ubicación, contactos ni fotos. Lee nuestra política de privacidad en https://housegains.app/es-ES/privacy/
+HouseGains no pide ubicación, contactos ni fotos. Lee nuestra política de privacidad en https://housegains.web.app/es-ES/privacy/
 
 #### keywords
 hogar,compañeros,pareja,familia,repartir,rutina,limpieza,compartido,racha,ranking,recordatorios
@@ -226,7 +226,7 @@ SENCILLO, JUSTO Y GRATIS
 - Recordatorios opcionales cuando una tarea está por vencer.
 - Seis idiomas: inglés, portugués, español, francés, alemán e italiano.
 
-HouseGains no pide ubicación, contactos ni fotos. Lee nuestra política de privacidad en https://housegains.app/es-ES/privacy/
+HouseGains no pide ubicación, contactos ni fotos. Lee nuestra política de privacidad en https://housegains.web.app/es-ES/privacy/
 
 ## fr-FR
 
@@ -264,7 +264,7 @@ SIMPLE, JUSTE ET GRATUIT
 - Rappels facultatifs avant l'échéance d'une tâche.
 - Six langues : anglais, portugais, espagnol, français, allemand et italien.
 
-HouseGains ne demande ni localisation, ni contacts, ni photos. Lisez notre politique de confidentialité sur https://housegains.app/fr-FR/privacy/
+HouseGains ne demande ni localisation, ni contacts, ni photos. Lisez notre politique de confidentialité sur https://housegains.web.app/fr-FR/privacy/
 
 #### keywords
 foyer,colocataires,couple,famille,partager,routine,ménage,partagé,série,classement,rappels
@@ -300,7 +300,7 @@ SIMPLE, JUSTE ET GRATUIT
 - Rappels facultatifs avant l'échéance d'une tâche.
 - Six langues : anglais, portugais, espagnol, français, allemand et italien.
 
-HouseGains ne demande ni localisation, ni contacts, ni photos. Lisez notre politique de confidentialité sur https://housegains.app/fr-FR/privacy/
+HouseGains ne demande ni localisation, ni contacts, ni photos. Lisez notre politique de confidentialité sur https://housegains.web.app/fr-FR/privacy/
 
 ## de-DE
 
@@ -338,7 +338,7 @@ EINFACH, FAIR UND KOSTENLOS
 - Optionale Erinnerungen, wenn eine Aufgabe fällig wird.
 - Sechs Sprachen: Englisch, Portugiesisch, Spanisch, Französisch, Deutsch und Italienisch.
 
-HouseGains fragt weder nach Standort, Kontakten noch Fotos. Unsere Datenschutzerklärung findest du unter https://housegains.app/de-DE/privacy/
+HouseGains fragt weder nach Standort, Kontakten noch Fotos. Unsere Datenschutzerklärung findest du unter https://housegains.web.app/de-DE/privacy/
 
 #### keywords
 Wohngemeinschaft,Mitbewohner,Paar,Familie,teilen,Routine,Putzen,Serie,Rangliste,Erinnerungen
@@ -374,7 +374,7 @@ EINFACH, FAIR UND KOSTENLOS
 - Optionale Erinnerungen, wenn eine Aufgabe fällig wird.
 - Sechs Sprachen: Englisch, Portugiesisch, Spanisch, Französisch, Deutsch und Italienisch.
 
-HouseGains fragt weder nach Standort, Kontakten noch Fotos. Unsere Datenschutzerklärung findest du unter https://housegains.app/de-DE/privacy/
+HouseGains fragt weder nach Standort, Kontakten noch Fotos. Unsere Datenschutzerklärung findest du unter https://housegains.web.app/de-DE/privacy/
 
 ## it-IT
 
@@ -412,7 +412,7 @@ SEMPLICE, GIUSTO E GRATIS
 - Promemoria facoltativi quando una faccenda sta per scadere.
 - Sei lingue: inglese, portoghese, spagnolo, francese, tedesco e italiano.
 
-HouseGains non chiede posizione, contatti né foto. Leggi la nostra informativa sulla privacy su https://housegains.app/it-IT/privacy/
+HouseGains non chiede posizione, contatti né foto. Leggi la nostra informativa sulla privacy su https://housegains.web.app/it-IT/privacy/
 
 #### keywords
 casa,coinquilini,coppia,famiglia,dividere,routine,pulizie,condiviso,serie,classifica,promemoria
@@ -448,7 +448,7 @@ SEMPLICE, GIUSTO E GRATIS
 - Promemoria facoltativi quando una faccenda sta per scadere.
 - Sei lingue: inglese, portoghese, spagnolo, francese, tedesco e italiano.
 
-HouseGains non chiede posizione, contatti né foto. Leggi la nostra informativa sulla privacy su https://housegains.app/it-IT/privacy/
+HouseGains non chiede posizione, contatti né foto. Leggi la nostra informativa sulla privacy su https://housegains.web.app/it-IT/privacy/
 
 ## Review and compliance (English)
 
@@ -469,7 +469,7 @@ Notes for review:
 - The app is free. It has no in-app purchases, no ads and no third-party tracking.
 - Push notifications are optional. The app asks for permission only after reminders are turned on.
 - Households are private. Only members of a household see its data.
-- Support: https://housegains.app/support/
+- Support: https://housegains.web.app/support/
 
 ### App Store privacy label
 Data linked to the user (purpose: App Functionality for all; used for tracking: No):
@@ -514,8 +514,8 @@ IARC (Google Play questionnaire):
 - Google Play: Productivity.
 
 ### URLs
-- Marketing URL: https://housegains.app/
-- Support URL: https://housegains.app/support/
-- Privacy Policy URL: https://housegains.app/privacy/
-- Terms of Service (license agreement, optional): https://housegains.app/terms/
-- Google Play account deletion URL: https://housegains.app/delete-account/
+- Marketing URL: https://housegains.web.app/
+- Support URL: https://housegains.web.app/support/
+- Privacy Policy URL: https://housegains.web.app/privacy/
+- Terms of Service (license agreement, optional): https://housegains.web.app/terms/
+- Google Play account deletion URL: https://housegains.web.app/delete-account/

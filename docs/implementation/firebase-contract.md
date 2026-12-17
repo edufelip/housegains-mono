@@ -7,18 +7,43 @@ local-only `HouseholdClient` adapter. Decided 2026-11-13.
 
 | Variant | Firebase project | iOS bundle | Android package |
 | --- | --- | --- | --- |
-| dev | `housegains-dev` | `com.housegains.app.dev` | `com.housegains.app.dev` |
-| prod | `housegains-prod` | `com.housegains.app` | `com.housegains.app` |
+| dev | HouseGains (`housegains`, `1096770967095`) | `com.housegains.app.dev` | `com.housegains.app.dev` |
+| release | HouseGains (`housegains`, `1096770967095`) | `com.housegains.app` | `com.housegains.app` |
+
+Both variants share Firebase Auth users, Firestore data, Cloud Functions, and
+Remote Config. Each native build requires a registered app for its bundle ID or
+package and matching native Firebase config from HouseGains. For QA on shared
+Firebase, use dedicated test accounts and households. Use emulators for tests
+that reset data or exercise destructive flows.
+
+The CLI aliases `default`, `dev`, and `prod` all select the live project `housegains`. Always specify `--project prod` for an approved deployment.
+Use `--project demo-housegains` for local emulators.
+
+Emulator tests use `demo-housegains` by default and require Auth and Firestore
+emulator hosts and a `demo-` project ID.
+
+The mobile client routes Auth, Firestore, and regional Functions to the local
+Emulator Suite before the React providers mount when the native Firebase project
+is `demo-housegains`, including Metro sessions started without the flag. The demo
+native files use a synthetic API key placeholder that passes the Firebase SDK's
+format check. If a development bundle sets `EXPO_PUBLIC_USE_FIREBASE_EMULATORS=1`
+with any other native project, JavaScript startup stops with instructions to
+export the flag and rebuild the dev app. In emulator mode the JavaScript client uses bundled picker styles
+without initializing or fetching Remote Config, skips messaging token operations
+and subscriptions, and leaves the Crashlytics JavaScript SDK unloaded. Account sign-out still clears
+the Firebase Auth session.
 
 Region for Functions: `us-central1`. Firestore: `(default)` database, `nam5`.
-Hosting serves `https://housegains.app` (prod) from `apps/firebase/hosting/public`.
+The Hosting target `site` maps to the primary site ID `housegains` and uses
+`apps/firebase/hosting/public`. The public domain is `https://housegains.web.app`.
+See [the legal page checks](legal-pages.md) for local verification, preview deployment and live checks.
 
 ## Repository layout
 
 ```
 apps/firebase/
   firebase.json            # firestore, functions, hosting, emulators
-  .firebaserc              # aliases: dev -> housegains-dev, prod -> housegains-prod
+  .firebaserc              # default, dev, and prod resolve to housegains
   firestore.rules
   firestore.indexes.json
   functions/               # TypeScript, Node 22, firebase-functions v6 (2nd gen)
@@ -32,6 +57,39 @@ apps/firebase/
 
 Firebase Auth providers: Apple, Google, Email/Password (Firebase sends the reset email).
 Every callable requires `request.auth`. `uid` is the member id everywhere.
+
+Google Sign-In uses the trimmed `EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID` when
+set. When it is blank, `apps/mobile/app.config.ts` reads the type-3 web client
+from the selected variant’s Android `google-services.json`, under that variant’s
+package entry. Expo embeds the resolved value in `extra.googleAuth.webClientId`
+for both iOS and Android. Config evaluation fails if a HouseGains variant cannot
+resolve a web client. The dev emulator config leaves the web client empty and
+hides Google Sign-In. CI and Android App Distribution pass the repository
+variable `EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID` to the release-package preflight.
+
+Run `python3 -B scripts/check_android_google_sign_in.py` from the repo root with
+Bun on PATH. It checks the Firebase project ID and number and requires both
+a type-3 web client and a type-1 Android client
+under the `com.housegains.app` entry in the production `google-services.json`.
+A configured web ID must match a type-3 client there. This strict check runs
+in a separate CI job and blocks Android App Distribution before signing, even
+for a dev APK. Its validation covers `com.housegains.app` only. Google Sign-In for
+`com.housegains.app.dev` requires its own Android OAuth client for the signing
+certificate in the shared project.
+
+On iOS, the Xcode Firebase phase uses Python 3 to match the production
+`REVERSED_CLIENT_ID` by scheme value. The derived Info.plist keeps
+the production callback for `prod` with `com.housegains.app` and substitutes
+the dev plist's callback for `dev` with `com.housegains.app.dev`. A mismatched
+pair gets neither callback. The offline `python3 -B scripts/check_ios_google_sign_in.py` check
+exercises the phase with fixtures and validates the native and Expo schemes.
+
+For iOS App Distribution, native Apple sign-in requires initialized Firebase
+Auth and the Apple provider enabled in the project targeted by the build.
+After sign-in, the app reads the user's own `users/{uid}` document and calls
+`ensureProfile` in `us-central1` if the document is missing. The iOS workflow
+checks Auth initialization only. Apple provider enablement and deployment of
+`ensureProfile` require separate verification.
 
 ## Data model (Firestore)
 
@@ -152,7 +210,7 @@ call takes `householdId` and fails `permission-denied` unless the caller is in `
 | `createHousehold` | `{name, icon, color, timeZone}` | `failed-precondition` if user already has a household. Creates household, creator member, invite (`meta/invite` + `inviteCodes`). Sets `users.householdId`. Returns `{householdId}`. |
 | `updateHousehold` | `{householdId, name, icon, color, weeklyGoalXp?}` | Creator only. |
 | `joinHousehold` | `{code}` | Uppercase/trim. `not-found` bad code; `failed-precondition` expired/revoked/full/already in a household; `resource-exhausted` if 12 members. Transaction increments `uses`. Returns `{householdId}`. New member docs start at `xpPeak: 0, levelFloor: 1`. |
-| `rotateInvite` | `{householdId}` | Creator only. Revokes old code, issues new one. |
+| `rotateInvite` | `{householdId}` | Creator only. Revokes the old code and issues a new one. If the metadata cannot identify the old code, rotation finds and revokes active codes belonging to this household. |
 | `saveChore` | `{householdId, chore}` | Creator only (v1). Create or update; validates subtasks (1..12, xp 1..100), bonusXp 0..200, assigneeIds ⊆ members. Regenerates future open instances (keeps instances with completions). Returns `{choreId}`. |
 | `setAssignments` | `{householdId, choreId, assigneeIds}` | Creator only. Updates chore + future open instances. |
 | `setChoreActive` | `{householdId, choreId, isActive}` | Creator only. Pausing deletes future untouched instances. |
@@ -167,8 +225,8 @@ call takes `householdId` and fails `permission-denied` unless the caller is in `
 | `postCompletion` | `{householdId, instanceId}` | Member who completed at least one subtask of a `done` instance. Idempotent by id. Returns `{postId, created, celebrations}` (the 2-Ganhos share earn, once per day). |
 | `ackCelebrations` | `{ids: string[]}` | Marks the caller's `users/{uid}/inbox/{id}` rows seen. 1..50 ids (`invalid-argument`); unknown ids and other users' rows are ignored. Returns `{ok, acknowledged}`. |
 | `setAwayWeeks` | `{householdId?, weekStarts: string[]}` | Away mode (gamification C7): future Mondays in the household time zone, at most 3 per calendar year (past away weeks count). Replaces the future list; stores `wallets/{uid}.streak.awayWeeks`. `invalid-argument` (format, not a Monday), `failed-precondition` (not in the future, yearly limit, no household), `permission-denied` (not a member). Returns `{weekStarts}`. |
-| `leaveHousehold` | `{householdId}` | Removes caller from `memberUids`, tombstones member doc, removes caller from chore and open-instance assignees, clears `users.householdId`. If the caller is the creator, ownership moves to the longest-standing remaining member. If nobody remains, the household and all subcollections and its invite codes are deleted. |
-| `removeMember` | `{householdId, uid}` | Creator only, not self. Same cleanup as leave for that uid. |
+| `leaveHousehold` | `{householdId}` | Removes caller from `memberUids`, tombstones member doc, removes caller from chore and open-instance assignees, clears `users.householdId`. If the caller is the creator, ownership moves to the longest-standing remaining admin or, if there is none, the longest-standing remaining member. If nobody remains, the household and all subcollections and its invite codes are deleted. |
+| `removeMember` | `{householdId, uid}` | Creator only, not self. Same cleanup as leave for that uid. Also revokes the current invite and issues a replacement. |
 | `reportContent` | `{householdId, kind, targetId, reason}` | Any member. Writes `reports/{id}`. |
 | `deleteAccount` | `{}` | Runs `leaveHousehold` logic if in a household, deletes `wallets/{uid}` with its ledger and `users/{uid}/inbox` (Zelo rows stay), deletes `users/{uid}`, then deletes the Auth user. Ledger and completion rows keep the uid; the tombstone gives them the name "Former member". |
 
@@ -209,8 +267,10 @@ Paths: `gamification/config` (the rule-set pointer, written by publish/rollback 
 - `closeWeeks` — every 60 minutes, for every household: close the finished week
   (moderation contract Part B) once local time passes Monday 03:00 of the following week
   — write `households/{hid}/weeks/{weekStart}` with `create()` (idempotent), then push
-  localized FCM ("Top member of the week" / "Wall of shame", pt-BR "Destaque da semana" /
-  "Mural da vergonha") only on the run that created the doc. Every run also expires open
+  localized FCM only on the run that created the doc. The top member notification is sent when
+  `topMember` is present. The anonymous household chore summary is sent when `wallOfShame`
+  is present and reports the totals of `missed` and `assignedDue` across the closed week's
+  `members`. Shared chores count once per assignee recorded in that week. Every run also expires open
   disputes past `expiresAt` (`status: 'expired'`, `instances.disputeStatus = 'expired'`,
   completions stand; a dispute whose instance is gone only has its own doc expired) whether or not a week closed that
   hour. The week close, the notifications, the hooks and the dispute expiry are isolated steps: one failing is logged
@@ -249,13 +309,16 @@ Paths: `gamification/config` (the rule-set pointer, written by publish/rollback 
 
 ### Admin site (target `admin`)
 
-A second Firebase Hosting site serves the gamification admin app (contract Part C10):
+The gamification admin app uses a separate Firebase Hosting target (contract Part C10).
 `firebase.json` maps hosting target `admin` to `apps/firebase/hosting/admin`, where the
 admin app's Vite build writes (Hosting only serves folders inside the Firebase project; a Vite + React +
-TypeScript SPA; every route rewrites to `/index.html`). The site ids are linked in
-`.firebaserc` (`housegains-admin-dev` / `housegains-admin-prod`; the main site is target
-`site`). The admin sites must be created in the Firebase console before the first
-`firebase deploy --only hosting:admin`. The app signs in with Firebase Auth (Google) and
+TypeScript SPA; every route rewrites to `/index.html`). The `admin` target is
+unbound in `.firebaserc`. Before an approved admin deployment, verify the admin
+site ID in the `housegains` project, create the site if needed, and bind that
+site ID to `admin`. Scope approved main-site deployments to `hosting:site`
+while the admin target is unbound.
+
+The app signs in with Firebase Auth (Google) and
 only ID tokens carrying the `admin: true` custom claim may call the `admin*` callables.
 
 ## Remote Config

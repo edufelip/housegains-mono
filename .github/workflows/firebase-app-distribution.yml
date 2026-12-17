@@ -1,9 +1,10 @@
 name: Firebase App Distribution
 
-# Manual only: builds the signed dev variant (com.housegains.app.dev) and uploads it to
-# Firebase App Distribution in the housegains-dev project.
+# Manual only: builds the signed dev variant (com.housegains.app.dev).
+# android-build-only saves the APK for verification before distribution.
+# Other choices upload to Firebase App Distribution in the housegains project.
 #
-# Needs the FIREBASE_SERVICE_ACCOUNT_JSON secret (a housegains-dev service account with the
+# Needs the FIREBASE_SERVICE_ACCOUNT_JSON secret (a housegains service account with the
 # "Firebase App Distribution Admin" role). Optional repo variable FIREBASE_TESTER_GROUPS is a
 # comma-separated list of App Distribution group aliases; when empty the release is uploaded
 # without notifying anyone.
@@ -12,11 +13,12 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Platform to build and upload
+        description: Platform to build (android-build-only saves the APK for verification)
         type: choice
         options:
           - both
           - android
+          - android-build-only
           - ios
         default: both
 
@@ -28,14 +30,13 @@ permissions:
   contents: read
 
 env:
-  FIREBASE_TOOLS_VERSION: 15.35.0
-  FIREBASE_ANDROID_APP_ID: 1:988651433934:android:4144650996abfff83a459f
-  FIREBASE_IOS_APP_ID: 1:988651433934:ios:1af966a3195281063a459f
+  FIREBASE_ANDROID_APP_ID: 1:1096770967095:android:f429ec5e7ba25ce207d1b2
+  FIREBASE_IOS_APP_ID: 1:1096770967095:ios:cdfc6b6f7cf10b1907d1b2
 
 jobs:
   android:
     name: Android dev APK
-    if: inputs.platform == 'both' || inputs.platform == 'android'
+    if: inputs.platform == 'both' || inputs.platform == 'android' || inputs.platform == 'android-build-only'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -44,9 +45,17 @@ jobs:
     env:
       APP_VARIANT: dev
       EXPO_PUBLIC_GOOGLE_OAUTH_ANDROID_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_ANDROID_CLIENT_ID }}
-      EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_WEB_CLIENT_ID }}
+      EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check Google OAuth web client configuration
+        shell: bash
+        run: |
+          if [[ ! ${EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID:-} =~ [^[:space:]] ]]; then
+            echo 'EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID Actions variable is missing or blank.' >&2
+            exit 1
+          fi
 
       - uses: actions/setup-java@v4
         with:
@@ -56,6 +65,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
+
+      - name: Check production Android Google Sign-In configuration
+        run: python3 -B ../../scripts/check_android_google_sign_in.py
 
       - name: Install dependencies
         working-directory: .
@@ -82,10 +94,11 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: housegains-dev-${{ github.run_number }}.apk
+          name: housegains-qa-${{ github.run_number }}.apk
           path: apps/mobile/android/app/build/outputs/apk/dev/release/*.apk
 
       - name: Upload to Firebase App Distribution
+        if: inputs.platform == 'both' || inputs.platform == 'android'
         env:
           SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
@@ -94,10 +107,19 @@ jobs:
           [[ -n "$SERVICE_ACCOUNT_JSON" ]] || { echo "FIREBASE_SERVICE_ACCOUNT_JSON secret is missing." >&2; exit 1; }
           printf '%s' "$SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          if ! jq -e '.project_id == "housegains" and (.client_email | endswith("@housegains.iam.gserviceaccount.com"))' "$GOOGLE_APPLICATION_CREDENTIALS" >/dev/null 2>&1; then
+            echo "FIREBASE_SERVICE_ACCOUNT_JSON must identify a housegains service account." >&2
+            exit 1
+          fi
+          echo "Verified housegains service account ownership."
           args=(--app "$FIREBASE_ANDROID_APP_ID" --release-notes "Dev build ${{ github.run_number }} (${GITHUB_SHA::7})")
           [[ -z "$TESTER_GROUPS" ]] || args+=(--groups "$TESTER_GROUPS")
           apk=$(ls android/app/build/outputs/apk/dev/release/*.apk | head -n 1)
-          npx --yes "firebase-tools@$FIREBASE_TOOLS_VERSION" appdistribution:distribute "$apk" "${args[@]}"
+          if ! npx --yes firebase-tools@15.36.0 appdistribution:distribute --project housegains "$apk" "${args[@]}" >/dev/null 2>&1; then
+            echo "Firebase App Distribution upload failed." >&2
+            exit 1
+          fi
+          echo "Firebase App Distribution upload succeeded."
 
       - name: Remove keys
         if: always()
@@ -114,12 +136,30 @@ jobs:
     env:
       APP_VARIANT: dev
       EXPO_PUBLIC_GOOGLE_OAUTH_IOS_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_IOS_CLIENT_ID }}
-      EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_WEB_CLIENT_ID }}
+      EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID }}
       ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
       TEAM_ID: L4N9Z3Z82V
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check Google OAuth web client configuration
+        shell: bash
+        run: |
+          if [[ ! ${EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID:-} =~ [^[:space:]] ]]; then
+            echo 'EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID Actions variable is missing or blank.' >&2
+            exit 1
+          fi
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Check iOS Google Sign-In configuration
+        run: python3 ../../scripts/check_ios_google_sign_in.py
+
+      - name: Check dev Firebase Auth initialization
+        run: python3 ../../scripts/check_dev_firebase_auth.py ios/HouseGains/Firebase/GoogleService-Info.dev.plist
 
       - name: Select Xcode 26
         shell: bash
@@ -128,10 +168,6 @@ jobs:
           xcode_app="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)"
           [[ -n "$xcode_app" ]] || { echo "Xcode 26 is not installed on this runner." >&2; exit 1; }
           echo "DEVELOPER_DIR=$xcode_app/Contents/Developer" >> "$GITHUB_ENV"
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
 
       - name: Install dependencies
         working-directory: .
@@ -198,7 +234,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: housegains-dev-${{ github.run_number }}.ipa
+          name: housegains-qa-${{ github.run_number }}.ipa
           path: ${{ runner.temp }}/export/*.ipa
 
       - name: Upload to Firebase App Distribution
@@ -210,10 +246,19 @@ jobs:
           [[ -n "$SERVICE_ACCOUNT_JSON" ]] || { echo "FIREBASE_SERVICE_ACCOUNT_JSON secret is missing." >&2; exit 1; }
           printf '%s' "$SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          if ! jq -e '.project_id == "housegains" and (.client_email | endswith("@housegains.iam.gserviceaccount.com"))' "$GOOGLE_APPLICATION_CREDENTIALS" >/dev/null 2>&1; then
+            echo "FIREBASE_SERVICE_ACCOUNT_JSON must identify a housegains service account." >&2
+            exit 1
+          fi
+          echo "Verified housegains service account ownership."
           args=(--app "$FIREBASE_IOS_APP_ID" --release-notes "Dev build ${{ github.run_number }} (${GITHUB_SHA::7})")
           [[ -z "$TESTER_GROUPS" ]] || args+=(--groups "$TESTER_GROUPS")
           ipa=$(ls "$RUNNER_TEMP"/export/*.ipa | head -n 1)
-          npx --yes "firebase-tools@$FIREBASE_TOOLS_VERSION" appdistribution:distribute "$ipa" "${args[@]}"
+          if ! npx --yes firebase-tools@15.36.0 appdistribution:distribute --project housegains "$ipa" "${args[@]}" >/dev/null 2>&1; then
+            echo "Firebase App Distribution upload failed." >&2
+            exit 1
+          fi
+          echo "Firebase App Distribution upload succeeded."
 
       - name: Upload build logs
         if: failure()

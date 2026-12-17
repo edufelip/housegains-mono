@@ -3,6 +3,7 @@ import auth from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
 import messaging from '@react-native-firebase/messaging';
 import { callFunction } from '@/features/firebase';
+import { firebaseEmulatorsEnabled } from '@/features/firebase/emulator-mode';
 import { reportReasonText } from './account-rules';
 import type { ReportKind, ReportReason } from './account-rules';
 
@@ -38,7 +39,7 @@ export async function deleteAccount(): Promise<void> {
 /** Drops this device's push token first (best effort), then signs out. */
 export async function signOut(): Promise<void> {
   const uid = auth().currentUser?.uid;
-  if (uid) {
+  if (uid && !firebaseEmulatorsEnabled) {
     void messaging()
       .getToken()
       .then((token) =>

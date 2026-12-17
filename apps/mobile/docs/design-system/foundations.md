@@ -33,7 +33,7 @@ Theme values:
 | `surface` | `#161B22` | `#FFFFFF` | `#FFFFFF` |
 | `text` | `#F0F6FC` | `#141414` | `#241E37` |
 | `muted` | `#8B949E` | `#414141` | `#5D566F` |
-| `primary` | `#76FF03` | `#2563EB` | `#6366F1` |
+| `primary` | `#76FF03` | `#2563EB` | `#585BDD` |
 | `onPrimary` | `#0D1117` | `#FFFFFF` | `#FFFFFF` |
 | `border` | `#30363D` | `#111111` | `#E4DFF0` |
 | `accent` | `#FF8A4C` | `#FBBF24` | `#F4B38E` |

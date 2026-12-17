@@ -1,13 +1,22 @@
 // Crash reporting: collection on in release only, and an error boundary with a localized fallback.
 // Crash reports are not linked to a user (no setCrashlyticsUser), matching the privacy label.
-import crashlytics from '@react-native-firebase/crashlytics';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Label, Screen } from '@/components/housegains/ui';
+import { firebaseEmulatorsEnabled } from '@/features/firebase/emulator-mode';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 
-void crashlytics()
-  .setCrashlyticsCollectionEnabled(!__DEV__)
-  .catch(() => undefined);
+// Importing the SDK on native installs global error and rejection handlers.
+const crashlytics = firebaseEmulatorsEnabled
+  ? undefined
+  : (
+      require('@react-native-firebase/crashlytics') as typeof import('@react-native-firebase/crashlytics')
+    ).default;
+
+if (crashlytics) {
+  void crashlytics()
+    .setCrashlyticsCollectionEnabled(!__DEV__)
+    .catch(() => undefined);
+}
 
 function CrashFallback() {
   const { t } = useHouseGainsTranslation();
@@ -37,7 +46,7 @@ export class HouseGainsCrashBoundary extends Component<
   }
 
   componentDidCatch(error: Error, _info: ErrorInfo): void {
-    crashlytics().recordError(error);
+    crashlytics?.().recordError(error);
   }
 
   render() {

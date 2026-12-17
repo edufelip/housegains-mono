@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { CompletionBadges } from '@/features/gamification/completion-badges';
@@ -70,6 +70,15 @@ function getUndoDeadline(completion: Completion): number {
   return Date.parse(completion.completedAt) + UNDO_WINDOW_MS;
 }
 
+type DisplayDeadlines = Map<Completion['id'], { deadline: number; completedAt: string }>;
+
+function displayRemaining(completion: Completion, deadlines: DisplayDeadlines, now: number) {
+  const anchor = deadlines.get(completion.id);
+  const deadline =
+    anchor?.completedAt === completion.completedAt ? anchor.deadline : getUndoDeadline(completion);
+  return Math.min(UNDO_WINDOW_MS, deadline - now);
+}
+
 function isUndoAvailable(completion: Completion, memberId: string, now: number): boolean {
   const completedAt = Date.parse(completion.completedAt);
   return (
@@ -79,25 +88,52 @@ function isUndoAvailable(completion: Completion, memberId: string, now: number):
   );
 }
 
-function useEligibilityClock(instance: Instance, memberId: string) {
-  const [now, setNow] = useState(() => Date.now());
+function useEligibilityClock(instance: Instance, memberId: string, retired: boolean) {
+  const [, setTick] = useState(0);
+  const [displayDeadlines, setDisplayDeadlines] = useState<DisplayDeadlines>(() => new Map());
+  const now = Date.now();
 
   useEffect(() => {
-    const transitions = [Date.parse(instance.dueAt)];
+    const observedAt = Date.now();
+    setDisplayDeadlines((previous) => {
+      // Anchor future-dated receipts once for display. Eligibility still uses the receipt deadline.
+      const next: typeof previous = new Map();
+      for (const completion of instance.completions) {
+        if (completion.memberId !== memberId) continue;
+        const existing = previous.get(completion.id);
+        if (existing?.completedAt === completion.completedAt) {
+          next.set(completion.id, existing);
+        } else if (Date.parse(completion.completedAt) > observedAt) {
+          next.set(completion.id, {
+            deadline: observedAt + UNDO_WINDOW_MS,
+            completedAt: completion.completedAt,
+          });
+        }
+      }
+      return next.size === 0 && previous.size === 0 ? previous : next;
+    });
+  }, [instance.completions, memberId]);
+
+  const dueAt = Date.parse(instance.dueAt);
+  let nextTransition = dueAt > now ? dueAt : Infinity;
+  if (!retired) {
     for (const completion of instance.completions) {
-      if (completion.memberId === memberId) transitions.push(getUndoDeadline(completion) + 1);
+      if (isUndoAvailable(completion, memberId, now)) {
+        const remaining = displayRemaining(completion, displayDeadlines, now);
+        const nextTick = remaining > 0 ? now + (remaining % 1000 || 1000) : Infinity;
+        nextTransition = Math.min(nextTransition, nextTick, getUndoDeadline(completion) + 1);
+      }
     }
-    const nextTransition = transitions
-      .filter((timestamp) => Number.isFinite(timestamp) && timestamp > now)
-      .sort((left, right) => left - right)[0];
-    if (nextTransition === undefined) return undefined;
+  }
 
-    const delay = Math.min(MAX_TIMEOUT_MS, Math.max(1, nextTransition - now));
-    const timer = setTimeout(() => setNow(Date.now()), delay);
+  useEffect(() => {
+    if (!Number.isFinite(nextTransition)) return;
+    const delay = Math.min(MAX_TIMEOUT_MS, Math.max(1, nextTransition - Date.now()));
+    const timer = setTimeout(() => setTick((tick) => tick + 1), delay);
     return () => clearTimeout(timer);
-  }, [instance.completions, instance.dueAt, memberId, now]);
+  }, [now, nextTransition]);
 
-  return now;
+  return { now, displayDeadlines };
 }
 
 function formatDateTime(value: string, locale: string): string {
@@ -188,12 +224,20 @@ export function ChoreDetailScreen({
 }: ChoreDetailScreenProps) {
   const { themeId, tokens } = useAppearance();
   const { t, locale } = useHouseGainsTranslation();
-  const now = useEligibilityClock(instance, currentMember.id);
-  const { pending, actionError, run } = usePendingActions();
-  const progress = progressFor(instance);
-  const isPastDue = instance.status !== 'done' && Date.parse(instance.dueAt) <= now;
+  const { width, fontScale } = useWindowDimensions();
+  const availableWidth = Math.min(width, tokens.layout.maxContentWidth);
+  // Use the available width at the current text scale to keep headings readable.
+  const needsMoreTitleRoom = availableWidth / fontScale < 180;
   // A retired instance (its chore was deleted or paused) is a read-only history record.
   const retired = isRetiredInstance(instance);
+  const { now, displayDeadlines } = useEligibilityClock(instance, currentMember.id, retired);
+  const { pending, actionError, run } = usePendingActions();
+  const progress = progressFor(instance);
+  const progressLabel = t('housegains.screens.choreDetail.progress', {
+    done: progress.count,
+    total: progress.total,
+  });
+  const isPastDue = instance.status !== 'done' && Date.parse(instance.dueAt) <= now;
   const isClosed = isPastDue;
   const ownCompletions = instance.completions.filter(
     (completion) => completion.memberId === currentMember.id,
@@ -206,7 +250,11 @@ export function ChoreDetailScreen({
     instance.completions.map((completion) => [completion.subtaskId, completion]),
   );
   const shouldShowError = hasError || actionError;
+  const arcade = themeId === 'arcade';
   const sticker = themeId === 'sticker';
+  const soft = themeId === 'soft';
+  const xpColor = arcade ? tokens.muted : tokens.text;
+  const statusColor = arcade ? tokens.danger : tokens.text;
   const [reportingChore, setReportingChore] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [partialOpen, setPartialOpen] = useState(false);
@@ -279,7 +327,7 @@ export function ChoreDetailScreen({
             })}
           </Label>
           {isPastDue ? (
-            <Label variant="caption" style={{ color: tokens.danger, fontWeight: '700' }}>
+            <Label variant="caption" style={{ color: statusColor, fontWeight: '700' }}>
               {t('housegains.screens.choreDetail.pastDue')}
             </Label>
           ) : null}
@@ -287,7 +335,7 @@ export function ChoreDetailScreen({
       </View>
 
       <View style={{ gap: 4 }}>
-        <Label variant="title">
+        <Label accessibilityRole="header" variant={needsMoreTitleRoom ? 'heading' : 'title'}>
           {t('housegains.screens.choreDetail.title', {
             chore: `${instance.choreSnapshot?.icon ?? chore.icon} ${choreDisplayName({ ...chore, ...instance.choreSnapshot }, t)}`,
           })}
@@ -298,18 +346,18 @@ export function ChoreDetailScreen({
       <Card style={{ backgroundColor: tokens.primary, gap: 12 }}>
         <View
           style={{
-            alignItems: 'flex-end',
-            flexDirection: 'row',
-            flexWrap: 'wrap',
+            alignItems: needsMoreTitleRoom ? 'stretch' : 'flex-end',
+            flexDirection: needsMoreTitleRoom ? 'column' : 'row',
+            flexWrap: needsMoreTitleRoom ? 'nowrap' : 'wrap',
             justifyContent: 'space-between',
             gap: 4,
           }}
         >
-          <Label variant="heading" style={{ color: tokens.onPrimary }}>
-            {t('housegains.screens.choreDetail.progress', {
-              done: progress.count,
-              total: progress.total,
-            })}
+          <Label
+            variant={needsMoreTitleRoom ? 'body' : 'heading'}
+            style={{ color: tokens.onPrimary }}
+          >
+            {progressLabel}
           </Label>
           <Label variant="caption" style={{ color: tokens.onPrimary, fontWeight: '700' }}>
             {t('housegains.screens.choreDetail.xpPaid', {
@@ -319,12 +367,10 @@ export function ChoreDetailScreen({
           </Label>
         </View>
         <View
-          accessibilityLabel={t('housegains.screens.choreDetail.progress', {
-            done: progress.count,
-            total: progress.total,
-          })}
+          accessibilityLabel={progressLabel}
           accessibilityRole="progressbar"
           accessibilityValue={{ min: 0, max: progress.total, now: progress.count }}
+          accessible
           style={{ flexDirection: 'row', gap: 6 }}
         >
           {instance.subtasks.map((subtask) => {
@@ -371,16 +417,24 @@ export function ChoreDetailScreen({
             pending.has(`undo:${subtask.id}`) || pending.has(`complete:${subtask.id}`);
           const canUndo =
             !retired && completion ? isUndoAvailable(completion, currentMember.id, now) : false;
+          const remaining = completion ? displayRemaining(completion, displayDeadlines, now) : 0;
           const undoExpired = !retired && completion?.memberId === currentMember.id && !canUndo;
           const doneLabel = t('housegains.screens.choreDetail.doneButton', { xp: subtask.xp });
 
           return (
             <Card
               key={subtask.id}
-              style={{ gap: 10, padding: 14 }}
+              style={{ gap: tokens.spacing.sm }}
               testID={`housegains.choreDetail.subtask.${subtask.id}`}
             >
-              <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
+              <View
+                style={{
+                  alignItems: needsMoreTitleRoom ? 'stretch' : 'center',
+                  flexDirection: needsMoreTitleRoom ? 'column' : 'row',
+                  gap: tokens.spacing.md,
+                }}
+                testID={`housegains.choreDetail.subtask.${subtask.id}.summary`}
+              >
                 {member ? (
                   <MemberBadge
                     accessibilityLabel={member.name}
@@ -401,11 +455,18 @@ export function ChoreDetailScreen({
                     }}
                   />
                 )}
-                <View style={{ flex: 1, gap: 1 }}>
-                  <Label variant="heading">{subtaskDisplayName(subtask, t)}</Label>
+                <View style={{ flex: needsMoreTitleRoom ? undefined : 1, gap: 1 }}>
+                  <Label
+                    accessibilityRole="header"
+                    style={needsMoreTitleRoom ? { fontWeight: '700' } : undefined}
+                    variant={needsMoreTitleRoom ? 'body' : 'heading'}
+                  >
+                    {subtaskDisplayName(subtask, t)}
+                  </Label>
                   {completion ? (
                     <Label
                       variant="caption"
+                      style={{ color: xpColor }}
                       testID={`housegains.choreDetail.subtask.${subtask.id}.receipt`}
                     >
                       {t('housegains.screens.choreDetail.completedByAt', {
@@ -416,14 +477,14 @@ export function ChoreDetailScreen({
                       })}
                     </Label>
                   ) : (
-                    <Label variant="caption">
+                    <Label variant="caption" style={{ color: xpColor }}>
                       {t('housegains.screens.choreDetail.openSubtask', { xp: subtask.xp })}
                     </Label>
                   )}
                   {completion?.isAssist ? (
                     <Label
                       variant="caption"
-                      style={{ color: tokens.accent, fontWeight: '700' }}
+                      style={{ color: arcade ? tokens.accent : tokens.text, fontWeight: '700' }}
                       testID={`housegains.choreDetail.subtask.${subtask.id}.assist`}
                     >
                       {t('housegains.screens.choreDetail.assist')}
@@ -438,73 +499,77 @@ export function ChoreDetailScreen({
                     </Label>
                   ) : null}
                 </View>
-                {completion || retired ? null : (
-                  <Pressable
-                    accessibilityLabel={doneLabel}
-                    accessibilityRole="button"
-                    accessibilityState={{
-                      disabled: isClosed || instance.status === 'done' || isPending,
-                    }}
-                    disabled={isClosed || instance.status === 'done' || isPending}
-                    onPress={() =>
-                      void run(`complete:${subtask.id}`, () => onComplete(instance.id, subtask.id))
-                    }
-                    style={({ pressed }) => ({
-                      alignItems: 'center',
-                      backgroundColor: sticker ? tokens.accent : tokens.primary,
-                      borderColor: tokens.border,
-                      borderRadius: tokens.radius,
-                      borderWidth: tokens.borderWidth,
-                      elevation:
-                        isClosed || instance.status === 'done' || isPending
-                          ? 0
-                          : tokens.shadow.elevation,
-                      justifyContent: 'center',
-                      minHeight: 48,
-                      minWidth: 104,
-                      opacity:
-                        isClosed || instance.status === 'done' || isPending
-                          ? 0.52
-                          : pressed
-                            ? 0.88
-                            : 1,
-                      paddingHorizontal: 12,
-                      paddingVertical: 9,
-                      shadowColor: tokens.shadow.color,
-                      shadowOffset: tokens.shadow.offset,
-                      shadowOpacity:
-                        isClosed || instance.status === 'done' || isPending
-                          ? 0
-                          : tokens.shadow.opacity,
-                      shadowRadius: tokens.shadow.radius,
-                    })}
-                    testID={`housegains.choreDetail.done.${subtask.id}`}
-                  >
-                    <Label
-                      style={{
-                        color: sticker ? tokens.text : tokens.onPrimary,
-                        fontWeight: '800',
-                        textAlign: 'center',
-                      }}
-                    >
-                      {doneLabel}
-                    </Label>
-                  </Pressable>
-                )}
               </View>
-              {canUndo && completion ? (
-                <Button
-                  disabled={isPending}
+              {completion ? (
+                canUndo ? (
+                  <Button
+                    disabled={isPending}
+                    onPress={() =>
+                      void run(`undo:${subtask.id}`, () => onUndo(instance.id, subtask.id))
+                    }
+                    testID={`housegains.choreDetail.undo.${subtask.id}`}
+                    title={
+                      remaining > 0
+                        ? t('housegains.screens.choreDetail.undoRemaining', {
+                            time: formatRemaining(remaining),
+                          })
+                        : t('housegains.screens.choreDetail.undoButton')
+                    }
+                    variant="secondary"
+                  />
+                ) : null
+              ) : retired ? null : (
+                <Pressable
+                  accessibilityLabel={doneLabel}
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    disabled: isClosed || instance.status === 'done' || isPending,
+                  }}
+                  disabled={isClosed || instance.status === 'done' || isPending}
                   onPress={() =>
-                    void run(`undo:${subtask.id}`, () => onUndo(instance.id, subtask.id))
+                    void run(`complete:${subtask.id}`, () => onComplete(instance.id, subtask.id))
                   }
-                  testID={`housegains.choreDetail.undo.${subtask.id}`}
-                  title={t('housegains.screens.choreDetail.undoRemaining', {
-                    time: formatRemaining(getUndoDeadline(completion) - now),
+                  style={({ pressed }) => ({
+                    alignItems: 'center',
+                    backgroundColor: sticker ? tokens.accent : tokens.primary,
+                    borderColor: tokens.border,
+                    borderRadius: tokens.radius,
+                    borderWidth: tokens.borderWidth,
+                    elevation:
+                      isClosed || instance.status === 'done' || isPending
+                        ? 0
+                        : tokens.shadow.elevation,
+                    justifyContent: 'center',
+                    minHeight: 48,
+                    opacity:
+                      isClosed || instance.status === 'done' || isPending
+                        ? 0.52
+                        : pressed
+                          ? 0.88
+                          : 1,
+                    paddingHorizontal: 12,
+                    paddingVertical: 9,
+                    shadowColor: tokens.shadow.color,
+                    shadowOffset: tokens.shadow.offset,
+                    shadowOpacity:
+                      isClosed || instance.status === 'done' || isPending
+                        ? 0
+                        : tokens.shadow.opacity,
+                    shadowRadius: tokens.shadow.radius,
                   })}
-                  variant="secondary"
-                />
-              ) : null}
+                  testID={`housegains.choreDetail.done.${subtask.id}`}
+                >
+                  <Label
+                    style={{
+                      color: sticker ? tokens.text : tokens.onPrimary,
+                      fontWeight: '800',
+                      textAlign: 'center',
+                    }}
+                  >
+                    {doneLabel}
+                  </Label>
+                </Pressable>
+              )}
             </Card>
           );
         })}
@@ -524,7 +589,7 @@ export function ChoreDetailScreen({
       {instance.bonusXp > 0 ? (
         instance.status === 'done' ? (
           <Card
-            style={{ backgroundColor: tokens.success }}
+            style={soft ? { borderColor: tokens.success } : { backgroundColor: tokens.success }}
             testID="housegains.choreDetail.bonusAwarded"
           >
             <Label style={{ fontWeight: '700' }}>
@@ -596,7 +661,7 @@ export function ChoreDetailScreen({
               name="person-outline"
               size={tokens.iconSize.md}
             />
-            <Label style={{ color: tokens.danger, fontWeight: '700' }}>
+            <Label style={{ color: statusColor, fontWeight: '700' }}>
               {t('housegains.screens.choreDetail.conflictNote')}
             </Label>
           </View>
@@ -787,6 +852,7 @@ export function CelebrationScreen({
   const postPending = useRef(false);
   const sticker = themeId === 'sticker';
   const soft = themeId === 'soft';
+  const xpColor = themeId === 'arcade' ? tokens.muted : tokens.text;
   const breakdown = deriveContributorBreakdown(instance, members);
   const allocatedBonus = instance.bonusAwards[currentMember.id] ?? 0;
   const shouldShowError = hasError || postState === 'error';
@@ -902,7 +968,12 @@ export function CelebrationScreen({
             textAlign: 'center',
           }}
         >
-          {t('housegains.screens.celebration.contributors', { count: breakdown.length })}
+          {t(
+            breakdown.length === 1
+              ? 'housegains.screens.celebration.contributor'
+              : 'housegains.screens.celebration.contributors',
+            { count: breakdown.length },
+          )}
         </Label>
       </View>
 
@@ -952,14 +1023,15 @@ export function CelebrationScreen({
                   const subtask = instance.subtasks.find(
                     (candidate) => candidate.id === completion.subtaskId,
                   );
-                  const taskName =
-                    subtask?.name ?? t('housegains.screens.celebration.unknownSubtask');
+                  const taskName = subtask
+                    ? subtaskDisplayName(subtask, t)
+                    : t('housegains.screens.celebration.unknownSubtask');
                   const copy = t('housegains.screens.celebration.subtaskXp', {
                     subtask: taskName,
                     xp: completion.xp,
                   });
                   return (
-                    <Label key={completion.id} variant="caption">
+                    <Label key={completion.id} style={{ color: xpColor }} variant="caption">
                       {completion.isAssist
                         ? `${copy} · ${t('housegains.screens.choreDetail.assist')}`
                         : copy}
@@ -970,6 +1042,7 @@ export function CelebrationScreen({
               {instance.bonusXp > 0 || entry.bonus > 0 ? (
                 <Label
                   variant="caption"
+                  style={{ color: xpColor }}
                   testID={`housegains.celebration.contributor.${entry.memberId}.bonus`}
                 >
                   {t('housegains.screens.celebration.bonusShare', { bonus: entry.bonus })}

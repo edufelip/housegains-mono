@@ -85,7 +85,7 @@ export function AuthProvider({ children }: PropsWithChildren): React.JSX.Element
         let creatingProfile = false;
         try {
           const profile = await firestore().collection('users').doc(user.uid).get();
-          creatingProfile = !profile.exists;
+          creatingProfile = !profile.exists();
           if (creatingProfile) await ensureProfile(user, pendingDisplayName);
           if (auth().currentUser?.uid !== user.uid) return;
           setSignInProblem(null);

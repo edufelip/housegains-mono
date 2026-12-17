@@ -120,6 +120,7 @@ export const gamificationEnUS = {
   'housegains.gamification.streak.weeks.empty': 'Your first closed week will show up here.',
   'housegains.gamification.streak.folgas.title': 'Rest passes',
   'housegains.gamification.streak.folgas.count': '{count} available',
+  'housegains.gamification.streak.folgas.countOne': '{count} available',
   'housegains.gamification.streak.folgas.hint':
     'A rest pass keeps your streak alive when you miss a week. You earn one every {weeks} counted weeks.',
   'housegains.gamification.streak.folgas.progress':
@@ -161,6 +162,7 @@ export const gamificationEnUS = {
     'Level {level}, {percent}% of the way to level {next}',
   'housegains.gamification.wallet.achievements.title': 'Achievements',
   'housegains.gamification.wallet.achievements.count': '{count} unlocked',
+  'housegains.gamification.wallet.achievements.countOne': '{count} unlocked',
   'housegains.gamification.wallet.achievements.empty':
     'Your first achievement is waiting. Keep completing steps.',
   'housegains.gamification.wallet.ledger.title': 'Recent activity',
@@ -189,6 +191,8 @@ export const gamificationEnUS = {
   'housegains.gamification.organizer.streakNone':
     'Keep 60% of chores on time in a week to start the streak.',
   'housegains.gamification.organizer.streakBroken': 'The streak is resting. Record: {count} weeks.',
+  'housegains.gamification.organizer.streakBrokenOne':
+    'The streak is resting. Record: {count} week.',
   'housegains.gamification.organizer.achievementsTitle': 'Organizer achievements',
   'housegains.gamification.organizer.achievementsEmpty': 'No organizer achievements yet.',
   'housegains.gamification.organizer.health.title': 'On time recently',

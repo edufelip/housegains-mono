@@ -1,8 +1,16 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { Linking, Share, View as MockCamera } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ThemeProvider } from '@/features/appearance';
+import appConfig from '@/app.config';
+import { contrastRatio, getThemeTokens, ThemeProvider } from '@/features/appearance';
 import { AuthContext, type AuthValue } from '@/features/auth';
 import { HouseGainsApp } from '@/features/housegains-screens';
+import {
+  AssignChoresScreen,
+  InviteHousematesScreen,
+} from '@/features/housegains-screens/household-flow-screens';
 import {
   CATALOG,
   type Chore,
@@ -12,7 +20,10 @@ import {
   type Member,
 } from '@/features/household';
 import { HouseholdContext } from '@/features/household/household-provider';
+import { translateHouseGains } from '@/localization/housegains/catalog';
 import { LocaleProvider } from '@/localization/locale-context';
+import type * as ExpoConstantsModule from 'expo-constants';
+import type { ReactNode } from 'react';
 
 const NOW = '2026-11-13T12:00:00.000Z';
 const metrics = {
@@ -20,6 +31,10 @@ const metrics = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
+let mockCameraGranted = false;
+let mockThemeId = 'arcade';
+let mockLocale = 'en-US';
+let mockExpoConfig: ReturnType<typeof appConfig> | undefined;
 let mockRouteParams: { code?: string | string[] } = {};
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -27,9 +42,9 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   default: {
     getItem: jest.fn(async (key: string) =>
       key === 'housegains.appearance.v1'
-        ? JSON.stringify({ version: 1, themeId: 'arcade' })
+        ? JSON.stringify({ version: 1, themeId: mockThemeId })
         : key === 'app.language.override'
-          ? 'en-US'
+          ? mockLocale
           : null,
     ),
     setItem: jest.fn(async () => undefined),
@@ -41,9 +56,26 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockRouteParams,
 }));
 
+jest.mock('expo-constants', () => {
+  const actual = jest.requireActual<typeof ExpoConstantsModule>('expo-constants');
+  return {
+    __esModule: true,
+    ...actual,
+    default: {
+      ...actual.default,
+      get expoConfig() {
+        return mockExpoConfig ?? actual.default.expoConfig;
+      },
+    },
+  };
+});
+
 jest.mock('expo-camera', () => ({
-  CameraView: 'View',
-  useCameraPermissions: () => [{ granted: false }, jest.fn(async () => ({ granted: false }))],
+  CameraView: (props: object) => <MockCamera {...props} testID="mock-camera" />,
+  useCameraPermissions: () => [
+    { granted: mockCameraGranted },
+    jest.fn(() => Promise.resolve({ granted: mockCameraGranted })),
+  ],
 }));
 
 jest.mock('expo-clipboard', () => ({
@@ -144,23 +176,48 @@ function signedIn(): AuthValue {
   };
 }
 
-function renderApp(model: HouseholdViewModel) {
-  return render(appTree(model));
-}
-
-function appTree(model: HouseholdViewModel) {
+function screenTree(children: ReactNode) {
   return (
     <SafeAreaProvider initialMetrics={metrics}>
       <LocaleProvider>
-        <ThemeProvider>
-          <AuthContext.Provider value={signedIn()}>
-            <HouseholdContext.Provider value={model}>
-              <HouseGainsApp />
-            </HouseholdContext.Provider>
-          </AuthContext.Provider>
-        </ThemeProvider>
+        <ThemeProvider>{children}</ThemeProvider>
       </LocaleProvider>
     </SafeAreaProvider>
+  );
+}
+
+async function renderScreen(children: ReactNode) {
+  return render(screenTree(children));
+}
+
+function appTree(model: HouseholdViewModel) {
+  return screenTree(
+    <AuthContext.Provider value={signedIn()}>
+      <HouseholdContext.Provider value={model}>
+        <HouseGainsApp />
+      </HouseholdContext.Provider>
+    </AuthContext.Provider>,
+  );
+}
+
+async function renderApp(model: HouseholdViewModel) {
+  return render(appTree(model));
+}
+
+async function renderInvite(
+  invite: Household['invite'],
+  onRegenerate = jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+) {
+  return renderScreen(
+    <InviteHousematesScreen
+      household={{ ...household, invite }}
+      currentMember={me}
+      returnTo="settings"
+      onBack={jest.fn()}
+      onSkip={jest.fn()}
+      onRegenerate={onRegenerate}
+      hasError={false}
+    />,
   );
 }
 
@@ -189,9 +246,99 @@ beforeEach(() => {
     ],
   });
   mockRouteParams = {};
+  mockThemeId = 'arcade';
+  mockLocale = 'en-US';
+  mockExpoConfig = undefined;
+  mockCameraGranted = false;
 });
 
 afterEach(() => jest.useRealTimers());
+
+describe('Settings account deletion help', () => {
+  it.each([
+    ['en-US', 'Delete your HouseGains account', 'Delete in the app', 'Delete by email'],
+    ['pt-BR', 'Exclua sua conta do HouseGains', 'Excluir pelo app', 'Excluir por e-mail'],
+    ['es-ES', 'Elimina tu cuenta de HouseGains', 'Eliminar desde la app', 'Eliminar por correo'],
+    [
+      'fr-FR',
+      'Supprimer votre compte HouseGains',
+      "Supprimer depuis l'application",
+      'Supprimer par e-mail',
+    ],
+    ['de-DE', 'Dein HouseGains-Konto löschen', 'In der App löschen', 'Per E-Mail löschen'],
+    ['it-IT', 'Elimina il tuo account HouseGains', "Elimina dall'app", 'Elimina via email'],
+  ] as const)(
+    'opens %s help separately from review and recovers after a failed opening',
+    async (locale, heading, inApp, byEmail) => {
+      mockLocale = locale;
+      const environment = jest.replaceProperty(process, 'env', {
+        NODE_ENV: 'test',
+        APP_VARIANT: 'prod',
+        EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: 'unused-test-client',
+      });
+      try {
+        const projectRoot = resolve(__dirname, '../..');
+        mockExpoConfig = appConfig({
+          config: { name: 'HouseGains', slug: 'housegains' },
+          projectRoot,
+          staticConfigPath: resolve(projectRoot, 'app.json'),
+          packageJsonPath: resolve(projectRoot, 'package.json'),
+        });
+      } finally {
+        environment.restore();
+      }
+      expect(mockExpoConfig.extra?.deleteAccountUrl).toBe(
+        'https://housegains.web.app/delete-account/',
+      );
+      const t = (key: string) => translateHouseGains(locale, key);
+      const open = jest
+        .spyOn(Linking, 'openURL')
+        .mockRejectedValueOnce(new Error('No app can open this URL'))
+        .mockResolvedValue(true);
+
+      const view = await renderApp(fakeModel());
+      await fireEvent.press(await findByTestId(view, 'housegains.dock.arcade.me'));
+      const about = await findByTestId(view, 'housegains.settings.about');
+      const help = within(about).getByTestId('housegains.settings.about.deleteAccountHelp');
+      expect(help).toHaveTextContent(t('housegains.account.about.deleteAccountHelp'));
+      const error = t('housegains.account.about.openError');
+      const prefix = locale === 'en-US' ? '' : `/${locale}`;
+      const expectedUrl = `https://housegains.web.app${prefix}/delete-account/`;
+
+      await fireEvent.press(help);
+      expect(await view.findByText(error)).toBeTruthy();
+      expect(view.queryByTestId('housegains.deleteAccount')).toBeNull();
+
+      await fireEvent.press(help);
+      await waitFor(() => expect(view.queryByText(error)).toBeNull());
+      expect(open.mock.calls).toEqual([[expectedUrl], [expectedUrl]]);
+      expect(view.queryByTestId('housegains.deleteAccount')).toBeNull();
+
+      const opened = new URL(open.mock.calls[1][0]);
+      const html = readFileSync(
+        resolve(__dirname, '../../../firebase/hosting/public', `.${opened.pathname}index.html`),
+        'utf8',
+      );
+      expect(html).toContain(`<html lang="${locale}">`);
+      expect(html).toContain(`<h1>${heading}</h1>`);
+      expect(html).toContain(`<h2>${inApp}</h2>`);
+      expect(html).toContain(`<h2>${byEmail}</h2>`);
+      expect(html).toMatch(
+        /href="mailto:eduardofelipi@gmail\.com\?subject=[^"]+">eduardofelipi@gmail\.com<\/a>/,
+      );
+
+      await fireEvent.press(view.getByTestId('housegains.settings.deleteAccount'));
+      expect(await findByTestId(view, 'housegains.deleteAccount')).toBeTruthy();
+      expect(view.getByText(t('housegains.account.delete.title'))).toBeTruthy();
+      expect(view.getByTestId('housegains.deleteAccount.confirm')).toBeTruthy();
+      expect(view.queryByTestId('housegains.settings.about')).toBeNull();
+      expect(open).toHaveBeenCalledTimes(2);
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.cancel'));
+      expect(await findByTestId(view, 'housegains.settings.about')).toBeTruthy();
+      expect(view.queryByTestId('housegains.deleteAccount')).toBeNull();
+    },
+  );
+});
 
 describe('HouseGains signed-in flow', () => {
   test('completing a chore step on today’s dashboard calls completeSubtask with the instance and step', async () => {
@@ -235,6 +382,167 @@ describe('HouseGains signed-in flow', () => {
     await findByTestId(view, 'housegains.join');
   });
 });
+
+describe('HouseGains invitations', () => {
+  const joinModel = {
+    household: null,
+    instances: [],
+    chores: [],
+    setupComplete: false,
+  };
+  const previewCopy = 'Join to see this household’s members and chores.';
+
+  test('shows the post-join preview only for a valid code and displays the provider rejection until edit', async () => {
+    mockRouteParams = { code: 'HG7K2P' };
+    const providerMessage = 'This invite has expired. Ask for a new code.';
+    const joinHousehold = jest.fn().mockRejectedValueOnce(new Error(providerMessage));
+    const view = await renderApp(fakeModel({ ...joinModel, joinHousehold }));
+    const input = await findByTestId(view, 'housegains.join.codeInput');
+    const submit = view.getByTestId('housegains.join.submit');
+
+    expect(view.getByText(previewCopy)).toBeTruthy();
+    await fireEvent.press(submit);
+    await findByTestId(view, 'housegains.join.error');
+    expect(view.getByText(providerMessage)).toBeTruthy();
+    expect(input).toHaveDisplayValue('HG7K2P');
+
+    await fireEvent.changeText(input, 'HG');
+    expect(view.queryByTestId('housegains.join.error')).toBeNull();
+    expect(view.queryByText(previewCopy)).toBeNull();
+    expect(submit).toBeDisabled();
+
+    await fireEvent.changeText(input, 'CD2345');
+    expect(view.getByText(previewCopy)).toBeTruthy();
+    await fireEvent.press(submit);
+    expect(joinHousehold.mock.calls).toEqual([['HG7K2P'], ['CD2345']]);
+
+    // A membership update after the corrected code succeeds must not replay the expired link.
+    await view.rerender(appTree(fakeModel()));
+    expect(view.queryByTestId('housegains.join')).toBeNull();
+    expect(view.getByTestId(/^housegains\.dashboard\.chore\.catalog-kitchen-blitz:/)).toBeTruthy();
+  });
+
+  test('Sticker Pop uses readable text for join and scanner errors', async () => {
+    mockThemeId = 'sticker';
+    mockRouteParams = { code: 'HG7K2P' };
+    const joinHousehold = jest.fn().mockRejectedValue(new Error('Expired invite'));
+    const view = await renderApp(fakeModel({ ...joinModel, joinHousehold }));
+    await fireEvent.press(await findByTestId(view, 'housegains.join.submit'));
+    const tokens = getThemeTokens('sticker');
+    expect(view.getByText('Expired invite')).toHaveStyle({ color: tokens.text });
+    expect(contrastRatio(tokens.text, tokens.surface)).toBeGreaterThanOrEqual(4.5);
+
+    await fireEvent.press(view.getByText('Scan invite QR code'));
+    expect(view.getByText('Camera unavailable. Enter the code instead.')).toHaveStyle({
+      color: tokens.text,
+    });
+    mockCameraGranted = true;
+    await fireEvent.press(view.getByText('Scan invite QR code'));
+    await fireEvent(view.getByTestId('mock-camera'), 'barcodeScanned', { data: 'invalid' });
+    expect(view.getByText('The camera could not scan this code.')).toHaveStyle({
+      color: tokens.text,
+    });
+    expect(contrastRatio(tokens.text, tokens.canvas)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('the scanner cancel button uses a filled secondary surface and closes the scanner', async () => {
+    mockRouteParams = { code: 'HG7K2P' };
+    mockCameraGranted = true;
+    const view = await renderApp(fakeModel(joinModel));
+    await findByTestId(view, 'housegains.join');
+
+    await fireEvent.press(view.getByText('Scan invite QR code'));
+    const cancel = await findByTestId(view, 'housegains.join.cancelScanner');
+    const scanner = view.getByTestId('housegains.join.scanner');
+    expect(scanner).toHaveProp('edges', expect.objectContaining({ bottom: 'additive' }));
+    expect(cancel).toHaveStyle({ backgroundColor: getThemeTokens('arcade').surface });
+    await fireEvent.press(cancel);
+    expect(view.queryByTestId('housegains.join.scanner')).toBeNull();
+  });
+
+  test.each([
+    ['missing invite', undefined],
+    ['missing metadata', { code: 'HG7K2P' }],
+    ['invalid alphabet', { ...household.invite, code: 'ABCIO1' }],
+    ['malformed expiry', { ...household.invite, expiresAt: 'invalid' }],
+    ['expired', { ...household.invite, expiresAt: NOW }],
+    ['revoked', { ...household.invite, revoked: true }],
+    ['fully used', { ...household.invite, uses: 8 }],
+    ['negative use count', { ...household.invite, uses: -1 }],
+  ])('offers regeneration without rendering share controls for a %s', async (_, invite) => {
+    const regenerate = jest.fn<Promise<void>, []>().mockResolvedValue(undefined);
+    const view = await renderInvite(invite as Household['invite'], regenerate);
+
+    expect(view.getByText('Invite code unavailable')).toBeTruthy();
+    expect(view.queryByTestId('housegains.invite.qrCard')).toBeNull();
+    expect(view.queryByTestId('housegains.invite.copyCode')).toBeNull();
+    expect(view.queryByText('Share invite link')).toBeNull();
+    await fireEvent.press(view.getByText('Generate a new code'));
+    expect(regenerate).toHaveBeenCalledTimes(1);
+  });
+
+  test('lets the creator retry regeneration after a failure', async () => {
+    const regenerate = jest
+      .fn<Promise<void>, []>()
+      .mockRejectedValueOnce(new Error('Unavailable'))
+      .mockResolvedValueOnce(undefined);
+    const view = await renderInvite({ ...household.invite, revoked: true }, regenerate);
+
+    await fireEvent.press(view.getByText('Generate a new code'));
+    await fireEvent.press(view.getByText('Generate a new code'));
+
+    expect(regenerate).toHaveBeenCalledTimes(2);
+  });
+
+  test('displays a shareable code in Arcade and removes sharing when it expires while open', async () => {
+    jest.useFakeTimers({ now: new Date(NOW) });
+    const expiresAt = new Date(Date.parse(NOW) + 1_000).toISOString();
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    try {
+      const view = await renderInvite({ ...household.invite, expiresAt });
+
+      expect(view.getByTestId('housegains.invite.qrCard')).toBeTruthy();
+      expect(view.queryByText(/demo mode/)).toBeNull();
+      const tokens = getThemeTokens('arcade');
+      expect(view.getByText('H')).toHaveStyle({ color: tokens.onPrimary });
+      expect(contrastRatio(tokens.onPrimary, tokens.accent)).toBeGreaterThanOrEqual(4.5);
+
+      await fireEvent.press(view.getByText('Share invite link'));
+      expect(share).toHaveBeenCalledWith(
+        expect.objectContaining({ url: 'https://housegains.web.app/j/HG7K2P' }),
+      );
+
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      expect(view.getByText('Invite code unavailable')).toBeTruthy();
+      expect(view.queryByTestId('housegains.invite.qrCard')).toBeNull();
+      expect(view.queryByText('Share invite link')).toBeNull();
+    } finally {
+      share.mockRestore();
+    }
+  });
+
+  test('uses Arcade on-primary text for the assignment summary', async () => {
+    const view = await renderScreen(
+      <AssignChoresScreen
+        household={household}
+        chores={[chore]}
+        members={[me]}
+        currentMember={me}
+        onBack={jest.fn()}
+        onFinish={jest.fn()}
+        onSetAssignments={jest.fn()}
+        hasError={false}
+      />,
+    );
+    for (const text of [
+      '0 chores have no assignee',
+      'Any household member can still help with any chore.',
+    ]) {
+      expect(view.getByText(text)).toHaveStyle({ color: getThemeTokens('arcade').onPrimary });
+    }
+  });
+});
+
 describe('completion navigation follows the committed status', () => {
   test.each([
     [1, 'done'],

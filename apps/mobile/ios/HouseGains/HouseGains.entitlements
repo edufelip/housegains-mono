@@ -10,7 +10,7 @@
 	<string>$(APS_ENVIRONMENT)</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>applinks:housegains.app</string>
+		<string>applinks:housegains.web.app</string>
 	</array>
 </dict>
 </plist>

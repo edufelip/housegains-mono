@@ -18,6 +18,7 @@ const deDE: Record<keyof typeof enUS, string> = {
     'Dein Stil wird in der Vorschau angezeigt, wurde aber nicht gespeichert. Versuche es erneut, um fortzufahren.',
   'housegains.appearance.choose': '{theme} wählen',
   'housegains.appearance.swipe_hint': 'Wische, um alle {count} Stile zu vergleichen',
+  'housegains.appearance.swipe_hintOne': 'Wische, um {count} Stil zu sehen',
   'housegains.appearance.previous': 'Vorheriger Stil',
   'housegains.appearance.next': 'Nächster Stil',
   'housegains.appearance.page_position': '{index} von {total}',

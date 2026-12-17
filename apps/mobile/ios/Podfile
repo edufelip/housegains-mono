@@ -60,6 +60,32 @@ target 'HouseGains' do
     :privacy_file_aggregation_enabled => podfile_properties['apple.privacyManifestAggregationEnabled'] != 'false',
   )
 
+  post_integrate do |installer|
+    installer.aggregate_targets.map(&:user_project).uniq.each do |project|
+      target = project.native_targets.find { |native_target| native_target.name == 'HouseGains' }
+      next unless target
+
+      phase = target.shell_script_build_phases.find do |build_phase|
+        build_phase.name == '[CP-User] [RNFB] Crashlytics Configuration'
+      end
+      next unless phase
+
+      # Preserve CocoaPods' generated upload script for regular builds.
+      guard = <<~'SH'
+        if [ "${EXPO_PUBLIC_USE_FIREBASE_EMULATORS:-}" = 1 ] &&
+           [ "${APP_VARIANT:-dev}" != prod ] &&
+           [ "$CONFIGURATION" = Debug ] &&
+           [ "$PRODUCT_BUNDLE_IDENTIFIER" = com.housegains.app.dev ]; then
+          exit 0
+        fi
+      SH
+      unless phase.shell_script.include?(guard)
+        phase.shell_script = guard + "\n" + phase.shell_script
+        project.save
+      end
+    end
+  end
+
   post_install do |installer|
     react_native_post_install(
       installer,

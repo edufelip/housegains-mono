@@ -9,6 +9,21 @@ permissions:
   contents: read
 
 jobs:
+  # Keep the strict production check independent so mobile tests still run
+  # while the required Android OAuth registrations are missing.
+  android-google-sign-in:
+    name: Android Google Sign-In preflight
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - name: Check production Android OAuth clients
+        env:
+          EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID }}
+        run: python3 -B scripts/check_android_google_sign_in.py
+
   mobile:
     name: Mobile checks
     runs-on: ubuntu-latest
@@ -21,6 +36,13 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
+
+      - name: Test preflight checks
+        working-directory: .
+        run: python3 -B -m unittest discover -s scripts -p 'test_check_*.py'
+
+      - name: Check iOS Google Sign-In configuration
+        run: python3 ../../scripts/check_ios_google_sign_in.py
 
       - name: Install dependencies
         working-directory: .
@@ -37,6 +59,19 @@ jobs:
 
       - name: Lint
         run: bun run lint
+
+  legal-pages:
+    name: Legal pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check local legal pages
+        run: python3 -B scripts/check_legal_pages.py --local
+      - name: Check public legal pages
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          LEGAL_PAGES_BASE_URL: ${{ vars.LEGAL_PAGES_BASE_URL || 'https://housegains.web.app' }}
+        run: python3 -B scripts/check_legal_pages.py
 
   firebase:
     name: Firebase checks
@@ -89,7 +124,7 @@ jobs:
         env:
           FLOW_OUT: ${{ runner.temp }}
         run: >-
-          npx -y firebase-tools@14 emulators:exec --only auth,firestore,functions --project demo-housegains
+          npx --yes firebase-tools@15.36.0 emulators:exec --only auth,firestore,functions --project demo-housegains
           "cd functions && npm run test:emulator && ./node_modules/.bin/vitest run test/flow --testTimeout=90000"
 
       - uses: actions/upload-artifact@v4

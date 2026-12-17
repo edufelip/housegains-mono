@@ -25,11 +25,17 @@ The requested local mobile implementation is delivered on `t3/housegains-schema-
 | iOS JavaScript/Hermes export | Exit 0; one 4.35 MB `.hbc` bundle | JavaScript packaging, not an Xcode/native app build |
 | iOS project/plists/entitlements | Syntax checks passed | `plutil`; no signing/build/device proof |
 | Android manifest | XML parsing passed | No Android build/device proof |
-| Invite QR | Independently decoded using macOS Vision | Exact `https://housegains.app/j/HG7K2P` payload; no live association/service claim |
+| Invite QR | Independently decoded using macOS Vision | Original invite path `/j/HG7K2P` on the domain in use at the time |
 
 The integrated app tests cover create → catalog → invite/skip → assign → Today → detail → 100% bonus → Feed; Settings invite return; failed theme save/retry; theme switching with persisted XP/feed/household data; invite dismissal after provider refresh; and preserving a same-named custom chore during catalog deselection. The flow clock is fixed before the task deadline for reproducibility.
 
 Regression tests reproduced and then verified fixes for DST-gap reconciliation wedging, equivalent RRULE anchor resets, future due-time edits, historical display snapshots, daily/weekly canonical RRULE generation, assignment/copy retry, and weekly-goal metrics. Core API completion-concurrency tests use a serialized fake repository; PostgreSQL row locks and schema uniqueness were inspected, not exercised against a live database.
+
+## HQ-HG-12 invite verification — 2026-12-14
+
+The 35-byte invite now requires a version 3-L QR code. At 208 × 208 pixels,
+jsQR decoded `https://housegains.web.app/j/HG7K2P` and two other sample invites.
+This check covered the QR payload. Device link association still requires device testing.
 
 ## Reproduce from repository root
 

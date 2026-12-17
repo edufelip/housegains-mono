@@ -14,10 +14,13 @@ export const accountPtBR: Record<string, string> = {
   'housegains.account.delete.body':
     'Isso exclui permanentemente sua conta e o acesso ao HouseGains. Não é possível desfazer.',
   'housegains.account.delete.removedTitle': 'O que é excluído',
-  'housegains.account.delete.removed': 'Seu nome, e-mail, acesso e seu lugar na casa.',
+  'housegains.account.delete.removed':
+    'Seu nome, e-mail, acesso à conta, saldo pessoal de Ganhos e histórico da carteira.',
   'housegains.account.delete.keptTitle': 'O que permanece',
   'housegains.account.delete.kept':
     'Conclusões e pontos anteriores ficam no histórico da casa, exibidos como "Ex-membro".',
+  'housegains.account.delete.lastMember':
+    'Isso também exclui permanentemente sua casa, suas tarefas e seu histórico.',
   'housegains.account.delete.confirm': 'Excluir minha conta',
   'housegains.account.delete.busy': 'Excluindo…',
   'housegains.account.delete.keep': 'Manter minha conta',
@@ -27,6 +30,8 @@ export const accountPtBR: Record<string, string> = {
   'housegains.account.members.removeTitle': 'Remover {name}?',
   'housegains.account.members.removeBody':
     '{name} perde o acesso a esta casa. As conclusões anteriores ficam como "Ex-membro".',
+  'housegains.account.members.removeRotatesInvite':
+    'Ao remover este membro, o código de convite da casa será substituído. O código antigo deixará de funcionar.',
   'housegains.account.members.removeConfirm': 'Remover',
   'housegains.account.household.report': 'Denunciar casa',
   'housegains.account.household.leave': 'Sair da casa',
@@ -34,9 +39,9 @@ export const accountPtBR: Record<string, string> = {
   'housegains.account.leave.body':
     'Você perde o acesso a esta casa e às suas tarefas. Suas conclusões anteriores ficam como "Ex-membro".',
   'housegains.account.leave.bodyCreator':
-    'Você é quem criou a casa. A propriedade passa para o membro que está há mais tempo.',
+    'A administração da casa passa para quem está há mais tempo na casa entre os administradores restantes. Se não houver administradores, passa para quem está há mais tempo entre os demais membros.',
   'housegains.account.leave.bodyLast':
-    'Você é o último membro. A casa e as suas tarefas serão excluídas.',
+    'Você é o último membro. Sua casa, as tarefas e o histórico serão excluídos permanentemente.',
   'housegains.account.leave.confirm': 'Sair',
   'housegains.account.report.title': 'Denunciar',
   'housegains.account.report.subtitle': 'Conte o que está errado. Analisamos cada denúncia.',
@@ -64,9 +69,12 @@ export const accountPtBR: Record<string, string> = {
   'housegains.account.reminders.notNow': 'Agora não',
   'housegains.account.reminders.denied':
     'As notificações do HouseGains estão desativadas. Ative-as nos ajustes do celular.',
+  'housegains.account.reminders.unavailable':
+    'As configurações de lembretes estão indisponíveis no momento.',
   'housegains.account.about.privacy': 'Política de privacidade',
   'housegains.account.about.terms': 'Termos de uso',
   'housegains.account.about.support': 'Suporte',
+  'housegains.account.about.deleteAccountHelp': 'Ajuda para excluir a conta',
   'housegains.account.about.version': 'Versão {version}',
   'housegains.account.about.openError': 'Não foi possível abrir este link.',
   'housegains.account.error.generic': 'Algo deu errado. Tente novamente.',

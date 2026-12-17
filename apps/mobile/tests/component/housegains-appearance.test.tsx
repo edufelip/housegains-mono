@@ -19,6 +19,9 @@ import { LocaleProvider } from '@/localization/locale-context';
 
 const mockStorage: Record<string, string> = {};
 
+// These tests exercise the standard Firebase service paths with mocks.
+jest.mock('@/features/firebase/emulator-mode', () => ({ firebaseEmulatorsEnabled: false }));
+
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
   default: {
@@ -411,14 +414,12 @@ describe('HouseGains appearance picker regressions (PR #5 review)', () => {
     expect(fakeFirebase.remoteConfigValue).toBe(JSON.stringify(softHidden));
   });
 
-  // Keep this test last: the two overlapping presses open overlapping act() scopes,
-  // which can leave React's act queue unusable for a following render.
   test('a second tap on Choose while saving does not start a second save', async () => {
-    const pending: (() => void)[] = [];
+    const finishWrites: (() => void)[] = [];
     jest.mocked(AsyncStorage.setItem).mockImplementation(
       (key: string, value: string) =>
         new Promise<void>((resolve) => {
-          pending.push(() => {
+          finishWrites.push(() => {
             mockStorage[key] = value;
             resolve();
           });
@@ -428,20 +429,17 @@ describe('HouseGains appearance picker regressions (PR #5 review)', () => {
     await renderPicker(onContinue);
     await waitForHydrated();
 
-    // Start both presses before either settles: both handlers run before React re-renders,
-    // like two fast touches on a device.
+    // Dispatch both native accessibility clicks before React can disable the button.
     const button = screen.getByTestId('theme-choose.sticker');
-    const first = fireEvent.press(button);
-    const second = fireEvent.press(button);
-    await waitFor(() => expect(AsyncStorage.setItem).toHaveBeenCalledTimes(1));
-    // Release every write that gets queued, so a second save (the bug) cannot hang the suite.
-    for (let round = 0; round < 3; round += 1) {
-      await act(async () => {
-        while (pending.length) pending.shift()?.();
-      });
-    }
-    await Promise.all([first, second]);
+    const click = { nativeEvent: {}, target: button, currentTarget: button };
+    await act(async () => {
+      button.props.onClick(click);
+      button.props.onClick(click);
+    });
+    expect(AsyncStorage.setItem).toHaveBeenCalledTimes(1);
+    expect(onContinue).not.toHaveBeenCalled();
 
+    await act(async () => finishWrites[0]());
     await waitFor(() => expect(onContinue).toHaveBeenCalledTimes(1));
     expect(AsyncStorage.setItem).toHaveBeenCalledTimes(1);
   });

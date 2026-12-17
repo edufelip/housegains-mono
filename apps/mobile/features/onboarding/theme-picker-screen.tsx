@@ -151,6 +151,10 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
     const isCurrent = index === activeIndex;
     const sticker = style.composition === 'sticker';
     const name = resolvePickerCopy(style.copy.name, locale, t);
+    const pageLabel = `${t('housegains.appearance.page_position', {
+      index: index + 1,
+      total: styles.length,
+    })}: ${name}`;
     const description = resolvePickerCopy(style.copy.description, locale, t);
     const previous = index > 0 ? styles[index - 1] : null;
     const next = index < styles.length - 1 ? styles[index + 1] : null;
@@ -198,16 +202,15 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
               color: k.text,
             };
 
+    // iOS Fabric caches the paragraph's accessibility element while the visible text is unchanged.
     const nameText = (
       <Text
+        key={pageLabel}
         ref={(node) => {
           nameRefs.current[style.id] = node;
         }}
         accessibilityRole="header"
-        accessibilityLabel={`${t('housegains.appearance.page_position', {
-          index: index + 1,
-          total: styles.length,
-        })}: ${name}`}
+        accessibilityLabel={pageLabel}
         testID={`theme-picker.name.${style.id}`}
         style={nameStyle}
       >
@@ -220,10 +223,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
         key={style.id}
         edges={['top', 'bottom']}
         testID={`theme-page.${style.id}`}
-        accessibilityLabel={`${t('housegains.appearance.page_position', {
-          index: index + 1,
-          total: styles.length,
-        })}: ${name}`}
+        accessibilityLabel={pageLabel}
         accessibilityElementsHidden={!isCurrent}
         importantForAccessibility={isCurrent ? 'auto' : 'no-hide-descendants'}
         style={[pickerStyles.page, { width: pagerWidth, backgroundColor: k.canvas }]}

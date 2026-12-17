@@ -14,7 +14,9 @@ import { useHouseGainsTranslation } from '@/localization/housegains';
 import {
   householdCalls,
   subscribeToHousehold,
+  subscribeToInvite,
   subscribeToProfile,
+  type HouseholdSlice,
   type HouseholdSlices,
   type ProfileSnapshot,
 } from './firebase-household-client';
@@ -32,17 +34,44 @@ import type { Chore, Household, HouseholdViewModel, Member, XpLedgerEntry } from
 const HouseholdContext = createContext<HouseholdViewModel | undefined>(undefined);
 const WAIT_FOR_SNAPSHOT_MS = 5000;
 const NO_LEDGER: XpLedgerEntry[] = [];
+const NO_SLICES: Partial<HouseholdSlices> = {};
+
 /** Live household state from Firestore, with the writes the screens call. Demo mode is gone. */
 export function HouseholdProvider({ children }: PropsWithChildren): React.JSX.Element {
   const { status, user } = useAuth();
+  const uid = status === 'signedIn' ? (user?.uid ?? null) : null;
+  return (
+    <LiveHouseholdProvider key={uid ?? ''} uid={uid}>
+      {children}
+    </LiveHouseholdProvider>
+  );
+}
+
+const HOUSEHOLD_SLICES: HouseholdSlice[] = [
+  'householdDoc',
+  'members',
+  'chores',
+  'instances',
+  'ledger',
+  'feed',
+  'disputes',
+  'lastWeek',
+];
+
+interface HouseholdRead {
+  id: string;
+  slices: Partial<HouseholdSlices>;
+  failed: ReadonlySet<HouseholdSlice>;
+}
+
+function LiveHouseholdProvider({ uid, children }: PropsWithChildren<{ uid: string | null }>) {
   const { t } = useHouseGainsTranslation();
   const tRef = useRef(t);
   tRef.current = t;
 
-  const uid = status === 'signedIn' ? (user?.uid ?? null) : null;
   const [profile, setProfile] = useState<ProfileSnapshot | undefined>(undefined);
-  const [slices, setSlices] = useState<Partial<HouseholdSlices>>({});
-  const [error, setError] = useState<string | null>(null);
+  const [read, setRead] = useState<HouseholdRead>();
+  const [profileFailed, setProfileFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [dayKey, setDayKey] = useState(() => currentDayKey(new Date()));
   const timeZoneRef = useRef<string | undefined>(undefined);
@@ -53,54 +82,175 @@ export function HouseholdProvider({ children }: PropsWithChildren): React.JSX.El
   );
 
   useEffect(() => {
-    setProfile(undefined);
     if (!uid) return undefined;
-    return subscribeToProfile(uid, setProfile, () =>
-      setError(tRef.current('housegains.auth.sync.loadError')),
+    let active = true;
+    const timer = setTimeout(() => setProfileFailed(true), WAIT_FOR_SNAPSHOT_MS);
+    const unsubscribe = subscribeToProfile(
+      uid,
+      (next) => {
+        if (!active) return;
+        clearTimeout(timer);
+        setProfile(next);
+        setRead((previous) => (previous?.id === next.householdId ? previous : undefined));
+        setProfileFailed(false);
+      },
+      () => {
+        if (!active) return;
+        clearTimeout(timer);
+        setProfileFailed(true);
+      },
     );
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      unsubscribe();
+    };
   }, [uid, attempt]);
 
   const householdId = profile?.householdId ?? null;
-  useEffect(() => {
-    setSlices({});
-  }, [householdId, attempt]);
+  const session = useMemo(() => ({ householdId }), [householdId]);
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const [rotation, setRotation] = useState<{
+    session: typeof session;
+    pending: boolean;
+    oldCode?: string;
+  }>();
+  const inviteRequest = useMemo(
+    () => ({ session, attempt, rotation }),
+    [session, attempt, rotation],
+  );
+  const [inviteRead, setInviteRead] = useState<{
+    request: typeof inviteRequest;
+    invite?: HouseholdSlices['invite'];
+    failed?: boolean;
+  }>();
+  // A retired request can never make its invite visible on a retry, rotation, or switch.
+  const currentInvite = inviteRead?.request === inviteRequest ? inviteRead : undefined;
 
-  // Re-subscribes on a new day so the query windows move, keeping the data already on screen.
   useEffect(() => {
-    if (!householdId) return undefined;
-    return subscribeToHousehold(
+    if (!householdId || !uid) return undefined;
+    if (rotation?.session === session && rotation.pending) return undefined;
+    let active = true;
+    let confirmed = false;
+    let terminal = false;
+    const timer = setTimeout(() => {
+      setInviteRead({ request: inviteRequest, failed: true });
+    }, WAIT_FOR_SNAPSHOT_MS);
+    const unsubscribe = subscribeToInvite(
       householdId,
-      (patch) => setSlices((previous) => ({ ...previous, ...patch })),
-      () => setError(tRef.current('housegains.auth.sync.loadError')),
+      (invite) => {
+        if (!active || terminal) return;
+        if (!invite) {
+          if (confirmed) setInviteRead({ request: inviteRequest, failed: true });
+          return;
+        }
+        if (rotation?.session === session && rotation.oldCode && invite.code === rotation.oldCode) {
+          return;
+        }
+        confirmed = true;
+        clearTimeout(timer);
+        setInviteRead({ request: inviteRequest, invite });
+      },
+      () => {
+        if (!active) return;
+        terminal = true;
+        clearTimeout(timer);
+        setInviteRead({ request: inviteRequest, failed: true });
+      },
     );
-  }, [householdId, attempt, dayKey]);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [uid, householdId, inviteRequest, rotation, session]);
 
+  const matchingRead = read?.id === householdId ? read : undefined;
+  const slices = matchingRead?.slices ?? NO_SLICES;
+  const failed = matchingRead?.failed;
+
+  // A new day moves the query windows without discarding the last successful reads.
+  useEffect(() => {
+    if (!householdId || !uid) return undefined;
+    let active = true;
+    const updateRead = (update: (previous: HouseholdRead) => HouseholdRead) => {
+      if (!active) return;
+      setRead((previous) =>
+        update(
+          previous?.id === householdId
+            ? previous
+            : { id: householdId, slices: {}, failed: new Set() },
+        ),
+      );
+    };
+    const pending = new Set(HOUSEHOLD_SLICES);
+    const timer = setTimeout(() => {
+      if (!pending.size) return;
+      updateRead((previous) => ({
+        ...previous,
+        failed: new Set([...previous.failed, ...pending]),
+      }));
+    }, WAIT_FOR_SNAPSHOT_MS);
+    const unsubscribe = subscribeToHousehold(
+      householdId,
+      (patch) => {
+        const received = HOUSEHOLD_SLICES.filter((slice) => slice in patch);
+        for (const slice of received) pending.delete(slice);
+        updateRead((previous) => ({
+          ...previous,
+          slices: { ...previous.slices, ...patch },
+          failed: new Set([...previous.failed].filter((slice) => !received.includes(slice))),
+        }));
+      },
+      (slice) => {
+        pending.delete(slice);
+        updateRead((previous) => ({ ...previous, failed: new Set([...previous.failed, slice]) }));
+      },
+      uid,
+    );
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [uid, householdId, attempt, dayKey]);
+
+  const membership = slices.members?.find((member) => member.id === uid);
   const household = useMemo<Household | null>(() => {
     const doc = slices.householdDoc;
-    if (!householdId || !doc) return null;
+    if (!doc || !membership || !slices.members) return null;
     return mapHousehold(
       doc.id,
       doc.data,
-      slices.members ?? [],
+      slices.members,
       slices.formerMembers ?? [],
-      slices.invite ?? mapInvite(undefined),
+      currentInvite?.invite ?? mapInvite(undefined),
     );
-  }, [householdId, slices]);
+  }, [slices, membership, currentInvite?.invite]);
 
-  const loaded =
+  const absent =
     profile !== undefined &&
     (householdId === null ||
       (slices.householdDoc !== undefined &&
         slices.members !== undefined &&
-        slices.invite !== undefined &&
-        slices.chores !== undefined &&
-        slices.instances !== undefined &&
-        slices.ledger !== undefined &&
-        slices.feed !== undefined &&
-        slices.disputes !== undefined &&
-        slices.lastWeek !== undefined));
-  // A listener error also ends hydration so the app can show its retry screen.
-  const hydrated = uid !== null && (loaded || error !== null);
+        (slices.householdDoc === null || !membership)));
+  const blockingError =
+    household === null &&
+    (profileFailed || failed?.has('householdDoc') === true || failed?.has('members') === true);
+  const hydrated = uid !== null && (absent || household !== null || blockingError);
+  const error =
+    blockingError || (household && (profileFailed || failed?.size || currentInvite?.failed))
+      ? t('housegains.auth.sync.loadError')
+      : null;
+  const sliceStatus: HouseholdViewModel['sliceStatus'] = {};
+  for (const slice of HOUSEHOLD_SLICES) {
+    if (failed?.has(slice)) sliceStatus[slice] = slices[slice] === undefined ? 'error' : 'stale';
+    else if (slices[slice] === undefined) sliceStatus[slice] = 'loading';
+  }
+
+  if (currentInvite?.failed) sliceStatus.invite = 'error';
+  else if (!currentInvite?.invite) sliceStatus.invite = 'loading';
 
   const currentMember = useMemo<Member>(
     () =>
@@ -182,9 +332,24 @@ export function HouseholdProvider({ children }: PropsWithChildren): React.JSX.El
     chores: slices.chores ?? [],
     instances: slices.instances ?? [],
     error,
-    retryHydration: async () => {
-      setError(null);
+    sliceStatus,
+    profileFailed,
+    retryHydration: () => {
+      setProfileFailed(false);
+      if (!household) setProfile(undefined);
+      setRead((previous) =>
+        household && previous
+          ? {
+              ...previous,
+              // Keep the edit source mounted, but leave chore writes gated until a fresh read.
+              failed: new Set<HouseholdSlice>(
+                previous.failed.has('chores') && previous.slices.chores ? ['chores'] : [],
+              ),
+            }
+          : undefined,
+      );
       setAttempt((count) => count + 1);
+      return Promise.resolve();
     },
     createHousehold: (name, icon, color) =>
       perform(async () => {
@@ -258,7 +423,20 @@ export function HouseholdProvider({ children }: PropsWithChildren): React.JSX.El
       }),
     regenerateInvite: () =>
       perform(async () => {
-        await householdCalls.rotateInvite({ householdId: requireHouseholdId() });
+        const id = requireHouseholdId();
+        const oldCode = currentInvite?.invite?.code ?? '';
+        // The server may commit even if the response is lost. Retire the current QR now
+        // and require a new server snapshot before offering any code again.
+        setRotation({ session, pending: true });
+        let rotated = false;
+        try {
+          await householdCalls.rotateInvite({ householdId: id });
+          rotated = true;
+        } finally {
+          if (sessionRef.current === session) {
+            setRotation({ session, pending: false, oldCode: rotated ? oldCode : undefined });
+          }
+        }
       }),
     finishSetup: () =>
       perform(async () => {

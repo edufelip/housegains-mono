@@ -17,6 +17,7 @@ const enUS = {
     'Your style is previewing but was not saved. Retry to continue.',
   'housegains.appearance.choose': 'Choose {theme}',
   'housegains.appearance.swipe_hint': 'Swipe to compare all {count} styles',
+  'housegains.appearance.swipe_hintOne': 'Swipe to see {count} style',
   'housegains.appearance.previous': 'Previous style',
   'housegains.appearance.next': 'Next style',
   'housegains.appearance.page_position': '{index} of {total}',

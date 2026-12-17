@@ -228,11 +228,15 @@ export function ChoreListScreen({
                     <StatusPill active={chore.isActive} />
                   </View>
                   <Label variant="caption">
-                    {t('housegains.screens.chores.choreMeta', {
-                      count: chore.subtasks.length,
-                      recurrence: recurrenceLabel(chore.recurrence, t),
-                      xp: choreXp(chore),
-                    })}
+                    {t(
+                      chore.subtasks.length === 1
+                        ? 'housegains.screens.chores.choreMetaSingular'
+                        : 'housegains.screens.chores.choreMeta',
+                      {
+                        subtasks: chore.subtasks.length,
+                        xp: choreXp(chore),
+                      },
+                    )}
                   </Label>
                   <Label style={{ fontWeight: '700' }}>{assignedNames}</Label>
                 </View>

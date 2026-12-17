@@ -4,7 +4,11 @@
     "target": {
       "namespace": "android_app",
       "package_name": "com.housegains.app",
-      "sha256_cert_fingerprints": ["REPLACE_WITH_PLAY_APP_SIGNING_SHA256"]
+      "sha256_cert_fingerprints": [
+        "C9:4B:24:88:73:97:8F:A4:A4:7B:C0:A9:72:86:0B:92:61:9E:4C:D8:8B:C3:9C:C9:E3:9D:C1:8F:B9:37:9D:D9",
+        "AE:38:0B:AB:61:74:83:EB:15:7A:B0:08:DA:EB:D3:FA:FA:25:AA:78:8A:D5:ED:71:F8:17:C4:BE:00:34:F8:F3",
+        "D2:BC:9F:E5:59:EE:9A:B7:85:03:66:C3:52:77:94:5A:FB:ED:E4:03:3A:34:EB:D5:A1:33:E9:5A:94:50:C2:2F"
+      ]
     }
   },
   {

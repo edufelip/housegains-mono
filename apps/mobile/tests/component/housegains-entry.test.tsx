@@ -18,9 +18,6 @@ jest.mock(
   }),
   { virtual: true },
 );
-jest.mock('@/features/household', () => ({ useHousehold: () => ({ hydrated: true }) }), {
-  virtual: true,
-});
 let mockAuthStatus: 'loading' | 'signedOut' | 'signedIn' = 'signedIn';
 jest.mock('@/features/auth', () => ({
   useAuth: () => ({ status: mockAuthStatus }),
@@ -75,11 +72,18 @@ test('waits for the auth state before choosing sign-in or the app', async () => 
   expect(screen.queryByText('sign-in')).toBeNull();
   expect(screen.queryByText('household-app')).toBeNull();
 });
-test('requires a saved appearance before entering the household flow', async () => {
+test('asks for an appearance before sign-in', async () => {
+  mockAuthStatus = 'signedOut';
   await render(<HouseGainsEntry />);
   expect(screen.getByText('appearance-picker')).toBeTruthy();
   expect(screen.queryByText('household-app')).toBeNull();
 });
+test('lets the household flow handle signed-in startup before appearance selection', async () => {
+  await render(<HouseGainsEntry />);
+  expect(screen.getByText('household-app')).toBeTruthy();
+  expect(screen.queryByText('appearance-picker')).toBeNull();
+});
+
 test('resumes the household flow for an existing selection', async () => {
   mockSelected = 'soft';
   await render(<HouseGainsEntry />);

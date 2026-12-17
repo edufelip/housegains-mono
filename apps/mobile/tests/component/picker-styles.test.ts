@@ -1,6 +1,22 @@
-import { BUNDLED_PICKER_CONFIG } from '@/features/appearance/picker-config';
-import { findStyleForSelection, resolvePickerStyles } from '@/features/appearance/picker-styles';
-import { FontFamily } from '@/features/appearance/tokens';
+import { BUNDLED_PICKER_CONFIG, contrastRatio } from '@/features/appearance/picker-config';
+import {
+  bundledPickerStyles,
+  findStyleForSelection,
+  resolvePickerStyles,
+} from '@/features/appearance/picker-styles';
+import { FontFamily, getThemeTokens } from '@/features/appearance/tokens';
+
+test('bundled Soft Home uses the base primary and meets AA for primary text pairings', () => {
+  const soft = bundledPickerStyles().visible.find((style) => style.id === 'soft');
+  if (!soft) throw new Error('bundled picker has no visible soft style');
+  const { primary, onPrimary, surface, canvas } = soft.tokens;
+
+  expect(primary).toBe('#585BDD');
+  expect(primary).toBe(getThemeTokens('soft').primary);
+  expect(contrastRatio(onPrimary, primary)).toBeGreaterThanOrEqual(4.5);
+  expect(contrastRatio(primary, surface)).toBeGreaterThanOrEqual(4.5);
+  expect(contrastRatio(primary, canvas)).toBeGreaterThanOrEqual(4.5);
+});
 
 function remoteWith(order: string[], disabled: string[] = []) {
   const config = structuredClone(BUNDLED_PICKER_CONFIG);

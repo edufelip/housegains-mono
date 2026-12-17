@@ -14,10 +14,13 @@ export const accountEsES: Record<string, string> = {
   'housegains.account.delete.body':
     'Esto elimina de forma permanente tu cuenta de HouseGains y tu acceso. No se puede deshacer.',
   'housegains.account.delete.removedTitle': 'Qué se elimina',
-  'housegains.account.delete.removed': 'Tu nombre, correo, acceso y tu lugar en el hogar.',
+  'housegains.account.delete.removed':
+    'Tu nombre, correo, acceso a la cuenta, saldo personal de Ganhos e historial del monedero.',
   'housegains.account.delete.keptTitle': 'Qué se conserva',
   'housegains.account.delete.kept':
     'Las tareas completadas y los puntos anteriores siguen en el historial del hogar, como "Antiguo miembro".',
+  'housegains.account.delete.lastMember':
+    'Esto también elimina para siempre tu hogar, sus tareas y su historial.',
   'housegains.account.delete.confirm': 'Eliminar mi cuenta',
   'housegains.account.delete.busy': 'Eliminando…',
   'housegains.account.delete.keep': 'Conservar mi cuenta',
@@ -27,6 +30,8 @@ export const accountEsES: Record<string, string> = {
   'housegains.account.members.removeTitle': '¿Quitar a {name}?',
   'housegains.account.members.removeBody':
     '{name} pierde el acceso a este hogar. Sus tareas completadas quedan como "Antiguo miembro".',
+  'housegains.account.members.removeRotatesInvite':
+    'Al quitar a este miembro, se sustituirá el código de invitación del hogar. El código anterior dejará de funcionar.',
   'housegains.account.members.removeConfirm': 'Quitar',
   'housegains.account.household.report': 'Reportar hogar',
   'housegains.account.household.leave': 'Salir del hogar',
@@ -34,9 +39,9 @@ export const accountEsES: Record<string, string> = {
   'housegains.account.leave.body':
     'Pierdes el acceso a este hogar y a sus tareas. Tus tareas completadas quedan como "Antiguo miembro".',
   'housegains.account.leave.bodyCreator':
-    'Eres el creador. La propiedad pasa al miembro con más antigüedad.',
+    'La titularidad del hogar pasa a quien tenga más antigüedad entre los administradores que queden. Si no queda ninguno, pasa al miembro con más antigüedad de los que queden.',
   'housegains.account.leave.bodyLast':
-    'Eres el último miembro. El hogar y sus tareas se eliminarán.',
+    'Eres el último miembro. Tu hogar, sus tareas y su historial se eliminarán para siempre.',
   'housegains.account.leave.confirm': 'Salir',
   'housegains.account.report.title': 'Reportar',
   'housegains.account.report.subtitle': 'Cuéntanos qué pasa. Revisamos cada reporte.',
@@ -64,9 +69,12 @@ export const accountEsES: Record<string, string> = {
   'housegains.account.reminders.notNow': 'Ahora no',
   'housegains.account.reminders.denied':
     'Las notificaciones de HouseGains están desactivadas. Actívalas en los ajustes del teléfono.',
+  'housegains.account.reminders.unavailable':
+    'Los ajustes de recordatorios no están disponibles en este momento.',
   'housegains.account.about.privacy': 'Política de privacidad',
   'housegains.account.about.terms': 'Condiciones de uso',
   'housegains.account.about.support': 'Soporte',
+  'housegains.account.about.deleteAccountHelp': 'Ayuda para eliminar la cuenta',
   'housegains.account.about.version': 'Versión {version}',
   'housegains.account.about.openError': 'No pudimos abrir ese enlace.',
   'housegains.account.error.generic': 'Algo salió mal. Inténtalo de nuevo.',

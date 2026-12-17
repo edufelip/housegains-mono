@@ -1,7 +1,7 @@
 # HouseGains contract: moderation, weekly standings and gamification (v1)
 
 This document extends [firebase-contract.md](firebase-contract.md). It is the source of truth
-for the household moderation rules, the weekly top member / wall of shame, and the Ganhos /
+for the household moderation rules, the weekly top member and household chore summary, and the Ganhos /
 Zelo gamification program. Where this file and the older plan artifact differ, this file wins.
 
 Everything here is written by Cloud Functions only. Clients never write these paths
@@ -133,7 +133,7 @@ All consumers that treat `undo-*` as reversals must treat `revoke-*` the same wa
 
 ---
 
-## Part B — Weekly standings: top member and wall of shame
+## Part B — Weekly standings: top member and household chore summary
 
 Week = Monday 00:00 to Sunday 24:00 in the household `timeZone` (same as `deriveWeeklyTotals`).
 A week is closed by the scheduled function `closeWeeks` (every 60 minutes) once the local
@@ -157,9 +157,9 @@ Per active member (in `memberUids` at close time):
 Top member: highest `xp`, must be > 0. Ties: more `subtasks`, then the earlier time of their
 last positive ledger row in the week, then `memberId` ascending (code-unit order, not locale order).
 
-Wall of shame: highest `missed`, must be ≥ 1. It is NOT the lowest-XP member. Ties: higher
-`missed / assignedDue`, then lower `xp`, then `memberId` ascending. The same person can hold
-both titles in the same week.
+The internal `wallOfShame` field preserves eligibility for the household chore summary.
+It records the member with the highest `missed` (at least 1). Ties use higher
+`missed / assignedDue`, then lower `xp`, then `memberId` ascending.
 
 Both are `null` when the household has fewer than 2 active members.
 Later moderation does not rewrite a closed week (the doc is a snapshot).
@@ -169,9 +169,13 @@ never skips the others. A pass that finds a closed week doc of the last 8 weeks 
 (written once its engine run committed, or as a terminal skip marker) replays the Part C hook from the stored week doc,
 oldest first, so a failed run is not lost; see C8.
 
-After closing, FCM to members with `remindersEnabled !== false` (localized, 6 languages).
-Copy names: en "Top member of the week" / "Wall of shame"; pt-BR "Destaque da semana" /
-"Mural da vergonha". The Ranks screen shows the last closed week.
+After closing, FCM goes to members with `remindersEnabled !== false` (localized in six languages).
+The Ranks screen shows the last closed week. Both surfaces show the top member when recorded
+("Top member of the week" in en-US, "Destaque da semana" in pt-BR). When `wallOfShame` is
+present, both show an anonymous household chore summary ("Household chore summary" in en-US,
+"Resumo das tarefas da casa" in pt-BR). The summary totals `members[*].missed` and
+`members[*].assignedDue` across the snapshot. Shared chores count once per assignee recorded
+in that week.
 
 Pure functions live in `functions/src/domain/standings.ts` (unit tested).
 

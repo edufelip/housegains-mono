@@ -39,6 +39,13 @@ export type HouseGainsScreen =
 
 export interface DashboardProps {
   weeklyGoalXp?: number | null;
+  syncError?: ReactNode;
+  scoreState?: ReactNode;
+  scoreUnavailable?: boolean;
+  workState?: ReactNode;
+  workUnavailable?: boolean;
+  instancesUnavailable?: boolean;
+  levelUnavailable?: boolean;
   themeId: ThemeId;
   household: Household;
   members: Member[];

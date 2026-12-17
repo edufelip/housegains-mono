@@ -1,22 +1,14 @@
 {
   "projects": {
-    "default": "housegains-dev",
-    "dev": "housegains-dev",
-    "prod": "housegains-prod"
+    "default": "housegains",
+    "dev": "housegains",
+    "prod": "housegains"
   },
   "targets": {
-    "housegains-dev": {
+    "housegains": {
       "hosting": {
-        "site": ["housegains-dev"],
-        "admin": ["housegains-admin-dev"]
-      }
-    },
-    "housegains-prod": {
-      "hosting": {
-        "site": ["housegains-prod"],
-        "admin": ["housegains-admin-prod"]
+        "site": ["housegains"]
       }
     }
   }
 }
-

@@ -6,6 +6,20 @@ apply plugin: "com.google.gms.google-services"
 apply plugin: "com.google.firebase.crashlytics"
 
 
+def useFirebaseEmulators = providers.environmentVariable("EXPO_PUBLIC_USE_FIREBASE_EMULATORS")
+    .map { it == "1" }.getOrElse(false) &&
+    providers.environmentVariable("APP_VARIANT").getOrElse("dev") != "prod"
+
+if (useFirebaseEmulators) {
+    androidComponents.onVariants(androidComponents.selector().withBuildType("debug").withFlavor("env", "dev")) {
+        tasks.named("processDevDebugGoogleServices", com.google.gms.googleservices.GoogleServicesTask) {
+            googleServicesJsonFiles.set([project.file("src/demo-housegains/google-services.json")])
+        }
+    }
+    tasks.matching { it.name.startsWith("uploadCrashlytics") && it.name.endsWith("DevDebug") }
+        .configureEach { enabled = false }
+}
+
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
 def releaseKeystorePropertiesFile = rootProject.file("keystore.properties")
 def releaseKeystoreProperties = new Properties()
@@ -27,6 +41,20 @@ def devReleaseWithDebugSigning = providers.gradleProperty("devReleaseWithDebugSi
 def requestedTaskNames = gradle.startParameter.taskNames.collect { it.toLowerCase(Locale.ROOT) }
 def devReleaseRequested = requestedTaskNames.any { it.contains("devrelease") }
 def productionReleaseRequested = requestedTaskNames.any { it.contains("productionrelease") }
+def productionJsBundleTaskName = "createBundleProductionReleaseJsAndAssets"
+tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach {
+    ["APP_VARIANT", "EXPO_PUBLIC_ENV", "EXPO_PUBLIC_USE_FIREBASE_EMULATORS"].each { variable ->
+        inputs.property(variable, providers.environmentVariable(variable).map { [it] }.orElse([]))
+    }
+}
+// Register this action after React Native configures the bundle task's Node arguments.
+androidComponents.onVariants(androidComponents.selector().withBuildType("release").withFlavor("env", "production")) {
+    tasks.named(productionJsBundleTaskName, com.facebook.react.tasks.BundleHermesCTask) {
+        def productionBundleEnv = new File(projectRoot, "scripts/production-bundle-env.cjs")
+        inputs.file(productionBundleEnv).withPathSensitivity(PathSensitivity.RELATIVE)
+        nodeExecutableAndArgs.addAll(["--require", productionBundleEnv.absolutePath])
+    }
+}
 def ciVersionCode = providers.gradleProperty("CI_VERSION_CODE").orNull?.trim()
 Integer parsedCiVersionCode = null
 try {
@@ -41,6 +69,10 @@ try {
 }
 
 gradle.taskGraph.whenReady { taskGraph ->
+    if (providers.environmentVariable("APP_VARIANT").orNull == "dev" &&
+        taskGraph.hasTask("${project.path}:${productionJsBundleTaskName}")) {
+        throw new GradleException("Production release cannot bundle JavaScript with APP_VARIANT=dev.")
+    }
     if (!productionReleaseRequested) {
         return
     }
@@ -164,6 +196,9 @@ android {
         versionName "1.0.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
+    }
+    if (useFirebaseEmulators) {
+        sourceSets.maybeCreate("devDebug").manifest.srcFile("src/demo-housegains/AndroidManifest.xml")
     }
     flavorDimensions "env"
     productFlavors {

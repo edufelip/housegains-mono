@@ -1,17 +1,35 @@
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, Share, TextInput, View } from 'react-native';
-import { Button, Card, Label, Screen } from '@/components/housegains/ui';
+import { Button, Card, Label, Screen, StatePanel } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
-import { palette, lettering } from '@/features/appearance/artwork';
+import { lettering } from '@/features/appearance/artwork';
 import { isValidInviteCode, type Chore, type Household, type Member } from '@/features/household';
 import { useHouseGainsTranslation } from '@/localization/housegains';
-import { extractInviteCode } from './invite-link';
+import { extractInviteCode, inviteUrl } from './invite-link';
 import { InviteQrView } from './invite-qr-view';
 import { ChoiceChip, HouseGainsGlyph, MemberBadge, ScreenTitle } from './screen-elements';
 import { choreDisplayName } from './screen-model';
+
+function inviteExpiry(invite: Household['invite'] | null | undefined): number {
+  if (
+    !invite ||
+    typeof invite.code !== 'string' ||
+    invite.code !== invite.code.trim().toUpperCase() ||
+    !isValidInviteCode(invite.code) ||
+    typeof invite.expiresAt !== 'string' ||
+    invite.revoked !== false ||
+    !Number.isSafeInteger(invite.uses) ||
+    !Number.isSafeInteger(invite.maxUses) ||
+    invite.uses < 0 ||
+    invite.uses >= invite.maxUses
+  ) {
+    return NaN;
+  }
+  return Date.parse(invite.expiresAt);
+}
 
 export function InviteHousematesScreen({
   household,
@@ -20,6 +38,8 @@ export function InviteHousematesScreen({
   onBack,
   onSkip,
   onRegenerate,
+  inviteState,
+  onRetryInvite,
   hasError,
 }: {
   household: Household;
@@ -28,19 +48,41 @@ export function InviteHousematesScreen({
   onBack(): void;
   onSkip(): void;
   onRegenerate(): Promise<void>;
+  inviteState?: 'loading' | 'error';
+  onRetryInvite?(): Promise<void>;
   hasError: boolean;
 }) {
-  const { tokens } = useAppearance();
+  const { themeId, tokens } = useAppearance();
   const { t, locale } = useHouseGainsTranslation();
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
-  const inviteLink = `https://housegains.app/j/${household.invite.code}`;
-  const expiry = new Date(household.invite.expiresAt);
-  const expiryDays = Math.max(0, Math.ceil((expiry.getTime() - Date.now()) / 86_400_000));
-  const expiryDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(expiry);
-  const usesLeft = Math.max(0, household.invite.maxUses - household.invite.uses);
+  const [, refreshExpiry] = useState(0);
+  const invite = household.invite;
+  const expiresAt = inviteState ? NaN : inviteExpiry(invite);
+  const now = Date.now();
+  const usable = expiresAt > now;
+  const inviteLink = usable ? inviteUrl(invite.code) : '';
+  const expiryDays = Math.ceil((expiresAt - now) / 86_400_000);
+  const usesLeft = usable ? invite.maxUses - invite.uses : 0;
+  const accentText = themeId === 'arcade' ? tokens.onPrimary : tokens.text;
+
+  useEffect(() => {
+    if (!usable) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const waitForExpiry = () => {
+      const remaining = expiresAt - Date.now();
+      if (remaining <= 0) {
+        refreshExpiry((version) => version + 1);
+      } else {
+        timer = setTimeout(waitForExpiry, Math.min(remaining, 2_147_483_647));
+      }
+    };
+    waitForExpiry();
+    return () => clearTimeout(timer);
+  }, [expiresAt, usable]);
 
   const copyValue = async (value: string, target: 'code' | 'link') => {
+    if (busy || !(expiresAt > Date.now())) return;
     try {
       await Clipboard.setStringAsync(value);
       setCopied(target);
@@ -51,6 +93,7 @@ export function InviteHousematesScreen({
   };
 
   const shareInvite = async () => {
+    if (busy || !(expiresAt > Date.now())) return;
     try {
       await Share.share({
         message: t('housegains.screens.invite.shareMessage', { link: inviteLink }),
@@ -62,6 +105,7 @@ export function InviteHousematesScreen({
   };
 
   const regenerate = async () => {
+    if (busy) return;
     setBusy(true);
     try {
       await onRegenerate();
@@ -108,137 +152,170 @@ export function InviteHousematesScreen({
       </View>
       <ScreenTitle
         title={t('housegains.screens.invite.title')}
-        description={t('housegains.screens.invite.description')}
+        description={usable ? t('housegains.screens.invite.description') : undefined}
       />
 
-      <Card style={{ backgroundColor: tokens.primary, gap: 12, padding: 16 }}>
-        <Label style={{ color: tokens.onPrimary, fontWeight: '800' }}>
-          {t('housegains.screens.invite.codeLabel')}
-        </Label>
-        <View
-          accessibilityLabel={t('housegains.screens.invite.codeLabel')}
-          style={{ flexDirection: 'row', gap: 5, justifyContent: 'space-between' }}
-        >
-          {household.invite.code.split('').map((character, index) => (
+      {usable ? (
+        <>
+          <Card style={{ backgroundColor: tokens.primary, gap: 12, padding: 16 }}>
+            <Label style={{ color: tokens.onPrimary, fontWeight: '800' }}>
+              {t('housegains.screens.invite.codeLabel')}
+            </Label>
             <View
-              key={`${character}-${index}`}
-              style={{
-                alignItems: 'center',
-                backgroundColor: tokens.accent,
-                borderColor: tokens.border,
-                borderRadius: 11,
-                borderWidth: tokens.borderWidth,
-                flex: 1,
-                justifyContent: 'center',
-                minHeight: 52,
-              }}
+              accessibilityLabel={t('housegains.screens.invite.codeLabel')}
+              style={{ flexDirection: 'row', gap: 5, justifyContent: 'space-between' }}
             >
-              <Label
-                style={{
-                  color: tokens.text,
-                  fontFamily: tokens.typography.mono,
-                  fontSize: lettering.inviteCode,
-                  fontWeight: '900',
-                }}
-              >
-                {character}
-              </Label>
+              {invite.code.split('').map((character, index) => (
+                <View
+                  key={`${character}-${index}`}
+                  style={{
+                    alignItems: 'center',
+                    backgroundColor: tokens.accent,
+                    borderColor: tokens.border,
+                    borderRadius: 11,
+                    borderWidth: tokens.borderWidth,
+                    flex: 1,
+                    justifyContent: 'center',
+                    minHeight: 52,
+                  }}
+                >
+                  <Label
+                    style={{
+                      color: accentText,
+                      fontFamily: tokens.typography.mono,
+                      fontSize: lettering.inviteCode,
+                      fontWeight: '900',
+                    }}
+                  >
+                    {character}
+                  </Label>
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
-        <View
-          style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}
-        >
-          <Label style={{ color: tokens.onPrimary, flex: 1, fontSize: lettering.caption }}>
-            {t('housegains.screens.invite.validity', {
-              days: expiryDays,
-              date: expiryDate,
-              uses: usesLeft,
-            })}
-          </Label>
-          <Pressable
-            accessibilityLabel={t(
-              copied === 'code'
-                ? 'housegains.screens.invite.codeCopied'
-                : 'housegains.screens.invite.copyCode',
-            )}
-            accessibilityRole="button"
-            onPress={() => void copyValue(household.invite.code, 'code')}
-            style={{
-              alignItems: 'center',
-              backgroundColor: tokens.surface,
-              borderColor: tokens.border,
-              borderRadius: 11,
-              borderWidth: tokens.borderWidth,
-              flexDirection: 'row',
-              gap: 5,
-              minHeight: 44,
-              paddingHorizontal: 11,
-            }}
-            testID="housegains.invite.copyCode"
-          >
-            <Ionicons
-              color={tokens.text}
-              name={copied === 'code' ? 'checkmark' : 'copy-outline'}
-              size={16}
-            />
-            <Label style={{ color: tokens.text, fontSize: lettering.caption, fontWeight: '800' }}>
-              {t(
-                copied === 'code'
-                  ? 'housegains.screens.invite.copied'
-                  : 'housegains.screens.invite.copy',
-              )}
-            </Label>
-          </Pressable>
-          {currentMember.role === 'creator' ? (
-            <Pressable
-              accessibilityLabel={t('housegains.screens.invite.regenerate')}
-              accessibilityRole="button"
-              disabled={busy}
-              onPress={() => void regenerate()}
+            <View
               style={{
                 alignItems: 'center',
-                backgroundColor: tokens.surface,
-                borderColor: tokens.border,
-                borderRadius: 11,
-                borderWidth: tokens.borderWidth,
-                height: 44,
-                justifyContent: 'center',
-                marginLeft: 7,
-                width: 44,
+                flexDirection: 'row',
+                justifyContent: 'space-between',
               }}
-              testID="housegains.invite.regenerate"
             >
-              <Ionicons color={tokens.text} name="refresh" size={20} />
-            </Pressable>
-          ) : null}
-        </View>
-      </Card>
-
-      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
-        <InviteQrView code={household.invite.code} label={t('housegains.screens.invite.qrLabel')} />
-        <View style={{ flex: 1, gap: 9 }}>
-          <Label variant="heading">{t('housegains.screens.invite.directLink')}</Label>
-          <Card style={{ padding: 11 }}>
-            <Label selectable style={{ fontSize: lettering.caption, textAlign: 'center' }}>
-              {inviteLink}
-            </Label>
+              <Label style={{ color: tokens.onPrimary, flex: 1, fontSize: lettering.caption }}>
+                {t('housegains.screens.invite.validity', {
+                  days: expiryDays,
+                  date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(expiresAt),
+                  uses: usesLeft,
+                })}
+              </Label>
+              <Pressable
+                accessibilityLabel={t(
+                  copied === 'code'
+                    ? 'housegains.screens.invite.codeCopied'
+                    : 'housegains.screens.invite.copyCode',
+                )}
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => void copyValue(invite.code, 'code')}
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: tokens.surface,
+                  borderColor: tokens.border,
+                  borderRadius: 11,
+                  borderWidth: tokens.borderWidth,
+                  flexDirection: 'row',
+                  gap: 5,
+                  minHeight: 44,
+                  paddingHorizontal: 11,
+                }}
+                testID="housegains.invite.copyCode"
+              >
+                <Ionicons
+                  color={tokens.text}
+                  name={copied === 'code' ? 'checkmark' : 'copy-outline'}
+                  size={16}
+                />
+                <Label
+                  style={{ color: tokens.text, fontSize: lettering.caption, fontWeight: '800' }}
+                >
+                  {t(
+                    copied === 'code'
+                      ? 'housegains.screens.invite.copied'
+                      : 'housegains.screens.invite.copy',
+                  )}
+                </Label>
+              </Pressable>
+              {currentMember.role === 'creator' ? (
+                <Pressable
+                  accessibilityLabel={t('housegains.screens.invite.regenerate')}
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => void regenerate()}
+                  style={{
+                    alignItems: 'center',
+                    backgroundColor: tokens.surface,
+                    borderColor: tokens.border,
+                    borderRadius: 11,
+                    borderWidth: tokens.borderWidth,
+                    height: 44,
+                    justifyContent: 'center',
+                    marginLeft: 7,
+                    width: 44,
+                  }}
+                  testID="housegains.invite.regenerate"
+                >
+                  <Ionicons color={tokens.text} name="refresh" size={20} />
+                </Pressable>
+              ) : null}
+            </View>
           </Card>
-          <Button
-            onPress={() => void shareInvite()}
-            title={t('housegains.screens.invite.shareLink')}
-          />
-          <Button
-            onPress={() => void copyValue(inviteLink, 'link')}
-            title={t(
-              copied === 'link'
-                ? 'housegains.screens.invite.linkCopied'
-                : 'housegains.screens.invite.copyLink',
-            )}
-            variant="outline"
-          />
-        </View>
-      </View>
+
+          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
+            <InviteQrView code={invite.code} label={t('housegains.screens.invite.qrLabel')} />
+            <View style={{ flex: 1, gap: 9 }}>
+              <Label variant="heading">{t('housegains.screens.invite.directLink')}</Label>
+              <Card style={{ padding: 11 }}>
+                <Label selectable style={{ fontSize: lettering.caption, textAlign: 'center' }}>
+                  {inviteLink}
+                </Label>
+              </Card>
+              <Button
+                disabled={busy}
+                onPress={() => void shareInvite()}
+                title={t('housegains.screens.invite.shareLink')}
+              />
+              <Button
+                disabled={busy}
+                onPress={() => void copyValue(inviteLink, 'link')}
+                title={t(
+                  copied === 'link'
+                    ? 'housegains.screens.invite.linkCopied'
+                    : 'housegains.screens.invite.copyLink',
+                )}
+                variant="outline"
+              />
+            </View>
+          </View>
+        </>
+      ) : inviteState === 'loading' ? (
+        <StatePanel kind="loading" title={t('housegains.screens.common.loading')} />
+      ) : inviteState === 'error' ? (
+        <StatePanel
+          kind="error"
+          title={t('housegains.screens.common.loadErrorTitle')}
+          description={t('housegains.screens.common.loadErrorBody')}
+          actionTitle={t('housegains.screens.common.retry')}
+          onAction={() => void onRetryInvite?.()}
+        />
+      ) : (
+        <StatePanel
+          actionTitle={
+            currentMember.role === 'creator' ? t('housegains.screens.invite.regenerate') : undefined
+          }
+          kind="error"
+          onAction={currentMember.role === 'creator' && !busy ? () => void regenerate() : undefined}
+          testID="housegains.invite.unusable"
+          title={t('housegains.screens.invite.unusable')}
+        />
+      )}
 
       <Card style={{ gap: 12 }}>
         <Label style={{ fontWeight: '800' }}>
@@ -257,21 +334,20 @@ export function InviteHousematesScreen({
               size={40}
             />
           ))}
-          <Label variant="caption" style={{ flex: 1 }}>
-            {t('housegains.screens.invite.membersLocalStatus')}
-          </Label>
         </View>
-        <Label variant="caption">
-          {t('housegains.screens.invite.inviteCapacity', {
-            uses: usesLeft,
-            max: household.invite.maxUses,
-          })}
-        </Label>
+        {usable ? (
+          <Label variant="caption">
+            {t('housegains.screens.invite.inviteCapacity', {
+              uses: usesLeft,
+              max: invite.maxUses,
+            })}
+          </Label>
+        ) : null}
       </Card>
 
       {hasError ? (
         <Card style={{ borderColor: tokens.danger }}>
-          <Label style={{ color: tokens.danger }}>
+          <Label style={{ color: themeId === 'arcade' ? tokens.danger : tokens.text }}>
             {t('housegains.screens.common.actionError')}
           </Label>
         </Card>
@@ -311,8 +387,9 @@ export function AssignChoresScreen({
   onSetAssignments(choreId: string, memberIds: string[]): Promise<void>;
   hasError: boolean;
 }) {
-  const { tokens } = useAppearance();
+  const { themeId, tokens } = useAppearance();
   const { t } = useHouseGainsTranslation();
+  const accentText = themeId === 'arcade' ? tokens.onPrimary : tokens.text;
   const [pendingChores, setPendingChores] = useState<ReadonlySet<string>>(new Set());
   const pendingChoresRef = useRef(new Set<string>());
   const pendingAssignmentsRef = useRef(new Map<string, string[]>());
@@ -409,6 +486,7 @@ export function AssignChoresScreen({
                   style={{
                     backgroundColor: tokens.accent,
                     borderRadius: 999,
+                    color: accentText,
                     fontWeight: '800',
                     paddingHorizontal: 9,
                     paddingVertical: 5,
@@ -452,14 +530,21 @@ export function AssignChoresScreen({
       )}
 
       <Card style={{ backgroundColor: tokens.accent, gap: 5 }}>
-        <Label style={{ fontWeight: '800' }}>
+        <Label
+          style={{
+            color: accentText,
+            fontWeight: '800',
+          }}
+        >
           {t('housegains.screens.assignments.unassignedCount', { count: unassignedCount })}
         </Label>
-        <Label>{t('housegains.screens.assignments.anyoneCanHelp')}</Label>
+        <Label style={{ color: accentText }}>
+          {t('housegains.screens.assignments.anyoneCanHelp')}
+        </Label>
       </Card>
       {hasError ? (
         <Card style={{ borderColor: tokens.danger }}>
-          <Label style={{ color: tokens.danger }}>
+          <Label style={{ color: themeId === 'arcade' ? tokens.danger : tokens.text }}>
             {t('housegains.screens.common.actionError')}
           </Label>
         </Card>
@@ -480,29 +565,42 @@ export function JoinHouseholdScreen({
   choreCount,
   onBack,
   onJoin,
-  hasError,
 }: {
   initialCode?: string;
   household: Household | null;
   choreCount: number;
   onBack(): void;
   onJoin(code: string): Promise<void>;
-  hasError: boolean;
 }) {
-  const { tokens } = useAppearance();
+  const { themeId, tokens } = useAppearance();
+  const errorColor = themeId === 'arcade' ? tokens.danger : tokens.text;
   const { t } = useHouseGainsTranslation();
-  const [code, setCode] = useState((initialCode ?? '').toUpperCase().slice(0, 6));
+  const [code, setCode] = useState((initialCode ?? '').trim().toUpperCase());
   const [permission, requestPermission] = useCameraPermissions();
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerError, setScannerError] = useState(false);
   const [joining, setJoining] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const editVersion = useRef(0);
   const codeIsValid = isValidInviteCode(code);
-  const localPreview = household?.invite.code === code ? household : null;
+  const localPreview =
+    codeIsValid && household?.invite?.code === code && inviteExpiry(household.invite) > Date.now()
+      ? household
+      : null;
   const canShowScanner = permission?.granted === true;
 
   useEffect(() => {
-    if (initialCode) setCode(initialCode.toUpperCase().slice(0, 6));
+    if (!initialCode) return;
+    editVersion.current += 1;
+    setCode(initialCode.trim().toUpperCase());
+    setJoinError(null);
   }, [initialCode]);
+
+  const editCode = (nextCode: string) => {
+    editVersion.current += 1;
+    setCode(nextCode);
+    setJoinError(null);
+  };
 
   const startScan = async () => {
     setScannerError(false);
@@ -521,59 +619,62 @@ export function JoinHouseholdScreen({
       setScannerError(true);
       return;
     }
-    setCode(extracted);
+    editCode(extracted);
+    setScannerError(false);
     setScannerOpen(false);
   };
 
   const submit = async () => {
-    if (!codeIsValid) return;
+    if (!codeIsValid || joining) return;
+    const submittedVersion = editVersion.current;
+    setJoinError(null);
     setJoining(true);
     try {
       await onJoin(code);
-    } catch {
-      // Domain failures are shown as a generic localized invite error.
+    } catch (error) {
+      if (submittedVersion === editVersion.current) {
+        setJoinError(
+          error instanceof Error && error.message
+            ? error.message
+            : t('housegains.screens.join.invalidCode'),
+        );
+      }
     } finally {
       setJoining(false);
     }
   };
 
-  const scanner = useMemo(() => {
-    if (!scannerOpen) return null;
-    return (
-      <Modal animationType="slide" onRequestClose={() => setScannerOpen(false)} visible>
-        <Screen
-          contentContainerStyle={{ backgroundColor: palette.scanBackground, flex: 1 }}
-          edges={[]}
-          scrollable={false}
-        >
-          <View style={{ flex: 1 }}>
-            {canShowScanner ? (
-              <CameraView
-                barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                onBarcodeScanned={(result) => handleScan(result.data)}
-                style={{ flex: 1 }}
-              />
+  const scanner = scannerOpen ? (
+    <Modal animationType="slide" onRequestClose={() => setScannerOpen(false)} visible>
+      <Screen
+        edges={['bottom', 'left', 'right']}
+        testID="housegains.join.scanner"
+        scrollable={false}
+      >
+        <View style={{ flex: 1 }}>
+          {canShowScanner ? (
+            <CameraView
+              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={(result) => handleScan(result.data)}
+              style={{ flex: 1 }}
+            />
+          ) : null}
+          <View style={{ gap: 12, padding: 18 }}>
+            <Label style={{ color: tokens.text }}>{t('housegains.screens.join.scanFrame')}</Label>
+            {scannerError ? (
+              <Label style={{ color: errorColor }}>{t('housegains.screens.join.scanError')}</Label>
             ) : null}
-            <View style={{ backgroundColor: palette.scanBackground, gap: 12, padding: 18 }}>
-              <Label style={{ color: palette.white }}>
-                {t('housegains.screens.join.scanFrame')}
-              </Label>
-              {scannerError ? (
-                <Label style={{ color: palette.scanError }}>
-                  {t('housegains.screens.join.scanError')}
-                </Label>
-              ) : null}
-              <Button
-                onPress={() => setScannerOpen(false)}
-                title={t('housegains.screens.common.cancel')}
-                variant="outline"
-              />
-            </View>
+            <Button
+              onPress={() => setScannerOpen(false)}
+              title={t('housegains.screens.common.cancel')}
+              testID="housegains.join.cancelScanner"
+              variant="secondary"
+            />
           </View>
-        </Screen>
-      </Modal>
-    );
-  }, [canShowScanner, scannerError, scannerOpen, t]);
+        </View>
+      </Screen>
+    </Modal>
+  ) : null;
 
   return (
     <>
@@ -628,12 +729,9 @@ export function JoinHouseholdScreen({
               ))}
             </View>
           </Card>
-        ) : (
-          <Card style={{ gap: 8 }}>
-            <Label variant="heading">{t('housegains.screens.join.previewUnavailable')}</Label>
-            <Label>{t('housegains.screens.join.previewUnavailableDetail')}</Label>
-          </Card>
-        )}
+        ) : codeIsValid ? (
+          <Label variant="caption">{t('housegains.screens.join.previewAfterJoining')}</Label>
+        ) : null}
 
         <View style={{ gap: 9 }}>
           <Label variant="eyebrow">{t('housegains.screens.join.codeLabel')}</Label>
@@ -674,7 +772,7 @@ export function JoinHouseholdScreen({
               caretHidden
               maxLength={6}
               onChangeText={(text) =>
-                setCode(
+                editCode(
                   text
                     .toUpperCase()
                     .replace(/[^A-HJ-NP-Z2-9]/g, '')
@@ -703,15 +801,17 @@ export function JoinHouseholdScreen({
           </View>
         </View>
 
-        {hasError ? (
-          <Card style={{ borderColor: tokens.danger }} testID="housegains.join.error">
-            <Label style={{ color: tokens.danger }}>
-              {t('housegains.screens.join.invalidCode')}
-            </Label>
+        {joinError ? (
+          <Card
+            accessibilityRole="alert"
+            style={{ borderColor: tokens.danger }}
+            testID="housegains.join.error"
+          >
+            <Label style={{ color: errorColor }}>{joinError}</Label>
           </Card>
         ) : null}
         {scannerError ? (
-          <Label style={{ color: tokens.danger }}>
+          <Label style={{ color: errorColor }}>
             {t('housegains.screens.join.scanUnavailable')}
           </Label>
         ) : null}

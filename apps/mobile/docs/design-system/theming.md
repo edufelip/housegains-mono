@@ -69,5 +69,5 @@ Do **not** sprinkle `themeId` conditions through a component's body.
 
 - **Arcade** is dark: borders are hairlines (about 1.4:1 against surface). Do not rely on a border alone to show that a control exists; use fill and label as well.
 - **Sticker Pop** relies on its 2.5 dp black outline for delimiting pastel fills; `accent`, `success`, and `danger` are too light to be text on white. Never use them as text color.
-- **Soft Home** has a serif heading hierarchy and the largest radius. `primary` is slightly under AA for text on `canvas`; use it for fills, icons, and large or bold content, and keep body text in `text`.
+- **Soft Home** has a serif heading hierarchy and the largest radius. Its base and bundled picker palettes use `#585BDD` for `primary`, which meets AA on `canvas` and `surface`. Keep body text in `text`.
 - Sticker's tilted stickers and hard shadows are decoration: do not let tilt or shadow cost readability or touch area.

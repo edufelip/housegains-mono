@@ -1,4 +1,4 @@
-import { getDeviceLocale } from './get-device-locale';
+export { getDeviceLocale } from './get-device-locale';
 
 export const SUPPORTED_LOCALES = ['en-US', 'pt-BR', 'es-ES', 'fr-FR', 'de-DE', 'it-IT'] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
@@ -6,8 +6,10 @@ export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export function resolveLocale(rawLocale?: string): SupportedLocale {
   const normalized = (rawLocale ?? '').trim().replaceAll('_', '-');
 
-  const exact = SUPPORTED_LOCALES.find((locale) => locale === normalized);
-  if (exact) return exact;
+  const supportedLocale = SUPPORTED_LOCALES.find((locale) => locale === normalized);
+  if (supportedLocale) {
+    return supportedLocale;
+  }
 
   const lower = normalized.toLowerCase();
   if (lower.startsWith('pt')) {
@@ -23,8 +25,6 @@ export function resolveLocale(rawLocale?: string): SupportedLocale {
   if (lower.startsWith('it')) return 'it-IT';
   return 'en-US';
 }
-
-export { getDeviceLocale };
 
 /** Native language names remain recognizable after an accidental language change. */
 export const LANGUAGE_NAMES: Record<SupportedLocale, string> = {

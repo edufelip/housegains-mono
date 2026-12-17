@@ -15,10 +15,12 @@ export const accountEnUS: Record<string, string> = {
     'This permanently deletes your HouseGains account and sign-in. It cannot be undone.',
   'housegains.account.delete.removedTitle': 'What is deleted',
   'housegains.account.delete.removed':
-    'Your name, email, sign-in, and your place in your household.',
+    'Your name, email, sign-in, personal Ganhos balance, and wallet history.',
   'housegains.account.delete.keptTitle': 'What stays',
   'housegains.account.delete.kept':
     'Past completions and points stay in the household history, shown as "Former member".',
+  'housegains.account.delete.lastMember':
+    'This also permanently deletes your household, its chores and history.',
   'housegains.account.delete.confirm': 'Delete my account',
   'housegains.account.delete.busy': 'Deleting…',
   'housegains.account.delete.keep': 'Keep my account',
@@ -28,6 +30,8 @@ export const accountEnUS: Record<string, string> = {
   'housegains.account.members.removeTitle': 'Remove {name}?',
   'housegains.account.members.removeBody':
     '{name} loses access to this household. Their past completions stay as "Former member".',
+  'housegains.account.members.removeRotatesInvite':
+    'Removing this member replaces the household invite code. The old code will no longer work.',
   'housegains.account.members.removeConfirm': 'Remove',
   'housegains.account.household.report': 'Report household',
   'housegains.account.household.leave': 'Leave household',
@@ -35,9 +39,9 @@ export const accountEnUS: Record<string, string> = {
   'housegains.account.leave.body':
     'You lose access to this household and its chores. Your past completions stay as "Former member".',
   'housegains.account.leave.bodyCreator':
-    'You are the creator. Ownership passes to the longest-standing member.',
+    'Ownership passes to the longest-standing remaining admin. If there are no admins, it passes to the longest-standing remaining member.',
   'housegains.account.leave.bodyLast':
-    'You are the last member. The household and its chores will be deleted.',
+    'You are the last member. Your household, its chores and history will be permanently deleted.',
   'housegains.account.leave.confirm': 'Leave',
   'housegains.account.report.title': 'Report',
   'housegains.account.report.subtitle': "Tell us what's wrong. We review every report.",
@@ -65,9 +69,11 @@ export const accountEnUS: Record<string, string> = {
   'housegains.account.reminders.notNow': 'Not now',
   'housegains.account.reminders.denied':
     'Notifications are off for HouseGains. Turn them on in your phone settings.',
+  'housegains.account.reminders.unavailable': 'Reminder settings are currently unavailable.',
   'housegains.account.about.privacy': 'Privacy policy',
   'housegains.account.about.terms': 'Terms of use',
   'housegains.account.about.support': 'Support',
+  'housegains.account.about.deleteAccountHelp': 'Account deletion help',
   'housegains.account.about.version': 'Version {version}',
   'housegains.account.about.openError': "We couldn't open that link.",
   'housegains.account.error.generic': 'Something went wrong. Try again.',

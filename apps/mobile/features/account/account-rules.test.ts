@@ -3,13 +3,18 @@ import test from 'node:test';
 import { accountErrorKey, legalUrl, reportReasonText, REPORT_NOTE_MAX } from './account-rules';
 import { nextFcmTokens } from '../notifications/reminder-rules';
 
-test('legal links resolve to housegains.app with a locale prefix outside English', () => {
-  assert.equal(legalUrl('privacy', 'en-US', null), 'https://housegains.app/privacy');
-  assert.equal(legalUrl('terms', 'pt-BR', null), 'https://housegains.app/pt-BR/terms');
-  assert.equal(legalUrl('support', 'de-DE', '  '), 'https://housegains.app/de-DE/support');
+test('legal links resolve to housegains.web.app with a locale prefix outside English', () => {
+  assert.equal(legalUrl('privacy', 'en-US', null), 'https://housegains.web.app/privacy/');
+  assert.equal(legalUrl('terms', 'pt-BR', null), 'https://housegains.web.app/pt-BR/terms/');
+  assert.equal(legalUrl('support', 'de-DE', '  '), 'https://housegains.web.app/de-DE/support/');
+  assert.equal(legalUrl('delete-account', 'en-US'), 'https://housegains.web.app/delete-account/');
   assert.equal(
-    legalUrl('privacy', 'fr-FR', 'https://housegains.app/privacy'),
-    'https://housegains.app/fr-FR/privacy',
+    legalUrl('delete-account', 'pt-BR', 'https://housegains.web.app/delete-account'),
+    'https://housegains.web.app/pt-BR/delete-account/',
+  );
+  assert.equal(
+    legalUrl('privacy', 'fr-FR', 'https://housegains.web.app/privacy?source=app#data'),
+    'https://housegains.web.app/fr-FR/privacy/?source=app#data',
   );
 });
 

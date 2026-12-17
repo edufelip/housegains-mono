@@ -2,18 +2,22 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CLIENT_ID</key>
+	<string>1096770967095-0ubdh84a5vgi87b35ol7l5hphj69fuaa.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.1096770967095-0ubdh84a5vgi87b35ol7l5hphj69fuaa</string>
 	<key>API_KEY</key>
-	<string>AIzaSyAo_QbwmFq1O4IfDW_Wdwi3lye6Pks_aF0</string>
+	<string>AIzaSyD-j6NIaAQzkjsEOn-zP5UfEdw_OUKHqSk</string>
 	<key>GCM_SENDER_ID</key>
-	<string>988651433934</string>
+	<string>1096770967095</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
 	<string>com.housegains.app.dev</string>
 	<key>PROJECT_ID</key>
-	<string>housegains-dev</string>
+	<string>housegains</string>
 	<key>STORAGE_BUCKET</key>
-	<string>housegains-dev.firebasestorage.app</string>
+	<string>housegains.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -25,6 +29,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:988651433934:ios:1af966a3195281063a459f</string>
+	<string>1:1096770967095:ios:cdfc6b6f7cf10b1907d1b2</string>
 </dict>
 </plist>

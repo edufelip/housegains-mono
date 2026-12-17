@@ -10,6 +10,7 @@ import {
   deriveWeeklyGoal,
   resolveInstanceChore,
   choreDisplayName,
+  dashboardAssigneeLabel,
   subtaskDisplayName,
 } from '@/features/housegains-screens/screen-model';
 import { useHouseGainsTranslation } from '@/localization/housegains';
@@ -43,9 +44,8 @@ export function ArcadeDock({
         borderWidth: 1,
         flexDirection: 'row',
         justifyContent: 'space-around',
-        marginHorizontal: 14,
+        marginHorizontal: tokens.spacing.xxs,
         marginTop: 8,
-        paddingHorizontal: 5,
         paddingVertical: 6,
       }}
       testID="housegains.dock.arcade"
@@ -64,9 +64,10 @@ export function ArcadeDock({
               alignItems: 'center',
               backgroundColor: isAdd ? tokens.primary : 'transparent',
               borderRadius: isAdd ? 13 : 10,
-              height: isAdd ? 50 : 46,
+              flexShrink: 1,
+              minHeight: isAdd ? 50 : 46,
               justifyContent: 'center',
-              width: isAdd ? 54 : 52,
+              minWidth: tokens.touchTarget.min,
             }}
             testID={`housegains.dock.arcade.${tab.id}`}
           >
@@ -77,10 +78,8 @@ export function ArcadeDock({
             />
             {!isAdd ? (
               <Label
-                style={{
-                  color: selected ? tokens.primary : tokens.muted,
-                  fontSize: lettering.micro,
-                }}
+                variant="eyebrow"
+                style={{ color: selected ? tokens.primary : tokens.muted, textAlign: 'center' }}
               >
                 {t(`housegains.screens.tabs.${tab.key}`)}
               </Label>
@@ -129,128 +128,154 @@ export function ArcadeDashboard(props: DashboardProps) {
             >
               {props.currentMember.name}
             </Label>
-            <Label
-              style={{ color: tokens.muted, fontFamily: tokens.typography.mono, letterSpacing: 1 }}
-            >
-              {t('housegains.screens.dashboard.levelTitle', {
-                level: progression.level,
-                title: t(`housegains.screens.dashboard.title.${progression.titleKey}`),
-              })}
-            </Label>
+            {!props.levelUnavailable ? (
+              <Label
+                style={{
+                  color: tokens.muted,
+                  fontFamily: tokens.typography.mono,
+                  letterSpacing: 1,
+                }}
+              >
+                {t('housegains.screens.dashboard.levelTitle', {
+                  level: progression.level,
+                  title: t(`housegains.screens.dashboard.title.${progression.titleKey}`),
+                })}
+              </Label>
+            ) : null}
           </View>
-          <View
-            style={{
-              alignItems: 'center',
-              backgroundColor: palette.arcadeWarm,
-              borderColor: tokens.accent,
-              borderRadius: 10,
-              borderWidth: 1,
-              flexDirection: 'row',
-              gap: 5,
-              paddingHorizontal: 11,
-              paddingVertical: 8,
-            }}
-          >
-            <Ionicons color={tokens.accent} name="flame" size={16} />
-            <Label
+          {!props.scoreUnavailable ? (
+            <View
               style={{
-                color: tokens.accent,
-                fontFamily: tokens.typography.mono,
-                fontWeight: '800',
+                alignItems: 'center',
+                backgroundColor: palette.arcadeWarm,
+                borderColor: tokens.accent,
+                borderRadius: 10,
+                borderWidth: 1,
+                flexDirection: 'row',
+                gap: 5,
+                paddingHorizontal: 11,
+                paddingVertical: 8,
               }}
             >
-              {t('housegains.screens.dashboard.streakDays', { count: props.streak })}
-            </Label>
-          </View>
+              <Ionicons color={tokens.accent} name="flame" size={16} />
+              <Label
+                style={{
+                  color: tokens.accent,
+                  fontFamily: tokens.typography.mono,
+                  fontWeight: '800',
+                }}
+              >
+                {t('housegains.screens.dashboard.streakDays', { count: props.streak })}
+              </Label>
+            </View>
+          ) : null}
         </View>
 
         {props.ganhosChip}
         {props.ratingBanner}
 
-        <Card
-          style={{
-            backgroundColor: tokens.surface,
-            borderColor: palette.arcadeRule,
-            gap: 10,
-            padding: 18,
-          }}
-        >
-          <Label
-            style={{ color: tokens.muted, fontFamily: tokens.typography.mono, letterSpacing: 1.3 }}
-          >
-            {t('housegains.screens.dashboard.thisWeek')}
-          </Label>
-          {weeklyGoal.goal === null ? (
-            <Label variant="caption">{t('housegains.screens.dashboard.goalNotSet')}</Label>
-          ) : null}
-          <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 8 }}>
-            <Label
-              style={{
-                color: tokens.primary,
-                fontFamily: tokens.typography.bold,
-                fontSize: lettering.arcadeScore,
-                fontWeight: '900',
-                lineHeight: 58,
-              }}
-            >
-              {summary.weeklyPoints}
-            </Label>
-            <Label
-              style={{ color: tokens.muted, fontFamily: tokens.typography.mono, fontWeight: '800' }}
-            >
-              {t('housegains.screens.common.points')}
-            </Label>
-            <View style={{ flex: 1 }} />
-            <Label
-              style={{
-                color: tokens.text,
-                fontFamily: tokens.typography.mono,
-                fontSize: lettering.rank,
-                fontWeight: '800',
-              }}
-            >
-              #{summary.rank}
-            </Label>
-          </View>
-          <View
-            accessibilityLabel={t('housegains.screens.dashboard.weeklyGoal')}
-            style={{ flexDirection: 'row', gap: 4 }}
-          >
-            {Array.from({ length: 10 }, (_, index) => (
-              <View
-                key={index}
-                style={{
-                  backgroundColor:
-                    index < completionRatio * 10 ? tokens.primary : palette.arcadeTrack,
-                  borderRadius: 3,
-                  flex: 1,
-                  height: 8,
-                }}
-              />
-            ))}
-          </View>
-          <Label
+        {props.syncError}
+        {props.scoreState}
+        {!props.scoreUnavailable && (
+          <Card
             style={{
-              backgroundColor: palette.arcadeBase,
-              borderRadius: 10,
-              color: tokens.muted,
-              padding: 11,
+              backgroundColor: tokens.surface,
+              borderColor: palette.arcadeRule,
+              gap: 10,
+              padding: 18,
             }}
           >
-            {leaderMessage(summary, t)}
-          </Label>
-        </Card>
+            <Label
+              style={{
+                color: tokens.muted,
+                fontFamily: tokens.typography.mono,
+                letterSpacing: 1.3,
+              }}
+            >
+              {t('housegains.screens.dashboard.thisWeek')}
+            </Label>
+            {weeklyGoal.goal === null ? (
+              <Label variant="caption">{t('housegains.screens.dashboard.goalNotSet')}</Label>
+            ) : null}
+            <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 8 }}>
+              <Label
+                style={{
+                  color: tokens.primary,
+                  fontFamily: tokens.typography.bold,
+                  fontSize: lettering.arcadeScore,
+                  fontWeight: '900',
+                  lineHeight: 58,
+                }}
+              >
+                {summary.weeklyPoints}
+              </Label>
+              <Label
+                style={{
+                  color: tokens.muted,
+                  fontFamily: tokens.typography.mono,
+                  fontWeight: '800',
+                }}
+              >
+                {t('housegains.screens.common.points')}
+              </Label>
+              <View style={{ flex: 1 }} />
+              <Label
+                style={{
+                  color: tokens.text,
+                  fontFamily: tokens.typography.mono,
+                  fontSize: lettering.rank,
+                  fontWeight: '800',
+                }}
+              >
+                #{summary.rank}
+              </Label>
+            </View>
+            <View
+              accessibilityLabel={t('housegains.screens.dashboard.weeklyGoal')}
+              style={{ flexDirection: 'row', gap: 4 }}
+            >
+              {Array.from({ length: 10 }, (_, index) => (
+                <View
+                  key={index}
+                  style={{
+                    backgroundColor:
+                      index < completionRatio * 10 ? tokens.primary : palette.arcadeTrack,
+                    borderRadius: 3,
+                    flex: 1,
+                    height: 8,
+                  }}
+                />
+              ))}
+            </View>
+            <Label
+              style={{
+                backgroundColor: palette.arcadeBase,
+                borderRadius: 10,
+                color: tokens.muted,
+                padding: 11,
+              }}
+            >
+              {leaderMessage(summary, t)}
+            </Label>
+          </Card>
+        )}
 
         <View
           style={{ alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between' }}
         >
           <Label variant="heading">{t('housegains.screens.dashboard.todayQuests')}</Label>
-          <Label variant="caption">
-            {t('housegains.screens.dashboard.doneCount', { done: completedToday, total: allToday })}
-          </Label>
+          {!props.instancesUnavailable ? (
+            <Label variant="caption">
+              {t('housegains.screens.dashboard.doneCount', {
+                done: completedToday,
+                total: allToday,
+              })}
+            </Label>
+          ) : null}
         </View>
 
-        {summary.orderedInstances.length === 0 ? (
+        {props.workState}
+        {summary.orderedInstances.length === 0 && !props.workUnavailable ? (
           <Card style={{ alignItems: 'flex-start', gap: 12 }}>
             <Label variant="heading">{t('housegains.screens.dashboard.emptyTitle')}</Label>
             <Label>{t('housegains.screens.dashboard.emptyBody')}</Label>
@@ -265,9 +290,6 @@ export function ArcadeDashboard(props: DashboardProps) {
             const chore = resolveInstanceChore(instance, props.chores);
             if (!chore) return null;
             const progress = instance.completions.length;
-            const assignedMembers = instance.assigneeIds
-              .map((id) => props.members.find((member) => member.id === id)?.name)
-              .filter((name): name is string => Boolean(name));
             const title = choreDisplayName(chore, t);
             return (
               <Pressable
@@ -309,17 +331,12 @@ export function ArcadeDashboard(props: DashboardProps) {
                         {title}
                       </Label>
                       <Label variant="caption">
-                        {assignedMembers.length === 0
-                          ? t('housegains.screens.dashboard.unassigned')
-                          : assignedMembers.length > 1
-                            ? t('housegains.screens.dashboard.sharedBy', {
-                                members: assignedMembers.join(', '),
-                              })
-                            : assignedMembers[0] === props.currentMember.name
-                              ? t('housegains.screens.dashboard.yours')
-                              : t('housegains.screens.dashboard.assignedTo', {
-                                  member: assignedMembers[0],
-                                })}
+                        {dashboardAssigneeLabel(
+                          instance.assigneeIds,
+                          props.currentMember.id,
+                          props.members,
+                          t,
+                        )}
                       </Label>
                     </View>
                     <Label

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { Button, Card, Label, Screen } from '@/components/housegains/ui';
+import { Button, Card, Label, Screen, StatePanel } from '@/components/housegains/ui';
 import { ArcadeDashboard, SoftDashboard, StickerDashboard } from '@/components/housegains/variants';
 import { useAppearance } from '@/features/appearance';
 import {
@@ -14,7 +14,6 @@ import {
 } from '@/features/gamification';
 import { CATALOG, useHousehold } from '@/features/household';
 import { ReminderOffer } from '@/features/notifications/reminder-offer';
-import { useReminderTokenSync } from '@/features/notifications/reminders';
 import ThemePickerScreen from '@/features/onboarding/theme-picker-screen';
 import { RatingBanner } from '@/features/rating';
 import { useHouseGainsTranslation } from '@/localization/housegains';
@@ -74,7 +73,6 @@ function LoadingScreen({ onBack }: { onBack?: () => void }) {
 }
 
 function OfflineRetryScreen({ onRetry }: { onRetry(): Promise<void> }) {
-  const { tokens } = useAppearance();
   const { t } = useHouseGainsTranslation();
   const [busy, setBusy] = useState(false);
   const retry = async () => {
@@ -106,11 +104,10 @@ function OfflineRetryScreen({ onRetry }: { onRetry(): Promise<void> }) {
   );
 }
 
-/** The app entry: screens plus the one-time reminder offer and the device-token sync. */
+/** The app entry: screens plus the one-time reminder offer. */
 export function HouseGainsApp() {
   const [offerRequested, setOfferRequested] = useState(false);
   const handleOfferDone = useCallback(() => setOfferRequested(false), []);
-  useReminderTokenSync();
   return (
     <>
       <HouseGainsScreens onHouseholdReady={() => setOfferRequested(true)} />
@@ -153,8 +150,9 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
         : null,
     };
   }, [householdData, t]);
-  const [screen, setScreen] = useState<HouseGainsScreen>({ name: 'theme-picker' });
+  const [screen, setScreen] = useState<HouseGainsScreen | null>(null);
   const [actionError, setActionError] = useState(false);
+  const blockingError = Boolean(data.error && !data.household);
   const initialized = useRef(false);
   const handledInviteCode = useRef<string | null>(null);
 
@@ -174,7 +172,7 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
   };
 
   useEffect(() => {
-    if (!appearance.hydrated || !data.hydrated) return;
+    if (!appearance.hydrated || !data.hydrated || blockingError) return;
     if (!appearance.selected) {
       setScreen({ name: 'theme-picker' });
       return;
@@ -193,6 +191,7 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
   }, [
     appearance.hydrated,
     appearance.selected,
+    blockingError,
     data.currentMember.role,
     data.hydrated,
     data.household,
@@ -234,14 +233,39 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
   const returnToMain = (destination: 'today' | 'settings') =>
     destination === 'settings' ? { name: 'settings' as const } : { name: 'today' as const };
 
-  if (!appearance.hydrated || !data.hydrated) return <LoadingScreen />;
-  if (
-    data.error &&
-    !data.household &&
-    screen.name !== 'create-household' &&
-    screen.name !== 'theme-picker'
-  ) {
-    return <OfflineRetryScreen onRetry={data.retryHydration} />;
+  if (blockingError) return <OfflineRetryScreen onRetry={data.retryHydration} />;
+  if (!appearance.hydrated || !data.hydrated || !screen) return <LoadingScreen />;
+
+  type Slice = keyof NonNullable<typeof data.sliceStatus>;
+  const status = (slice: Slice) => data.sliceStatus?.[slice];
+  const failed = (slice: Slice) => status(slice) === 'error' || status(slice) === 'stale';
+  const unavailable = (slice: Slice) => status(slice) === 'loading' || status(slice) === 'error';
+  const loadingState = (...slices: Slice[]) =>
+    slices.some((slice) => status(slice) === 'loading') &&
+    !slices.some((slice) => status(slice) === 'error') ? (
+      <StatePanel kind="loading" title={t('housegains.screens.common.loading')} />
+    ) : undefined;
+  const syncError = (...slices: Slice[]) =>
+    data.profileFailed ||
+    (['householdDoc', 'members', ...slices] satisfies Slice[]).some(failed) ? (
+      <StatePanel
+        kind="error"
+        title={t('housegains.screens.common.loadErrorTitle')}
+        description={t('housegains.screens.common.loadErrorBody')}
+        actionTitle={t('housegains.screens.common.retry')}
+        onAction={() => void data.retryHydration()}
+      />
+    ) : undefined;
+
+  const choreReadGate =
+    screen.name === 'catalog' ||
+    screen.name === 'catalog-detail' ||
+    screen.name === 'assignments' ||
+    screen.name === 'chore-list';
+  if (choreReadGate) {
+    if (!data.household) return <FallbackScreen onBack={() => go({ name: 'create-household' })} />;
+    if (failed('chores')) return <OfflineRetryScreen onRetry={data.retryHydration} />;
+    if (status('chores') === 'loading') return <LoadingScreen />;
   }
 
   if (screen.name === 'theme-picker') return <ThemePickerScreen onContinue={afterThemeContinue} />;
@@ -339,6 +363,10 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
               : { name: 'catalog', mode: 'setup' },
           )
         }
+        inviteState={
+          failed('invite') ? 'error' : status('invite') === 'loading' ? 'loading' : undefined
+        }
+        onRetryInvite={data.retryHydration}
         onRegenerate={() => perform(() => data.regenerateInvite())}
         onSkip={() =>
           go(screen.returnTo === 'settings' ? { name: 'settings' } : { name: 'assignments' })
@@ -385,7 +413,6 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
         initialCode={routeInviteCode}
         household={data.household}
         choreCount={data.chores.length}
-        hasError={actionError}
         onBack={() => {
           if (routeInviteCode) handledInviteCode.current = routeInviteCode;
           if (data.household) {
@@ -397,8 +424,7 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
           perform(async () => {
             await data.joinHousehold(code);
             onHouseholdReady();
-            handledInviteCode.current = code;
-            if (routeInviteCode === code) handledInviteCode.current = routeInviteCode;
+            handledInviteCode.current = routeInviteCode ?? code;
             go({ name: 'today' });
           })
         }
@@ -417,9 +443,17 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
         />
       );
     const timeZone = data.household.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const instancesUnavailable = unavailable('instances');
     const todayInstances = filterInstancesForHouseholdDate(data.instances, new Date(), timeZone);
     const totalXp = totalXpForMember(data.currentMember, data.xpLedger, data.currentMember.id);
     const props = {
+      syncError: syncError('ledger', 'instances', 'chores'),
+      scoreState: loadingState('ledger'),
+      scoreUnavailable: unavailable('ledger'),
+      workState: loadingState('instances', 'chores'),
+      workUnavailable: instancesUnavailable || unavailable('chores'),
+      instancesUnavailable,
+      levelUnavailable: data.currentMember.xp == null && unavailable('ledger'),
       themeId: appearance.themeId,
       household: data.household,
       members: data.household.members,
@@ -440,9 +474,17 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
       ) : undefined,
       ratingBanner: <RatingBanner />,
     };
-    if (appearance.themeId === 'arcade') return <ArcadeDashboard {...props} />;
-    if (appearance.themeId === 'sticker') return <StickerDashboard {...props} />;
-    return <SoftDashboard {...props} />;
+    const Dashboard =
+      appearance.themeId === 'arcade'
+        ? ArcadeDashboard
+        : appearance.themeId === 'sticker'
+          ? StickerDashboard
+          : SoftDashboard;
+    return (
+      <Screen scrollable={false} testID="housegains.tab.today">
+        <Dashboard {...props} />
+      </Screen>
+    );
   }
 
   if (screen.name === 'feed') {
@@ -462,6 +504,13 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
         chores={data.chores}
         instances={data.instances}
         feed={data.feed}
+        syncError={syncError(
+          'feed',
+          ...(data.feed.length > 0 ? (['chores', 'instances'] as const) : []),
+        )}
+        feedState={loadingState('feed')}
+        feedUnavailable={unavailable('feed')}
+        detailState={data.feed.length > 0 ? loadingState('chores', 'instances') : undefined}
         onNavigate={navigateTab}
       />
     );
@@ -484,6 +533,11 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
         weeklyTotals={data.weeklyTotals}
         currentMember={data.currentMember}
         lastWeek={data.lastWeek}
+        syncError={syncError('ledger', 'lastWeek')}
+        lastWeekState={loadingState('lastWeek')}
+        lastWeekUnavailable={unavailable('lastWeek')}
+        scoreState={loadingState('ledger')}
+        scoreUnavailable={unavailable('ledger')}
         organizerCard={
           gamification.visible ? (
             <OrganizerCard
@@ -547,7 +601,7 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
         disputes={data.disputes}
         members={[...data.household.members, ...(data.household.formerMembers ?? [])]}
         instances={data.instances}
-        hasError={data.error !== null}
+        hasError={data.sliceStatus ? failed('disputes') : data.error !== null}
         onBack={() => go({ name: 'settings' })}
         onResolve={(disputeId, verdict, subtaskIds) =>
           data.resolveDispute(disputeId, verdict, subtaskIds)
@@ -572,6 +626,7 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
       <HouseGainsSettingsScreen
         household={data.household}
         currentMember={data.currentMember}
+        syncError={syncError()}
         openDisputeCount={data.disputes?.length ?? 0}
         hasError={actionError}
         onError={setActionError}
@@ -591,6 +646,8 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
   if (screen.name === 'delete-account') {
     return (
       <DeleteAccountScreen
+        household={data.household}
+        currentMember={data.currentMember}
         onCancel={() => go(data.household ? { name: 'settings' } : { name: 'create-household' })}
       />
     );
@@ -701,20 +758,28 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
       screen.returnTo === 'catalog'
         ? { name: 'catalog' as const, mode: 'setup' as const }
         : { name: 'chore-list' as const, returnTo: screen.choreListReturnTo ?? 'today' };
+    const editing = Boolean(screen.choreId);
+    if (editing && !initialChore) return <FallbackScreen onBack={() => go(returnScreen())} />;
     return (
-      <BuilderScreen
-        initialChore={initialChore}
-        template={template}
-        members={data.household?.members ?? []}
-        hasError={actionError}
-        onCancel={() => go(returnScreen())}
-        onSave={(chore) =>
-          perform(async () => {
-            await data.saveChore(chore);
-            go(returnScreen());
-          })
-        }
-      />
+      <View style={{ flex: 1 }}>
+        {editing && failed('chores') ? syncError('chores') : null}
+        <BuilderScreen
+          initialChore={initialChore}
+          template={template}
+          members={data.household?.members ?? []}
+          hasError={actionError}
+          onCancel={() => go(returnScreen())}
+          onSave={(chore) =>
+            perform(async () => {
+              if (editing && status('chores')) {
+                throw new Error(t('housegains.screens.common.loadErrorTitle'));
+              }
+              await data.saveChore(chore);
+              go(returnScreen());
+            })
+          }
+        />
+      </View>
     );
   }
 

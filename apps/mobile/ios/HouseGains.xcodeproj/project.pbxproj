@@ -301,6 +301,7 @@
 				"${PODS_CONFIGURATION_BUILD_DIR}/EXConstants/ExpoConstants_privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/ExpoFileSystem/ExpoFileSystem_privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/ExpoLocalization/ExpoLocalization_privacy.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/FirebaseABTesting/FirebaseABTesting_Privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/FirebaseAuth/FirebaseAuth_Privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/FirebaseCore/FirebaseCore_Privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/FirebaseCoreExtension/FirebaseCoreExtension_Privacy.bundle",
@@ -310,6 +311,7 @@
 				"${PODS_CONFIGURATION_BUILD_DIR}/FirebaseFirestoreInternal/FirebaseFirestoreInternal_Privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/FirebaseInstallations/FirebaseInstallations_Privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/FirebaseMessaging/FirebaseMessaging_Privacy.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/FirebaseRemoteConfig/FirebaseRemoteConfig_Privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/GTMAppAuth/GTMAppAuth_Privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/GTMSessionFetcher/GTMSessionFetcher_Core_Privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/GoogleDataTransport/GoogleDataTransport_Privacy.bundle",
@@ -339,6 +341,7 @@
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/ExpoConstants_privacy.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/ExpoFileSystem_privacy.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/ExpoLocalization_privacy.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/FirebaseABTesting_Privacy.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/FirebaseAuth_Privacy.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/FirebaseCore_Privacy.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/FirebaseCoreExtension_Privacy.bundle",
@@ -348,6 +351,7 @@
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/FirebaseFirestoreInternal_Privacy.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/FirebaseInstallations_Privacy.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/FirebaseMessaging_Privacy.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/FirebaseRemoteConfig_Privacy.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GTMAppAuth_Privacy.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GTMSessionFetcher_Core_Privacy.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleDataTransport_Privacy.bundle",
@@ -410,24 +414,31 @@
 			name = "[CP-User] [RNFB] Crashlytics Configuration";
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "#!/usr/bin/env bash\n#\n# Copyright (c) 2016-present Invertase Limited & Contributors\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this library except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#   http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\nset -e\n\nif [[ ${PODS_ROOT} ]]; then\n  echo \"info: Exec FirebaseCrashlytics Run from Pods\"\n  \"${PODS_ROOT}/FirebaseCrashlytics/run\"\nelse\n  echo \"info: Exec FirebaseCrashlytics Run from framework\"\n  \"${PROJECT_DIR}/FirebaseCrashlytics.framework/run\"\nfi\n";
+			shellScript = "if [ \"${EXPO_PUBLIC_USE_FIREBASE_EMULATORS:-}\" = 1 ] &&\n   [ \"${APP_VARIANT:-dev}\" != prod ] &&\n   [ \"$CONFIGURATION\" = Debug ] &&\n   [ \"$PRODUCT_BUNDLE_IDENTIFIER\" = com.housegains.app.dev ]; then\n  exit 0\nfi\n\n#!/usr/bin/env bash\n#\n# Copyright (c) 2016-present Invertase Limited & Contributors\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this library except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#   http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\nset -e\n\nif [[ ${PODS_ROOT} ]]; then\n  echo \"info: Exec FirebaseCrashlytics Run from Pods\"\n  \"${PODS_ROOT}/FirebaseCrashlytics/run\"\nelse\n  echo \"info: Exec FirebaseCrashlytics Run from framework\"\n  \"${PROJECT_DIR}/FirebaseCrashlytics.framework/run\"\nfi\n";
 		};
 		E7A0C0DE0E7449D0A1B2C3D6 /* Use Firebase config */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			inputFileListPaths = (
+				"$(SRCROOT)/HouseGains/Firebase/EmulatorInputs.xcfilelist",
 			);
 			inputPaths = (
 				"$(SRCROOT)/HouseGains/Firebase/GoogleService-Info.dev.plist",
 				"$(SRCROOT)/HouseGains/Firebase/GoogleService-Info.prod.plist",
+				"$(SRCROOT)/HouseGains/Info.plist",
+				"$(SRCROOT)/../../../scripts/prepare_ios_info_plist.py",
 			);
 			name = "Use Firebase config";
 			outputPaths = (
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(DERIVED_FILE_DIR)/HouseGains-$(PRODUCT_BUNDLE_IDENTIFIER)-Info.plist",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -euo pipefail\ncase \"$CONFIGURATION\" in\n  Debug) env=dev ;;\n  Release) env=prod ;;\n  *) echo \"error: no Firebase config for configuration $CONFIGURATION\" >&2; exit 1 ;;\nesac\nenv=\"${FIREBASE_ENV:-$env}\"\ncp \"$SRCROOT/HouseGains/Firebase/GoogleService-Info.$env.plist\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/GoogleService-Info.plist\"\n";
+			shellScript = "set -eu\ncase \"$CONFIGURATION\" in\n  Debug) env=dev ;;\n  Release) env=prod ;;\n  *) echo \"error: no Firebase config for configuration $CONFIGURATION\" >&2; exit 1 ;;\nesac\nenv=\"${FIREBASE_ENV:-$env}\"\ncase \"$env\" in\n  dev) firebase_config=\"$SCRIPT_INPUT_FILE_0\" ;;\n  prod) firebase_config=\"$SCRIPT_INPUT_FILE_1\" ;;\n  *) echo \"error: unsupported Firebase environment\" >&2; exit 1 ;;\nesac\npython3 -B \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_1\" \"$env\" \"$PRODUCT_BUNDLE_IDENTIFIER\"\nif [ \"${EXPO_PUBLIC_USE_FIREBASE_EMULATORS:-}\" = 1 ] &&\n   [ \"${APP_VARIANT:-dev}\" != prod ] &&\n   [ \"$CONFIGURATION\" = Debug ] &&\n   [ \"$PRODUCT_BUNDLE_IDENTIFIER\" = com.housegains.app.dev ]; then\n  firebase_config=\"$SRCROOT/HouseGains/Firebase/GoogleService-Info.demo-housegains.plist\"\n  /bin/sh \"$SRCROOT/HouseGains/Firebase/prepare-emulator-info.sh\" \"$SCRIPT_OUTPUT_FILE_1\"\nfi\ncp \"$firebase_config\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -478,7 +489,7 @@
 					"$(inherited)",
 					"FB_SONARKIT_ENABLED=1",
 				);
-				INFOPLIST_FILE = HouseGains/Info.plist;
+				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/HouseGains-$(PRODUCT_BUNDLE_IDENTIFIER)-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -491,7 +502,6 @@
 					"-lc++",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
-				APP_DISPLAY_NAME = "HouseGains Dev";
 				PRODUCT_BUNDLE_IDENTIFIER = com.housegains.app.dev;
 				PRODUCT_NAME = HouseGains;
 				SWIFT_OBJC_BRIDGING_HEADER = "HouseGains/HouseGains-Bridging-Header.h";
@@ -515,7 +525,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L4N9Z3Z82V;
-				INFOPLIST_FILE = HouseGains/Info.plist;
+				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/HouseGains-$(PRODUCT_BUNDLE_IDENTIFIER)-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -528,7 +538,6 @@
 					"-lc++",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
-				APP_DISPLAY_NAME = HouseGains;
 				PRODUCT_BUNDLE_IDENTIFIER = com.housegains.app;
 				PRODUCT_NAME = HouseGains;
 				SWIFT_OBJC_BRIDGING_HEADER = "HouseGains/HouseGains-Bridging-Header.h";

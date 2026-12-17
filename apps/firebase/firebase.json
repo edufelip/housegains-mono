@@ -20,6 +20,7 @@
     {
       "target": "site",
       "public": "hosting/public",
+      "ignore": ["**/.gitkeep", "**/.DS_Store", "**/.env*", "**/node_modules/**"],
       "cleanUrls": true,
       "rewrites": [
         { "source": "/j/**", "destination": "/j/index.html" },

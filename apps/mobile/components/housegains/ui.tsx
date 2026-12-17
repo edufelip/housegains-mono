@@ -111,6 +111,7 @@ export type ButtonProps = {
   accessibilityLabel?: string;
   themeId?: ThemeId;
   tokens?: AppearanceTokens;
+  textColor?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -123,6 +124,7 @@ export function Button({
   accessibilityLabel,
   themeId,
   tokens: tokensOverride,
+  textColor,
   style,
   testID,
 }: ButtonProps) {
@@ -138,7 +140,9 @@ export function Button({
         : variant === 'outline'
           ? { backgroundColor: 'transparent', borderColor: tokens.primary }
           : { backgroundColor: 'transparent', borderColor: 'transparent' };
-  const labelColor = variant === 'primary' ? tokens.onPrimary : tokens.text;
+  const labelColor = textColor ?? (variant === 'primary' ? tokens.onPrimary : tokens.text);
+  // iOS can cast a transparent view's shadow from its text and border.
+  const castsShadow = !disabled && (variant === 'primary' || variant === 'secondary');
 
   return (
     <Pressable
@@ -160,9 +164,9 @@ export function Button({
           borderWidth: tokens.borderWidth,
           shadowColor: tokens.shadow.color,
           shadowOffset: tokens.shadow.offset,
-          shadowOpacity: disabled ? 0 : tokens.shadow.opacity,
+          shadowOpacity: castsShadow ? tokens.shadow.opacity : 0,
           shadowRadius: tokens.shadow.radius,
-          elevation: disabled ? 0 : tokens.shadow.elevation,
+          elevation: castsShadow ? tokens.shadow.elevation : 0,
         },
         variantStyle,
         style,

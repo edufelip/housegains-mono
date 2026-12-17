@@ -86,7 +86,10 @@ export function HouseholdPeopleSection({
   const confirmRemove = (member: Member) =>
     Alert.alert(
       t('housegains.account.members.removeTitle', { name: member.name }),
-      t('housegains.account.members.removeBody', { name: member.name }),
+      [
+        t('housegains.account.members.removeBody', { name: member.name }),
+        t('housegains.account.members.removeRotatesInvite'),
+      ].join('\n\n'),
       [
         { text: t('housegains.account.common.cancel'), style: 'cancel' },
         {

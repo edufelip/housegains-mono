@@ -44,6 +44,30 @@ test('an invite without a use limit gets the default of 8, and a revoked flag is
   assert.equal(mapInvite(undefined).code, '');
 });
 
+test('incomplete or malformed invite metadata clears the shareable code', () => {
+  const expiresAt = new Date('2099-01-01T00:00:00.000Z');
+  const invite = { code: 'HG7K2P', expiresAt, uses: 0, maxUses: 8, revoked: false };
+
+  for (const invalid of [
+    { uses: undefined },
+    { uses: -1 },
+    { uses: '8' },
+    { maxUses: undefined },
+    { maxUses: 0 },
+    { revoked: undefined },
+    { revoked: 'false' },
+    { expiresAt: new Date(NaN) },
+    { expiresAt: { toDate: () => new Date(NaN) } },
+  ]) {
+    assert.equal(mapInvite({ ...invite, ...invalid }).code, '');
+  }
+  assert.equal(mapInvite({ ...invite, maxUses: undefined }).maxUses, 8);
+  assert.deepEqual(mapInvite({ ...invite, expiresAt: { toDate: () => expiresAt } }), {
+    ...invite,
+    expiresAt: expiresAt.toISOString(),
+  });
+});
+
 test('timestamps become ISO strings and a missing value becomes an empty string', () => {
   const date = new Date('2026-11-13T12:00:00.000Z');
   assert.equal(isoOf(date), '2026-11-13T12:00:00.000Z');
@@ -381,7 +405,6 @@ test('rejects malformed Firestore documents before publishing typed state', () =
   );
   assert.throws(() => mapProfile({ householdId: 4 }));
   assert.throws(() => mapMember('u', { name: 8 }));
-  assert.throws(() => mapInvite({ uses: '8' }));
   assert.throws(() =>
     mapInstance('i', {
       choreId: 'a',

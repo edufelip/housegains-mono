@@ -4,6 +4,7 @@ import firestore from '@react-native-firebase/firestore';
 import messaging from '@react-native-firebase/messaging';
 import { useEffect, useState } from 'react';
 import { PermissionsAndroid, Platform } from 'react-native';
+import { firebaseEmulatorsEnabled } from '@/features/firebase/emulator-mode';
 import { nextFcmTokens } from './reminder-rules';
 
 async function requestPermission(): Promise<boolean> {
@@ -21,19 +22,14 @@ async function requestPermission(): Promise<boolean> {
   );
 }
 
-/** Saves a device token (dropping the oldest past the limit) and the preference, in one write. */
-async function writeToken(uid: string, token: string, remindersEnabled: boolean): Promise<void> {
-  const ref = firestore().doc(`users/${uid}`);
-  const snapshot = await ref.get();
-  const tokens: unknown = snapshot.data()?.fcmTokens;
+/** Prepare a device token update, dropping the oldest past the limit. */
+function tokenUpdate(tokens: unknown, token: string) {
   const existing = Array.isArray(tokens)
     ? tokens.filter((value): value is string => typeof value === 'string')
     : [];
-  const update =
-    existing.length > 10 || (existing.length === 10 && !existing.includes(token))
-      ? { fcmTokens: nextFcmTokens(existing, token) }
-      : { fcmTokens: firestore.FieldValue.arrayUnion(token) };
-  await ref.update({ ...update, remindersEnabled });
+  return existing.length > 10 || (existing.length === 10 && !existing.includes(token))
+    ? { fcmTokens: nextFcmTokens(existing, token) }
+    : { fcmTokens: firestore.FieldValue.arrayUnion(token) };
 }
 
 function isReminderOn(data: Record<string, unknown> | undefined): boolean {
@@ -43,10 +39,14 @@ function isReminderOn(data: Record<string, unknown> | undefined): boolean {
 
 /** Asks for permission, then stores this device's token. Resolves false when permission is denied. */
 export async function enableReminders(): Promise<boolean> {
+  if (firebaseEmulatorsEnabled) return false;
   const uid = auth().currentUser?.uid;
   if (!uid) return false;
   if (!(await requestPermission())) return false;
-  await writeToken(uid, await messaging().getToken(), true);
+  const token = await messaging().getToken();
+  const ref = firestore().doc(`users/${uid}`);
+  const snapshot = await ref.get();
+  await ref.update({ ...tokenUpdate(snapshot.data()?.fcmTokens, token), remindersEnabled: true });
   return true;
 }
 
@@ -61,17 +61,30 @@ export async function disableReminders(): Promise<void> {
  * Live `users/{uid}`. New profiles start with `remindersEnabled: true` and no tokens, so
  * the toggle counts as on only when the flag is true and a device token is stored.
  */
-export function useReminderPreference(): { enabled: boolean; ready: boolean } {
-  const [state, setState] = useState({ enabled: false, ready: false });
+export function useReminderPreference() {
+  const [state, setState] = useState<{
+    enabled: boolean;
+    status: 'loading' | 'ready' | 'unavailable';
+  }>({ enabled: false, status: 'loading' });
   useEffect(() => {
     const uid = auth().currentUser?.uid;
-    if (!uid) return undefined;
-    return firestore()
-      .doc(`users/${uid}`)
-      .onSnapshot(
-        (snapshot) => setState({ enabled: isReminderOn(snapshot.data()), ready: true }),
-        () => setState((current) => ({ ...current, ready: true })),
-      );
+    const unavailable = () => setState({ enabled: false, status: 'unavailable' });
+    if (!uid) {
+      unavailable();
+      return undefined;
+    }
+    try {
+      return firestore()
+        .doc(`users/${uid}`)
+        .onSnapshot((snapshot) => {
+          const data = snapshot.data();
+          if (data) setState({ enabled: isReminderOn(data), status: 'ready' });
+          else unavailable();
+        }, unavailable);
+    } catch {
+      unavailable();
+      return undefined;
+    }
   }, []);
   return state;
 }
@@ -79,24 +92,63 @@ export function useReminderPreference(): { enabled: boolean; ready: boolean } {
 /** While signed in with reminders on, keeps the stored device token current. */
 export function useReminderTokenSync(): void {
   useEffect(() => {
-    let unsubscribeRefresh: (() => void) | undefined;
-    const unsubscribeAuth = auth().onAuthStateChanged((user) => {
-      unsubscribeRefresh?.();
-      unsubscribeRefresh = undefined;
-      if (!user) return;
-      void firestore()
-        .doc(`users/${user.uid}`)
-        .get()
-        .then((snapshot) => {
-          if (snapshot.data()?.remindersEnabled !== true) return;
-          unsubscribeRefresh = messaging().onTokenRefresh((token) => {
-            void writeToken(user.uid, token, true).catch(() => undefined);
-          });
-        })
-        .catch(() => undefined);
+    if (firebaseEmulatorsEnabled) return;
+    const session = auth();
+    let disposed = false;
+    let activeUid: string | undefined;
+    let stopWatchingPreference: (() => void) | undefined;
+    const unsubscribeAuth = session.onAuthStateChanged((user) => {
+      const uid = user?.uid;
+      if (disposed || uid === activeUid) return;
+      stopWatchingPreference?.();
+      stopWatchingPreference = undefined;
+      activeUid = uid;
+      if (!uid) return;
+
+      let watchingPreference = true;
+      let stopRefresh: (() => void) | undefined;
+      const stopListening = () => {
+        stopRefresh?.();
+        stopRefresh = undefined;
+      };
+      const ref = firestore().doc(`users/${uid}`);
+      const unsubscribePreference = ref.onSnapshot((snapshot) => {
+        if (!watchingPreference || session.currentUser?.uid !== uid) return;
+        const data = snapshot.data();
+        if (data?.remindersEnabled !== true) {
+          stopListening();
+          return;
+        }
+        if (stopRefresh || !isReminderOn(data)) return;
+
+        let listening = true;
+        const isActive = () => listening && session.currentUser?.uid === uid;
+        const unsubscribeRefresh = messaging().onTokenRefresh((token) => {
+          if (!isActive()) return;
+          void ref
+            .get()
+            .then(async (currentSnapshot) => {
+              const currentData = currentSnapshot.data();
+              if (!isActive() || currentData?.remindersEnabled !== true) return;
+              // A concurrent opt-out can safely update the preference independently.
+              await ref.update(tokenUpdate(currentData.fcmTokens, token));
+            })
+            .catch(() => undefined);
+        });
+        stopRefresh = () => {
+          listening = false;
+          unsubscribeRefresh();
+        };
+      }, stopListening);
+      stopWatchingPreference = () => {
+        watchingPreference = false;
+        stopListening();
+        unsubscribePreference();
+      };
     });
     return () => {
-      unsubscribeRefresh?.();
+      disposed = true;
+      stopWatchingPreference?.();
       unsubscribeAuth();
     };
   }, []);
