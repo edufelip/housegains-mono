@@ -26,19 +26,13 @@ jest.mock('@expo/vector-icons', () => {
   return { MaterialIcons: icon('material-icon'), Ionicons: icon('ionicon') };
 });
 // Native sign-in modules are stubbed so component tests can run without a device.
-jest.mock('@react-native-google-signin/google-signin', () => {
-  const React = jest.requireActual<typeof ReactModule>('react');
-  const { Pressable } = jest.requireActual<typeof ReactNativeModule>('react-native');
-  return {
-    GoogleSignin: {
-      configure: () => undefined,
-      signIn: async () => ({}),
-      signOut: async () => undefined,
-    },
-    GoogleSigninButton: (props: { testID?: string; onPress?(): void }) =>
-      React.createElement(Pressable, { testID: props.testID, onPress: props.onPress }),
-  };
-});
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: {
+    configure: () => undefined,
+    signIn: async () => ({}),
+    signOut: async () => undefined,
+  },
+}));
 jest.mock('expo-apple-authentication', () => ({
   AppleAuthenticationButton: (props: { testID?: string; onPress?(): void }) => {
     const React = jest.requireActual<typeof ReactModule>('react');
