@@ -75,3 +75,8 @@ The local adapter captures the household's IANA timezone at creation, uses it fo
 | [TC-535–TC-569](../test-cases/TC-535-housegains-v1.md) | Planned functional and screen checks |
 | [D-222](../discovery/decisions-log-v1.md) | Contract authority and open decisions |
 | [HouseGains pending wiring](../discovery/pending-wiring-checklist-v1.md) | Local/demo, server, invite, and localization wiring |
+
+### S1 shared handoff
+All three themes show one Next up card above the full list. Prefer the viewer’s assignments, including shared chores, then unassigned work. Sort within each group by due time and stable ID. Show the first unfinished step in existing order, chore, owner and household due time. A tap opens detail without awarding points. After Jo finishes the dishes, Alex sees the next open step. Other members’ assignments remain available in the list.
+
+Show a static check only for a loaded, nonempty day with every step confirmed. Undo clears it. Hide suggestions on unavailable work. A solo creator can reopen their existing invite and return to Today. The shortcut disappears when someone joins. On an empty day a creator can review and edit Kitchen Blitz before saving if it is absent from the catalog of household chores. Repeated taps share one pending save.

@@ -137,6 +137,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     userInterfaceStyle: 'automatic',
     newArchEnabled: true,
     ios: {
+      appStoreUrl: variant === 'prod' ? 'https://apps.apple.com/app/id6835092605' : undefined,
       scheme:
         variant === 'prod'
           ? 'com.googleusercontent.apps.1096770967095-3t1p5h5q7q3vc4r052piuj70t36eo161'

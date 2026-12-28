@@ -195,6 +195,9 @@ const houseGainsScreensDeDE: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.dashboard.todayQuests': 'Heutige Missionen',
   'housegains.screens.dashboard.doneCount': '{done} von {total} erledigt',
   'housegains.screens.dashboard.doneCountOne': '{done} von {total} erledigt',
+  'housegains.screens.dashboard.nextUp': 'Als Nächstes',
+  'housegains.screens.dashboard.finished': 'Für heute ist alles erledigt',
+  'housegains.screens.dashboard.starter': 'Küchenroutine ansehen',
   'housegains.screens.dashboard.emptyTitle': 'Noch keine Aufgaben',
   'housegains.screens.dashboard.emptyBody':
     'Füge eine Aufgabe hinzu, damit ihr die Arbeit teilen und gemeinsam XP sammeln könnt.',

@@ -1012,6 +1012,9 @@ Picker and preview keys are present in all three HouseGains locale dictionaries.
 | `housegains.screens.dashboard.doneCount` | HouseGains | Dashboard: Done Count | {done} of {total} done | {done} de {total} concluídas | {done} de {total} completadas | The total determines the form. |
 | `housegains.screens.dashboard.doneCountOne` | HouseGains | Dashboard: Done Count (singular) | {done} of {total} done | {done} de {total} concluída | {done} de {total} completada | Singular form selected by the total. |
 | `housegains.screens.dashboard.emptyBody` | HouseGains | Dashboard: Empty Body | Add a chore to start sharing the work and earning XP together. | Adicione uma tarefa para dividir o trabalho e ganhar XP juntos. | Añade una tarea para repartir el trabajo y ganar XP en equipo. | |
+| `housegains.screens.dashboard.nextUp` | HouseGains | Dashboard: nextUp | Next up | Próximo passo | Siguiente paso | |
+| `housegains.screens.dashboard.finished` | HouseGains | Dashboard: finished | All done for today | Tudo pronto por hoje | Todo listo por hoy | |
+| `housegains.screens.dashboard.starter` | HouseGains | Dashboard: starter | Preview Kitchen Blitz | Ver Sprint da cozinha | Ver rutina de cocina | |
 | `housegains.screens.dashboard.emptyTitle` | HouseGains | Dashboard: Empty Title | No chores yet | Nenhuma tarefa por enquanto | Aún no hay tareas | |
 | `housegains.screens.dashboard.greeting` | HouseGains | Dashboard: Greeting | Hey, {name}! | Oi, {name}! | ¡Hola, {name}! | Named values in braces are interpolated. |
 | `housegains.screens.dashboard.leadingBy` | HouseGains | Dashboard: Leading By | You're ahead of {member} by {points} points. | Você está {points} pontos à frente de {member}. | Vas {points} puntos por delante de {member}. | Named values in braces are interpolated. |

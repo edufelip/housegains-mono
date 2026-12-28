@@ -8,7 +8,7 @@ export type HouseGainsScreen =
   | { name: 'theme-picker' }
   | { name: 'create-household' }
   | { name: 'catalog'; mode: 'setup' | 'manage'; choreListReturnTo?: 'today' | 'settings' }
-  | { name: 'invite'; returnTo?: 'setup' | 'settings' }
+  | { name: 'invite'; returnTo?: 'setup' | 'settings' | 'today' }
   | { name: 'assignments' }
   | { name: 'join' }
   | { name: 'today' }
@@ -42,6 +42,9 @@ export interface DashboardProps {
   syncError?: ReactNode;
   scoreState?: ReactNode;
   scoreUnavailable?: boolean;
+  onInvite?(): void;
+  onStarter?(): void;
+  actionsUnavailable?: boolean;
   workState?: ReactNode;
   workUnavailable?: boolean;
   instancesUnavailable?: boolean;

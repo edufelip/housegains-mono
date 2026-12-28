@@ -1,4 +1,4 @@
-import { render, within } from '@testing-library/react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ArcadeDashboard } from '@/components/housegains/variants/arcade-dashboard';
 import { SoftDashboard } from '@/components/housegains/variants/soft-dashboard';
@@ -166,3 +166,64 @@ describe('Portuguese Arcade routine card progress', () => {
     expect(view.getByText(`${done} de ${total + 2} concluídas`)).toBeTruthy();
   });
 });
+
+test.each([
+  ['arcade', ArcadeDashboard],
+  ['sticker', StickerDashboard],
+  ['soft', SoftDashboard],
+] as const)(
+  '%s opens one shared next step without hiding other work',
+  async (themeId, Dashboard) => {
+    mockThemeId = themeId;
+    const onOpenInstance = jest.fn();
+    const onInvite = jest.fn();
+    const onStarter = jest.fn();
+    const dashboard = (changes: Partial<DashboardProps>) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <Dashboard
+          {...props}
+          themeId={themeId}
+          instances={instances}
+          onInvite={onInvite}
+          onStarter={onStarter}
+          onOpenInstance={onOpenInstance}
+          {...changes}
+        />
+      </SafeAreaProvider>
+    );
+    const view = await render(dashboard({}));
+    const next = view.getByTestId('housegains.today.next');
+    expect(within(next).getByText('Wipe')).toBeTruthy();
+    await fireEvent.press(next);
+    expect(onOpenInstance).toHaveBeenCalledWith('shared');
+    expect(view.queryByTestId('housegains.today.invite')).toBeNull();
+    expect(view.getByTestId('housegains.dashboard.chore.other')).toBeTruthy();
+    await view.rerender(dashboard({ members: [member], instances: [], workUnavailable: true }));
+    expect(view.queryByTestId('housegains.today.starter')).toBeNull();
+    await view.rerender(dashboard({ members: [member], instances: [] }));
+    await fireEvent.press(view.getByTestId('housegains.today.invite'));
+    await fireEvent.press(view.getByTestId('housegains.today.starter'));
+    expect(onInvite).toHaveBeenCalledTimes(1);
+    expect(onStarter).toHaveBeenCalledTimes(1);
+    expect(view.queryByTestId('housegains.today.finished')).toBeNull();
+    const done = {
+      ...instances[0],
+      status: 'done' as const,
+      completions: [
+        {
+          id: 'receipt',
+          instanceId: 'yours',
+          subtaskId: 'wipe',
+          memberId: 'me',
+          xp: 10,
+          completedAt: '2026-12-28T12:00:00Z',
+          isAssist: false,
+        },
+      ],
+    };
+    await view.rerender(dashboard({ instances: [done] }));
+    expect(view.getByTestId('housegains.today.finished')).toBeTruthy();
+    await view.rerender(dashboard({ instances: [instances[0]] }));
+    expect(view.queryByTestId('housegains.today.finished')).toBeNull();
+  },
+);

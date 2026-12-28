@@ -358,8 +358,8 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
         hasError={actionError}
         onBack={() =>
           go(
-            screen.returnTo === 'settings'
-              ? { name: 'settings' }
+            screen.returnTo && screen.returnTo !== 'setup'
+              ? returnToMain(screen.returnTo)
               : { name: 'catalog', mode: 'setup' },
           )
         }
@@ -369,7 +369,11 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
         onRetryInvite={data.retryHydration}
         onRegenerate={() => perform(() => data.regenerateInvite())}
         onSkip={() =>
-          go(screen.returnTo === 'settings' ? { name: 'settings' } : { name: 'assignments' })
+          go(
+            screen.returnTo && screen.returnTo !== 'setup'
+              ? returnToMain(screen.returnTo)
+              : { name: 'assignments' },
+          )
         }
         returnTo={screen.returnTo ?? 'setup'}
       />
@@ -460,6 +464,17 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
       currentMember: data.currentMember,
       chores: data.chores,
       instances: todayInstances,
+      actionsUnavailable: Boolean(
+        status('members') || status('householdDoc') || data.error || data.instancesUnconfirmed,
+      ),
+      onInvite: () => go({ name: 'invite', returnTo: 'today' }),
+      onStarter: () =>
+        go({
+          name: 'builder',
+          templateId: 'catalog-kitchen-blitz',
+          returnTo: 'chore-list',
+          choreListReturnTo: 'today',
+        }),
       weeklyTotals: data.weeklyTotals,
       weeklyGoalXp: data.household.weeklyGoalXp ?? null,
       totalXp,

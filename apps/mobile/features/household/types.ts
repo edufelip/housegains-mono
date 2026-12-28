@@ -181,6 +181,7 @@ export interface HouseholdViewModel {
   chores: Chore[];
   instances: Instance[];
   error: string | null;
+  instancesUnconfirmed?: boolean;
   sliceStatus?: Partial<Record<HouseholdSlice, 'loading' | 'error' | 'stale'>>;
   profileFailed?: boolean;
   retryHydration(): Promise<void>;

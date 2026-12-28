@@ -15,6 +15,7 @@ import {
   filterInstancesForHouseholdDate,
   makeChoreCopy,
   orderTodayInstances,
+  nextTodayStep,
 } from './screen-model';
 
 const instance = (id: string, assigneeIds: string[]) => ({
@@ -365,4 +366,49 @@ test('retired instances leave Today and the dashboard summary', () => {
   );
   assert.equal(summary.totalSubtasks, 1);
   assert.equal(summary.remainingXp, 10);
+});
+
+test('next step respects assignment, due time, stable IDs, reversals and original order', () => {
+  const base = {
+    ...instance('open', []),
+    choreId: 'kitchen',
+    status: 'open' as const,
+    subtasks: CATALOG[0].subtasks,
+    completions: [],
+    bonusAwards: {},
+    bonusXp: 0,
+  };
+  const shared = {
+    ...base,
+    id: 'a',
+    assigneeIds: ['me', 'jo'],
+    dueAt: '2026-11-13T22:00:00Z',
+    completions: [
+      {
+        id: 'c',
+        memberId: 'jo',
+        instanceId: 'a',
+        subtaskId: base.subtasks[0].id,
+        xp: 20,
+        completedAt: base.dueAt,
+        isAssist: false,
+      },
+    ],
+  };
+  const rows = [
+    base,
+    { ...shared, id: 'b' },
+    shared,
+    { ...shared, id: '0', retiredAt: base.dueAt },
+    { ...shared, id: '1', status: 'done' as const },
+  ];
+  assert.equal(nextTodayStep(rows, 'me')?.instance.id, 'a');
+  assert.equal(nextTodayStep(rows, 'me')?.step.id, base.subtasks[1].id);
+  assert.equal(
+    nextTodayStep([...rows, { ...shared, id: 'z', dueAt: base.dueAt }], 'me')?.instance.id,
+    'z',
+  );
+  assert.equal(nextTodayStep(rows, 'other')?.instance.id, 'open');
+  assert.equal(nextTodayStep([shared], 'other'), undefined);
+  assert.equal(rows[0].id, 'open');
 });
