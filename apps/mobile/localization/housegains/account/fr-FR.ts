@@ -62,6 +62,8 @@ export const accountFrFR: Record<string, string> = {
   'housegains.account.reminders.title': 'Rappels de tâches',
   'housegains.account.reminders.description':
     'Reçois une notification peu avant l’échéance d’une tâche qui t’est assignée.',
+  'housegains.account.reminders.enable': 'Activer les rappels de tâches',
+  'housegains.account.reminders.disable': 'Désactiver les rappels de tâches',
   'housegains.account.reminders.toggle': 'Rappels de tâches',
   'housegains.account.reminders.explainTitle': 'Recevoir un rappel avant l’échéance des tâches ?',
   'housegains.account.reminders.explainBody':

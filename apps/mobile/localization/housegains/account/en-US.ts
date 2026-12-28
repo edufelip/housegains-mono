@@ -61,6 +61,8 @@ export const accountEnUS: Record<string, string> = {
   'housegains.account.reminders.title': 'Chore reminders',
   'housegains.account.reminders.description':
     'Get a notification shortly before a chore assigned to you is due.',
+  'housegains.account.reminders.enable': 'Turn on chore reminders',
+  'housegains.account.reminders.disable': 'Turn off chore reminders',
   'housegains.account.reminders.toggle': 'Chore reminders',
   'housegains.account.reminders.explainTitle': 'Get a nudge before chores are due?',
   'housegains.account.reminders.explainBody':

@@ -94,7 +94,7 @@ it('writes tokens only when a refresh overlaps a reminder opt-out', async () => 
   expect(mockStopRefresh).toHaveBeenCalledTimes(1);
 });
 
-it('replaces an already enabled switch with an unavailable message when the subscription fails', async () => {
+it('replaces an already enabled control with an unavailable message when the subscription fails', async () => {
   let failSubscription: () => void = () => undefined;
   mockSubscribe.mockImplementation((onNext, onError) => {
     failSubscription = onError;
@@ -107,7 +107,7 @@ it('replaces an already enabled switch with an unavailable message when the subs
       <ReminderSection />
     </ThemeProvider>,
   );
-  expect(view.getByTestId('housegains.settings.reminders').props.value).toBe(true);
+  expect(view.getByRole('button', { name: 'Turn off chore reminders' })).toBeTruthy();
 
   await act(() => failSubscription());
   const unavailable = translateHouseGains('en-US', 'housegains.account.reminders.unavailable');

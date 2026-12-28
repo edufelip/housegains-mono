@@ -37,15 +37,31 @@ function isReminderOn(data: Record<string, unknown> | undefined): boolean {
   return data?.remindersEnabled === true && Array.isArray(tokens) && tokens.length > 0;
 }
 
+async function reminderDeviceToken(): Promise<string> {
+  const client = messaging();
+  try {
+    return await client.getToken();
+  } catch (error) {
+    // iOS can resolve the permission prompt before remote registration completes.
+    if (Platform.OS !== 'ios' || (error as { code?: string })?.code !== 'messaging/unregistered') {
+      throw error;
+    }
+    await client.registerDeviceForRemoteMessages();
+    return client.getToken();
+  }
+}
+
 /** Asks for permission, then stores this device's token. Resolves false when permission is denied. */
 export async function enableReminders(): Promise<boolean> {
   if (firebaseEmulatorsEnabled) return false;
   const uid = auth().currentUser?.uid;
   if (!uid) return false;
   if (!(await requestPermission())) return false;
-  const token = await messaging().getToken();
+  const token = await reminderDeviceToken();
+  if (auth().currentUser?.uid !== uid) return false;
   const ref = firestore().doc(`users/${uid}`);
   const snapshot = await ref.get();
+  if (auth().currentUser?.uid !== uid) return false;
   await ref.update({ ...tokenUpdate(snapshot.data()?.fcmTokens, token), remindersEnabled: true });
   return true;
 }

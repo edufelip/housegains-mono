@@ -61,6 +61,8 @@ export const accountPtBR: Record<string, string> = {
   'housegains.account.reminders.title': 'Lembretes de tarefas',
   'housegains.account.reminders.description':
     'Receba uma notificação pouco antes de uma tarefa atribuída a você vencer.',
+  'housegains.account.reminders.enable': 'Ativar lembretes de tarefas',
+  'housegains.account.reminders.disable': 'Desativar lembretes de tarefas',
   'housegains.account.reminders.toggle': 'Lembretes de tarefas',
   'housegains.account.reminders.explainTitle': 'Receber um aviso antes do vencimento?',
   'housegains.account.reminders.explainBody':

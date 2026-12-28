@@ -61,6 +61,8 @@ export const accountItIT: Record<string, string> = {
   'housegains.account.reminders.title': 'Promemoria attività',
   'housegains.account.reminders.description':
     'Ricevi una notifica poco prima della scadenza di un’attività assegnata a te.',
+  'housegains.account.reminders.enable': 'Attiva i promemoria delle attività',
+  'housegains.account.reminders.disable': 'Disattiva i promemoria delle attività',
   'housegains.account.reminders.toggle': 'Promemoria attività',
   'housegains.account.reminders.explainTitle': 'Ricevere un avviso prima delle scadenze?',
   'housegains.account.reminders.explainBody':

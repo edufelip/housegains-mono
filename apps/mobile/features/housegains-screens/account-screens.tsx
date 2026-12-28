@@ -1,7 +1,7 @@
 import auth from '@react-native-firebase/auth';
 import Constants from 'expo-constants';
 import { useState } from 'react';
-import { Linking, Switch, View } from 'react-native';
+import { Linking, Platform, Switch, View } from 'react-native';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { deleteAccount, signOut } from '@/features/account/account-api';
 import { accountErrorKey, legalUrl } from '@/features/account/account-rules';
@@ -157,7 +157,7 @@ export function DeleteAccountScreen({
   );
 }
 
-/** Chore reminders switch. Turning on asks for notification permission first. */
+/** Chore reminder control. Turning on asks for notification permission first. */
 export function ReminderSection() {
   const { tokens } = useAppearance();
   const { t } = useHouseGainsTranslation();
@@ -190,6 +190,18 @@ export function ReminderSection() {
         <Label accessibilityLiveRegion="polite">
           {t('housegains.account.reminders.unavailable')}
         </Label>
+      ) : Platform.OS === 'ios' ? (
+        <Button
+          disabled={busy || preference.status !== 'ready'}
+          onPress={() => void change(!preference.enabled)}
+          testID="housegains.settings.reminders"
+          title={t(
+            preference.enabled
+              ? 'housegains.account.reminders.disable'
+              : 'housegains.account.reminders.enable',
+          )}
+          variant={preference.enabled ? 'outline' : 'primary'}
+        />
       ) : (
         <View
           style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}
