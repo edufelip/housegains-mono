@@ -61,6 +61,8 @@ export const accountDeDE: Record<string, string> = {
   'housegains.account.reminders.title': 'Aufgaben-Erinnerungen',
   'housegains.account.reminders.description':
     'Erhalte kurz vor dem Fälligkeitstermin eine Benachrichtigung zu einer dir zugewiesenen Aufgabe.',
+  'housegains.account.reminders.enable': 'Aufgaben-Erinnerungen aktivieren',
+  'housegains.account.reminders.disable': 'Aufgaben-Erinnerungen deaktivieren',
   'housegains.account.reminders.toggle': 'Aufgaben-Erinnerungen',
   'housegains.account.reminders.explainTitle': 'Vor Fälligkeit erinnert werden?',
   'housegains.account.reminders.explainBody':

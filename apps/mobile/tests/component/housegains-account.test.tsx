@@ -1,6 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Alert, Linking, StyleSheet, Text, type TextStyle, type ViewStyle } from 'react-native';
+import {
+  Alert,
+  Linking,
+  Platform,
+  StyleSheet,
+  Text,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { signOut } from '@/features/account/account-api';
 import { contrastRatio, getThemeTokens, ThemeProvider, useAppearance } from '@/features/appearance';
@@ -367,10 +375,34 @@ describe('settings', () => {
     );
     expect(view.getByText('ana@example.com')).toBeTruthy();
     expect(view.getByTestId('housegains.settings.deleteAccount')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Turn on chore reminders' })).toBeTruthy();
     expect(view.getByTestId('housegains.settings.about')).toBeTruthy();
   });
 
-  it('turning reminders on stores the device token and the preference', async () => {
+  it('offers a visible first opt-in without enrolling a zero-token profile automatically', async () => {
+    fake.permission = 0;
+    const view = await renderSettings();
+    const enable = view.getByRole('button', { name: 'Turn on chore reminders' });
+    expect(view.getByText('Turn on chore reminders')).toBeTruthy();
+    expect(fake.updates).toEqual([]);
+    await fireEvent.press(enable);
+    expect(await view.findByText(en('housegains.account.reminders.denied'))).toBeTruthy();
+    expect(fake.updates).toEqual([]);
+    fake.permission = 1;
+    await fireEvent.press(enable);
+    await waitFor(() => expect(fake.updates).toHaveLength(1));
+    expect(fake.updates[0].data).toMatchObject({ remindersEnabled: true });
+  });
+
+  it('turns reminders off from the iOS button without removing tokens', async () => {
+    fake.docs['users/me-uid'] = { fcmTokens: ['registered'], remindersEnabled: true };
+    const view = await renderSettings();
+    await fireEvent.press(view.getByRole('button', { name: 'Turn off chore reminders' }));
+    expect(fake.updates).toEqual([{ path: 'users/me-uid', data: { remindersEnabled: false } }]);
+  });
+
+  it('turning reminders on with the Android switch stores the token and preference', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
     fake.docs['users/me-uid'] = { fcmTokens: ['old-token'], remindersEnabled: false };
     const view = await renderSettings();
     await fireEvent(view.getByTestId('housegains.settings.reminders'), 'valueChange', true);

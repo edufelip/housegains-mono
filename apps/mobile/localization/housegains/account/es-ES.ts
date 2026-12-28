@@ -61,6 +61,8 @@ export const accountEsES: Record<string, string> = {
   'housegains.account.reminders.title': 'Recordatorios de tareas',
   'housegains.account.reminders.description':
     'Recibe una notificación poco antes de que venza una tarea asignada a ti.',
+  'housegains.account.reminders.enable': 'Activar recordatorios de tareas',
+  'housegains.account.reminders.disable': 'Desactivar recordatorios de tareas',
   'housegains.account.reminders.toggle': 'Recordatorios de tareas',
   'housegains.account.reminders.explainTitle': '¿Recibir un aviso antes de que venzan las tareas?',
   'housegains.account.reminders.explainBody':

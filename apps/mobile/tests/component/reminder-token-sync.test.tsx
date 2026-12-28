@@ -66,12 +66,16 @@ jest.mock('@react-native-firebase/firestore', () => ({
     { FieldValue: { arrayUnion: (token: string) => [token] } },
   ),
 }));
+const mockGetToken = jest.fn(async () => 'initial');
+const mockRegister = jest.fn(async () => undefined);
+
 jest.mock('@react-native-firebase/messaging', () => ({
   __esModule: true,
   default: Object.assign(
     () => ({
       requestPermission: () => Promise.resolve(1),
-      getToken: () => Promise.resolve('initial'),
+      getToken: mockGetToken,
+      registerDeviceForRemoteMessages: mockRegister,
       onTokenRefresh: (callback: (token: string) => void) => mockSubscribeRefresh(callback),
     }),
     { AuthorizationStatus: { AUTHORIZED: 1, PROVISIONAL: 2 } },
@@ -215,5 +219,35 @@ it('cleans up on account switch, sign-out and unmount and ignores stale callback
   expect(mockAuthListener).toBeUndefined();
   expect(mockWatchers.size).toBe(0);
   expect(mockRefreshListeners.size).toBe(0);
+  expect(mockUpdate).not.toHaveBeenCalled();
+});
+
+it('recovers when iOS grants permission before remote registration finishes', async () => {
+  mockAuth.currentUser = { uid: 'member' };
+  mockProfiles.set('users/member', { remindersEnabled: true, fcmTokens: [] });
+  mockGetToken.mockRejectedValueOnce({ code: 'messaging/unregistered' });
+  await expect(enableReminders()).resolves.toBe(true);
+  expect(mockRegister).toHaveBeenCalledTimes(1);
+  expect(mockGetToken).toHaveBeenCalledTimes(2);
+  expect(mockUpdate).toHaveBeenCalledTimes(1);
+  expect(mockProfiles.get('users/member')?.fcmTokens).toEqual(['initial']);
+});
+
+it('leaves the profile untouched if Apple registration fails', async () => {
+  mockAuth.currentUser = { uid: 'member' };
+  mockGetToken.mockRejectedValueOnce({ code: 'messaging/unregistered' });
+  mockRegister.mockRejectedValueOnce(new Error('Registration failed'));
+  await expect(enableReminders()).rejects.toThrow('Registration failed');
+  expect(mockGetToken).toHaveBeenCalledTimes(1);
+  expect(mockUpdate).not.toHaveBeenCalled();
+});
+
+it('does not write a token after the account changes during registration', async () => {
+  mockAuth.currentUser = { uid: 'first' };
+  mockGetToken.mockImplementationOnce(async () => {
+    mockAuth.currentUser = { uid: 'second' };
+    return 'stale';
+  });
+  await expect(enableReminders()).resolves.toBe(false);
   expect(mockUpdate).not.toHaveBeenCalled();
 });
