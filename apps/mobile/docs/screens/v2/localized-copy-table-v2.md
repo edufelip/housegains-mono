@@ -1141,12 +1141,12 @@ Picker and preview keys are present in all three HouseGains locale dictionaries.
 | `housegains.auth.signIn.title` | HouseGains | Auth: signIn | Sign in to HouseGains | Entrar no HouseGains | Inicia sesión en HouseGains | |
 | `housegains.auth.signIn.subtitle` | HouseGains | Auth: signIn | Your household stays in sync on every phone you sign in on. | Sua casa fica sincronizada em todo celular em que você entrar. | Tu hogar se mantiene sincronizado en cada teléfono donde inicies sesión. | |
 | `housegains.auth.apple.accessibilityLabel` | HouseGains | Auth: apple | Sign in with Apple | Entrar com a Apple | Iniciar sesión con Apple | |
-| `housegains.auth.google.button` | HouseGains | Auth: google | Continue with Google | Continuar com o Google | Continuar con Google | |
+| `housegains.auth.google.button` | HouseGains | Auth: google | Sign in with Google | Entrar com o Google | Iniciar sesión con Google | |
 | `housegains.auth.or` | HouseGains | Auth: or | or | ou | o | |
 | `housegains.auth.email.label` | HouseGains | Auth: email | Email | E-mail | Correo electrónico | |
 | `housegains.auth.password.label` | HouseGains | Auth: password | Password | Senha | Contraseña | |
 | `housegains.auth.name.label` | HouseGains | Auth: name | Your name | Seu nome | Tu nombre | |
-| `housegains.auth.signIn.submit` | HouseGains | Auth: signIn | Sign in | Entrar | Iniciar sesión | |
+| `housegains.auth.signIn.submit` | HouseGains | Auth: signIn | Sign in with email | Entrar com e-mail | Iniciar sesión con correo electrónico | |
 | `housegains.auth.signIn.forgot` | HouseGains | Auth: signIn | Forgot password? | Esqueci a senha | ¿Olvidaste la contraseña? | |
 | `housegains.auth.signIn.create` | HouseGains | Auth: signIn | Create an account | Criar uma conta | Crear una cuenta | |
 | `housegains.auth.create.title` | HouseGains | Auth: create | Create your account | Crie sua conta | Crea tu cuenta | |

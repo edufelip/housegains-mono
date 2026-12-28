@@ -93,6 +93,33 @@ describe.each(['arcade', 'sticker', 'soft'])('sign-in screen in the %s theme', (
 });
 
 describe('provider buttons', () => {
+  test('keeps email actions before the providers and hides the group during reset', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    mockGoogleId = 'web-client-id.apps.googleusercontent.com';
+    const signInWithGoogle = jest.fn(async () => undefined);
+    const view = await renderSignIn(authWith({ signInWithGoogle }));
+
+    expect(view.getByRole('button', { name: 'Sign in with email' })).toBeTruthy();
+    expect(
+      view
+        .getAllByTestId(/^housegains\.auth\.(submit|forgot|create|apple|google)$/)
+        .map((button) => button.props.testID),
+    ).toEqual([
+      'housegains.auth.submit',
+      'housegains.auth.forgot',
+      'housegains.auth.create',
+      'housegains.auth.apple',
+      'housegains.auth.google',
+    ]);
+    await fireEvent.press(view.getByRole('button', { name: 'Sign in with Google' }));
+    expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(view.getByTestId('housegains.auth.forgot'));
+    expect(view.queryByText(en('housegains.auth.or'))).toBeNull();
+    expect(view.queryByTestId('housegains.auth.apple')).toBeNull();
+    expect(view.queryByTestId('housegains.auth.google')).toBeNull();
+  });
+
   test('Apple is shown on iOS and hidden on Android', async () => {
     const os = jest.replaceProperty(Platform, 'OS', 'ios');
     const ios = await renderSignIn(authWith());
@@ -135,7 +162,9 @@ describe('provider buttons', () => {
       authWith({ signInProblem: 'housegains.auth.error.profileSetup' }),
     );
 
-    const message = await view.findByRole('alert', { name: en('housegains.auth.error.profileSetup') });
+    const message = await view.findByRole('alert', {
+      name: en('housegains.auth.error.profileSetup'),
+    });
     expect(message).toHaveStyle({ color: getThemeTokens('arcade').danger });
   });
 

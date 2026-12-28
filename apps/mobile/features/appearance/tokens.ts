@@ -47,6 +47,13 @@ export function buildType(heading: string): Record<TypeRole, TypeStyle> {
   };
 }
 
+// Provider colors stay fixed even when a remote theme overrides the app palette.
+// https://developers.google.com/identity/branding-guidelines
+export const googleSignInColors = {
+  light: { backgroundColor: '#FFFFFF', borderColor: '#747775', color: '#1F1F1F' },
+  dark: { backgroundColor: '#131314', borderColor: '#8E918F', color: '#E3E3E3' },
+} as const;
+
 const THEME_TOKENS: Record<ThemeId, AppearanceTokens> = {
   arcade: {
     canvas: '#0D1117',

@@ -1,8 +1,8 @@
-import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Linking,
   Platform,
   Pressable,
@@ -15,6 +15,7 @@ import {
 import { Button, Label, Screen } from '@/components/housegains/ui';
 import { getThemeTokens, isDarkColor, useAppearance } from '@/features/appearance';
 import { lettering } from '@/features/appearance/artwork';
+import { googleSignInColors } from '@/features/appearance/tokens';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 import { authErrorKey } from './auth-errors';
 import { useAuth } from './auth-provider';
@@ -30,6 +31,9 @@ const MIN_PASSWORD_LENGTH = 6;
 export function SignInScreen() {
   const { tokens } = useAppearance();
   const darkCanvas = isDarkColor(tokens.canvas);
+  const { color: googleText, ...googleSurface } = darkCanvas
+    ? googleSignInColors.dark
+    : googleSignInColors.light;
   const { t, locale } = useHouseGainsTranslation();
   const auth = useAuth();
   const [mode, setMode] = useState<Mode>('signIn');
@@ -124,39 +128,6 @@ export function SignInScreen() {
           </Label>
         </View>
 
-        {showSocial ? (
-          <View style={styles.stack}>
-            {appleEnabled ? (
-              <AppleAuthentication.AppleAuthenticationButton
-                buttonStyle={
-                  darkCanvas
-                    ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
-                    : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
-                }
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-                cornerRadius={tokens.radius}
-                onPress={() => void run(auth.signInWithApple)}
-                style={styles.social}
-                testID="housegains.auth.apple"
-              />
-            ) : null}
-            {googleEnabled ? (
-              <GoogleSigninButton
-                color={darkCanvas ? 'light' : 'dark'}
-                disabled={busy}
-                onPress={() => void run(auth.signInWithGoogle)}
-                style={styles.social}
-                testID="housegains.auth.google"
-              />
-            ) : null}
-            <View style={styles.divider}>
-              <View style={[styles.rule, { backgroundColor: tokens.border }]} />
-              <Label variant="caption">{t('housegains.auth.or')}</Label>
-              <View style={[styles.rule, { backgroundColor: tokens.border }]} />
-            </View>
-          </View>
-        ) : null}
-
         <View style={styles.stack}>
           {mode === 'create' ? (
             <Field
@@ -201,6 +172,7 @@ export function SignInScreen() {
           <Button
             disabled={busy}
             onPress={submit}
+            style={styles.submit}
             testID="housegains.auth.submit"
             title={submitTitle}
           />
@@ -248,6 +220,60 @@ export function SignInScreen() {
             />
           )}
         </View>
+
+        {showSocial ? (
+          <View style={styles.stack}>
+            <View style={styles.divider}>
+              <View style={[styles.rule, { backgroundColor: tokens.border }]} />
+              <Label variant="caption">{t('housegains.auth.or')}</Label>
+              <View style={[styles.rule, { backgroundColor: tokens.border }]} />
+            </View>
+            {appleEnabled ? (
+              <AppleAuthentication.AppleAuthenticationButton
+                buttonStyle={
+                  darkCanvas
+                    ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+                    : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+                }
+                buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+                cornerRadius={25}
+                onPress={() => void run(() => auth.signInWithApple())}
+                style={styles.apple}
+                testID="housegains.auth.apple"
+              />
+            ) : null}
+            {googleEnabled ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: busy }}
+                disabled={busy}
+                onPress={() => void run(() => auth.signInWithGoogle())}
+                style={({ pressed }) => [
+                  styles.google,
+                  googleSurface,
+                  busy && { opacity: tokens.stateOpacity.disabled },
+                  pressed && { opacity: tokens.stateOpacity.pressed },
+                ]}
+                testID="housegains.auth.google"
+              >
+                <Image
+                  accessible={false}
+                  resizeMode="contain"
+                  source={require('../../assets/images/google-sign-in.png')}
+                  style={styles.googleLogo}
+                />
+                <Text
+                  style={[
+                    styles.googleLabel,
+                    { color: googleText, fontSize: tokens.type.button.fontSize },
+                  ]}
+                >
+                  {t('housegains.auth.google.button')}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
 
         <Label variant="caption" style={styles.legal}>
           {t('housegains.auth.legal.agree')}{' '}
@@ -322,7 +348,25 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: 'center', gap: 22, padding: 24 },
   stack: { gap: 14 },
   header: { gap: 6 },
-  social: { height: 50, width: '100%' },
+  submit: { minHeight: 50 },
+  apple: { height: 50, width: '100%' },
+  google: {
+    minHeight: 50,
+    borderRadius: 25,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  googleLogo: { width: 20, height: 20 },
+  googleLabel: {
+    flexShrink: 1,
+    textAlign: 'center',
+    fontWeight: '500',
+  },
   divider: { alignItems: 'center', flexDirection: 'row', gap: 10 },
   rule: { flex: 1, height: StyleSheet.hairlineWidth * 2 },
   field: { gap: 6 },
