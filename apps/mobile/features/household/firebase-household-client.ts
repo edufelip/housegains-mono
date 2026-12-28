@@ -50,6 +50,7 @@ export interface HouseholdSlices {
   invite: Invite;
   chores: Chore[];
   instances: Instance[];
+  instancesUnconfirmed?: boolean;
   ledger: XpLedgerEntry[];
   feed: FeedPost[];
   /** Open completion disputes (status == 'open'). */
@@ -58,7 +59,10 @@ export interface HouseholdSlices {
   lastWeek: WeekStandings | null;
 }
 
-export type HouseholdSlice = Exclude<keyof HouseholdSlices, 'formerMembers'>;
+export type HouseholdSlice = Exclude<
+  keyof HouseholdSlices,
+  'formerMembers' | 'instancesUnconfirmed'
+>;
 
 type Unsubscribe = () => void;
 
@@ -199,10 +203,19 @@ export function subscribeToHousehold(
       .onSnapshot(
         { includeMetadataChanges: true },
         (snap) => {
-          if (snap.metadata?.fromCache && snap.docs.length === 0) return;
+          const instancesUnconfirmed = Boolean(
+            snap.metadata?.fromCache || snap.metadata?.hasPendingWrites,
+          );
+          if (instancesUnconfirmed && snap.docs.length === 0) {
+            onPatch({ instancesUnconfirmed });
+            return;
+          }
           receive(
             () => {
-              onPatch({ instances: snap.docs.map((doc) => mapInstance(doc.id, doc.data())) });
+              onPatch({
+                instancesUnconfirmed,
+                instances: snap.docs.map((doc) => mapInstance(doc.id, doc.data())),
+              });
             },
             () => onError('instances'),
           );

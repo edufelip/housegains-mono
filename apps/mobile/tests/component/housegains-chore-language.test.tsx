@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { render, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StickerDashboard } from '@/components/housegains/variants/sticker-dashboard';
 import {
@@ -106,8 +106,16 @@ test('Today and detail show Portuguese catalog copy for older household chore ID
       />
     </SafeAreaProvider>,
   );
-  expect(today.getByText('Sprint da cozinha')).toBeTruthy();
-  expect(today.getByText(/Lavar a louça do jantar/)).toBeTruthy();
+  expect(
+    within(today.getByTestId('housegains.dashboard.chore.past-kitchen')).getByText(
+      'Sprint da cozinha',
+    ),
+  ).toBeTruthy();
+  expect(
+    within(today.getByTestId('housegains.dashboard.chore.past-kitchen')).getByText(
+      /Lavar a louça do jantar/,
+    ),
+  ).toBeTruthy();
   await today.unmount();
 
   const detail = await render(

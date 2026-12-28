@@ -329,3 +329,26 @@ export function deriveWeeklyGoal(points: number, target: number | null = 400) {
   const ratio = Math.max(0, Math.min(1, points / target));
   return { goal: target, ratio, percent: Math.round(ratio * 100) };
 }
+
+/** Input is already scoped to the household day. Never reorder the full dashboard. */
+export function nextTodayStep(instances: readonly Instance[], memberId: string) {
+  const candidates = instances.filter(
+    (i) =>
+      !isRetiredInstance(i) &&
+      i.status !== 'done' &&
+      (!i.assigneeIds.length || i.assigneeIds.includes(memberId)) &&
+      Number.isFinite(Date.parse(i.dueAt)),
+  );
+  candidates.sort(
+    (a, b) =>
+      Number(!a.assigneeIds.length) - Number(!b.assigneeIds.length) ||
+      Date.parse(a.dueAt) - Date.parse(b.dueAt) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+  for (const instance of candidates) {
+    const step = instance.subtasks.find(
+      (s) => !instance.completions.some((c) => c.subtaskId === s.id),
+    );
+    if (step) return { instance, step };
+  }
+}

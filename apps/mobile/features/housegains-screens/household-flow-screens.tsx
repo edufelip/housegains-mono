@@ -44,7 +44,7 @@ export function InviteHousematesScreen({
 }: {
   household: Household;
   currentMember: Member;
-  returnTo: 'setup' | 'settings';
+  returnTo: 'setup' | 'settings' | 'today';
   onBack(): void;
   onSkip(): void;
   onRegenerate(): Promise<void>;

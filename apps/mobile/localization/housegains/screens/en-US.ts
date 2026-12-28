@@ -186,6 +186,9 @@ const houseGainsScreensEnUS = {
   'housegains.screens.dashboard.todayQuests': "Today's quests",
   'housegains.screens.dashboard.doneCount': '{done} of {total} done',
   'housegains.screens.dashboard.doneCountOne': '{done} of {total} done',
+  'housegains.screens.dashboard.nextUp': 'Next up',
+  'housegains.screens.dashboard.finished': 'All done for today',
+  'housegains.screens.dashboard.starter': 'Preview Kitchen Blitz',
   'housegains.screens.dashboard.emptyTitle': 'No chores yet',
   'housegains.screens.dashboard.emptyBody':
     'Add a chore to start sharing the work and earning XP together.',

@@ -281,7 +281,7 @@ it.each(THEME_IDS)(
     expect(screen.queryByText('#1')).toBeNull();
 
     await fireEvent.press(screen.getByText('Try again'));
-    expect(screen.getByText(choreName)).toBeTruthy();
+    expect(screen.getAllByText(choreName)).toHaveLength(2);
     await act(() => collection('ledger'));
     expect(screen.queryByText(LOAD_ERROR)).toBeNull();
   },
@@ -420,7 +420,7 @@ it.each(THEME_IDS)('keeps %s Today work and scores through failure and retry', a
   expect(screen.queryByTestId('housegains.storageError')).toBeNull();
 
   await fireEvent.press(screen.getByText('Try again'));
-  expect(screen.getByText(choreName)).toBeTruthy();
+  expect(screen.getAllByText(choreName)).toHaveLength(2);
   expect(screen.getAllByText('20').length).toBeGreaterThan(0);
   await profile();
   await act(() => {
@@ -682,4 +682,23 @@ it('preserves a chore draft when its source read fails and is retried', async ()
   await act(() => collection('chores', { hallway: savedChore }));
   expect(screen.getByDisplayValue('Sweep the hallway')).toBeTruthy();
   expect(screen.queryByText(LOAD_ERROR)).toBeNull();
+});
+
+it('keeps prior Today work but suppresses suggestions until Firestore confirms it again', async () => {
+  await render(<App />);
+  await profile();
+  await act(() => {
+    household();
+    members();
+    instances();
+    collection('chores');
+    ledger();
+  });
+  expect(screen.getByTestId('housegains.today.next')).toBeTruthy();
+  await act(() => collection('instances', {}, true));
+  expect(screen.queryByTestId('housegains.today.next')).toBeNull();
+  expect(screen.getByText(choreName)).toBeTruthy();
+  expect(screen.queryByTestId('housegains.today.starter')).toBeNull();
+  await act(() => instances());
+  expect(screen.getByTestId('housegains.today.next')).toBeTruthy();
 });

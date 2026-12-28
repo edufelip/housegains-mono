@@ -331,6 +331,7 @@ function LiveHouseholdProvider({ uid, children }: PropsWithChildren<{ uid: strin
     currentMember,
     chores: slices.chores ?? [],
     instances: slices.instances ?? [],
+    instancesUnconfirmed: slices.instancesUnconfirmed,
     error,
     sliceStatus,
     profileFailed,

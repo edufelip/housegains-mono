@@ -12,6 +12,7 @@ import {
   dashboardAssigneeLabel,
   subtaskDisplayName,
 } from '@/features/housegains-screens/screen-model';
+import { TodayActions } from '@/features/housegains-screens/today-actions';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 import type { AppTab, DashboardProps } from '@/features/housegains-screens/screen-types';
 import type { ComponentProps } from 'react';
@@ -294,6 +295,7 @@ export function StickerDashboard(props: DashboardProps) {
         </View>
 
         {props.workState}
+        <TodayActions {...props} />
         {summary.orderedInstances.length === 0 && !props.workUnavailable ? (
           <Card style={{ alignItems: 'flex-start', gap: 12 }}>
             <Label variant="heading">{t('housegains.screens.dashboard.emptyTitle')}</Label>

@@ -644,10 +644,12 @@ Active app copy in English, Portuguese, Spanish, French, German and Italian. Gen
 | `housegains.screens.dashboard.doneCountOne` | {done} of {total} done | {done} de {total} concluída | {done} de {total} completada | {done} sur {total} terminée | {done} von {total} erledigt | {done} su {total} |
 | `housegains.screens.dashboard.emptyBody` | Add a chore to start sharing the work and earning XP together. | Adicione uma tarefa para dividir o trabalho e ganhar XP juntos. | Añade una tarea para repartir el trabajo y ganar XP en equipo. | Ajoute une tâche pour partager le travail et gagner des XP ensemble. | Füge eine Aufgabe hinzu, damit ihr die Arbeit teilen und gemeinsam XP sammeln könnt. | Aggiungi una faccenda per dividere il lavoro e guadagnare XP insieme. |
 | `housegains.screens.dashboard.emptyTitle` | No chores yet | Nenhuma tarefa por enquanto | Aún no hay tareas | Pas encore de tâches | Noch keine Aufgaben | Ancora nessuna faccenda |
+| `housegains.screens.dashboard.finished` | All done for today | Tudo pronto por hoje | Todo listo por hoy | Tout est fait pour aujourd’hui | Für heute ist alles erledigt | Tutto fatto per oggi |
 | `housegains.screens.dashboard.goalNotSet` | Weekly goal not set | Meta semanal não definida | Meta semanal sin definir | Aucun objectif hebdomadaire défini | Wochenziel nicht festgelegt | Obiettivo settimanale non impostato |
 | `housegains.screens.dashboard.greeting` | Hey, {name}! | Oi, {name}! | ¡Hola, {name}! | Salut, {name} ! | Hallo, {name}! | Ciao, {name}! |
 | `housegains.screens.dashboard.leadingBy` | You're ahead of {member} by {points} points. | Você está {points} pontos à frente de {member}. | Vas {points} puntos por delante de {member}. | Tu as {points} points d’avance sur {member}. | Du liegst {points} Punkte vor {member}. | Sei in vantaggio su {member} di {points} punti. |
 | `housegains.screens.dashboard.levelTitle` | Level {level} · {title} | Nível {level} · {title} | Nivel {level} · {title} | Niveau {level} · {title} | Level {level} · {title} | Livello {level} · {title} |
+| `housegains.screens.dashboard.nextUp` | Next up | Próximo passo | Siguiente paso | Prochaine étape | Als Nächstes | Prossimo passo |
 | `housegains.screens.dashboard.noLeaderboardYet` | Household scores will appear here. | As pontuações da casa aparecerão aqui. | Aquí aparecerán los puntos del hogar. | Les scores du foyer apparaîtront ici. | Die Punkte des Haushalts erscheinen hier. | I punteggi di casa appariranno qui. |
 | `housegains.screens.dashboard.ofGoal` | of {goal} pts | de {goal} pts | de {goal} pts | sur {goal} pts | von {goal} Pkt. | su {goal} pt |
 | `housegains.screens.dashboard.openChore` | Open {name} | Abrir {name} | Abrir {name} | Ouvrir {name} | {name} öffnen | Apri {name} |
@@ -657,6 +659,7 @@ Active app copy in English, Portuguese, Spanish, French, German and Italian. Gen
 | `housegains.screens.dashboard.rank` | Rank | Posição | Puesto | Rang | Rang | Posizione |
 | `housegains.screens.dashboard.remainingXp` | {xp} XP remaining | Faltam {xp} XP | Quedan {xp} XP | Encore {xp} XP à gagner | Noch {xp} XP | Restano {xp} XP |
 | `housegains.screens.dashboard.softGreeting` | Good evening, {name} | Boa noite, {name} | Buenas tardes, {name} | Bonsoir, {name} | Guten Abend, {name} | Buonasera, {name} |
+| `housegains.screens.dashboard.starter` | Preview Kitchen Blitz | Ver Sprint da cozinha | Ver rutina de cocina | Voir la routine de cuisine | Küchenroutine ansehen | Vedi la routine della cucina |
 | `housegains.screens.dashboard.streakDays` | {count}-day streak | {count} dias seguidos | {count} días seguidos | Série de {count} jours | {count} Tage in Folge | {count} giorni consecutivi |
 | `housegains.screens.dashboard.streakDaysOne` | {count}-day streak | {count} dia seguido | {count} día seguido | Série de {count} jour | {count} Tag in Folge | {count} giorno consecutivo |
 | `housegains.screens.dashboard.thisWeek` | This week | Esta semana | Esta semana | Cette semaine | Diese Woche | Questa settimana |

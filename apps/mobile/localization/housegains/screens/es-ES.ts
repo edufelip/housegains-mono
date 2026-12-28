@@ -196,6 +196,9 @@ const houseGainsScreensEsES: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.dashboard.todayQuests': 'Misiones de hoy',
   'housegains.screens.dashboard.doneCount': '{done} de {total} completadas',
   'housegains.screens.dashboard.doneCountOne': '{done} de {total} completada',
+  'housegains.screens.dashboard.nextUp': 'Siguiente paso',
+  'housegains.screens.dashboard.finished': 'Todo listo por hoy',
+  'housegains.screens.dashboard.starter': 'Ver rutina de cocina',
   'housegains.screens.dashboard.emptyTitle': 'Aún no hay tareas',
   'housegains.screens.dashboard.emptyBody':
     'Añade una tarea para repartir el trabajo y ganar XP en equipo.',

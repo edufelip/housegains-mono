@@ -451,6 +451,8 @@ export function BuilderScreen({
   const [errors, setErrors] = useState<BuilderErrors>({ subtaskNames: {}, subtaskXp: {} });
   const [saveFailed, setSaveFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const saveInFlight = useRef(false);
+  const [draftId] = useState(() => initialChore?.id ?? createChoreId());
 
   const parsedSubtaskXp = subtasks
     .map((subtask) => Number.parseInt(subtask.xp, 10))
@@ -545,7 +547,7 @@ export function BuilderScreen({
       return;
 
     const chore: Chore = {
-      id: initialChore?.id ?? createChoreId(),
+      id: draftId,
       name: source && name.trim() === choreDisplayName(source, t) ? source.name : name.trim(),
       catalogId: source?.catalogId ?? (source?.id.startsWith('catalog-') ? source.id : undefined),
       icon,
@@ -572,6 +574,8 @@ export function BuilderScreen({
       isActive: initialChore?.isActive ?? true,
     };
 
+    if (saveInFlight.current) return;
+    saveInFlight.current = true;
     setSaving(true);
     setSaveFailed(false);
     try {
@@ -579,6 +583,7 @@ export function BuilderScreen({
     } catch {
       setSaveFailed(true);
     } finally {
+      saveInFlight.current = false;
       setSaving(false);
     }
   };
