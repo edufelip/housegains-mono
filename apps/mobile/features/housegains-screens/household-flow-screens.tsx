@@ -561,12 +561,14 @@ export function AssignChoresScreen({
 
 export function JoinHouseholdScreen({
   initialCode,
+  inviteDelivery,
   household,
   choreCount,
   onBack,
   onJoin,
 }: {
   initialCode?: string;
+  inviteDelivery?: string;
   household: Household | null;
   choreCount: number;
   onBack(): void;
@@ -598,7 +600,7 @@ export function JoinHouseholdScreen({
     setBadLink(!validIncoming);
     setCode(validIncoming ? incoming : '');
     setJoinError(null);
-  }, [initialCode, incoming, validIncoming]);
+  }, [initialCode, inviteDelivery, incoming, validIncoming]);
 
   const editCode = (nextCode: string) => {
     editVersion.current += 1;
@@ -741,7 +743,14 @@ export function JoinHouseholdScreen({
         <View style={{ gap: 9 }}>
           <Label variant="eyebrow">{t('housegains.screens.join.codeLabel')}</Label>
           <View style={{ height: 58, position: 'relative' }}>
-            <View pointerEvents="none" style={{ flexDirection: 'row', gap: 6 }}>
+            {/* The opaque row covers native glyphs while the input stays focusable underneath. */}
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              pointerEvents="none"
+              style={{ backgroundColor: tokens.canvas, flexDirection: 'row', gap: 6, zIndex: 1 }}
+              testID="housegains.join.codeCells"
+            >
               {Array.from({ length: 6 }, (_, index) => (
                 <View
                   key={index}
@@ -791,14 +800,12 @@ export function JoinHouseholdScreen({
                 height: 54,
                 left: 0,
                 letterSpacing: 22,
-                opacity: 0.03,
                 padding: 0,
                 position: 'absolute',
                 right: 0,
                 textAlign: 'center',
                 top: 0,
                 width: '100%',
-                zIndex: 2,
               }}
               testID="housegains.join.codeInput"
               value={code}

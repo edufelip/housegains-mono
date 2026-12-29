@@ -46,7 +46,7 @@ import {
 } from './screen-model';
 import { TodayTrades } from './today-trades';
 import { WeeklySummary } from './weekly-summary';
-import type { AppTab, HouseGainsScreen } from './screen-types';
+import type { AppTab, HouseGainsScreen, JoinInvite } from './screen-types';
 import type { Member } from '@/features/household/types';
 
 function makeLocalId(prefix: string): string {
@@ -121,10 +121,16 @@ export function HouseGainsApp() {
 
 /** The app entry uses providers from the Expo Router root and reads invite paths from route params. */
 function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
-  const routeParams = useLocalSearchParams<{ code?: string | string[] }>();
+  const routeParams = useLocalSearchParams<{
+    code?: string | string[];
+    inviteDelivery?: string | string[];
+  }>();
   const routeCodeValue = Array.isArray(routeParams.code) ? routeParams.code[0] : routeParams.code;
   const routeInviteCode =
     typeof routeCodeValue === 'string' ? routeCodeValue.toUpperCase() : undefined;
+  const routeInviteDelivery = Array.isArray(routeParams.inviteDelivery)
+    ? routeParams.inviteDelivery.at(-1)
+    : routeParams.inviteDelivery;
   const appearance = useAppearance();
   const householdData = useHousehold();
   const gamification = useGamification();
@@ -156,7 +162,7 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
   const [actionError, setActionError] = useState(false);
   const blockingError = Boolean(data.error && !data.household);
   const initialized = useRef(false);
-  const handledInviteCode = useRef<string | null>(null);
+  const openedInvite = useRef<JoinInvite | null>(null);
 
   // A snapshot can expose Undo before the callable returns. Leaving detail or
   // undoing a step invalidates any outstanding finish navigation from that view.
@@ -178,11 +184,24 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
       completionGeneration.current += 1;
     };
   }, [observedFinish]);
-  const go = (next: HouseGainsScreen) => {
+  const go = useCallback((next: HouseGainsScreen) => {
     completionGeneration.current += 1;
     setActionError(false);
     setScreen(next);
-  };
+  }, []);
+
+  const openRouteInvite = useCallback(() => {
+    if (!routeInviteCode) return false;
+    const previous = openedInvite.current;
+    if (previous?.code === routeInviteCode && previous.delivery === routeInviteDelivery) {
+      return false;
+    }
+    const invite = { code: routeInviteCode, delivery: routeInviteDelivery };
+    openedInvite.current = invite;
+    initialized.current = true;
+    go({ name: 'join', invite });
+    return true;
+  }, [go, routeInviteCode, routeInviteDelivery]);
 
   const perform = async <T,>(operation: () => Promise<T>): Promise<T> => {
     setActionError(false);
@@ -200,12 +219,7 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
       setScreen({ name: 'theme-picker' });
       return;
     }
-    if (routeInviteCode && handledInviteCode.current !== routeInviteCode) {
-      initialized.current = true;
-      setScreen({ name: 'join' });
-      return;
-    }
-    if (initialized.current) return;
+    if (openRouteInvite() || initialized.current) return;
     initialized.current = true;
     if (!data.household) setScreen({ name: 'create-household' });
     else if (!data.setupComplete && data.currentMember.role === 'creator') {
@@ -219,18 +233,19 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
     data.hydrated,
     data.household,
     data.setupComplete,
-    routeInviteCode,
+    openRouteInvite,
   ]);
 
   const afterThemeContinue = () => {
-    if (routeInviteCode && handledInviteCode.current !== routeInviteCode) {
-      go({ name: 'join' });
-      return;
-    }
-    if (!data.household) go({ name: 'create-household' });
-    else if (!data.setupComplete && data.currentMember.role === 'creator') {
-      go({ name: 'catalog', mode: 'setup' });
-    } else go({ name: 'today' });
+    setScreen((current) => {
+      // The hydration effect can open an invite as soon as the theme is saved.
+      if (current?.name !== 'theme-picker') return current;
+      if (!data.household) return { name: 'create-household' };
+      if (!data.setupComplete && data.currentMember.role === 'creator') {
+        return { name: 'catalog', mode: 'setup' };
+      }
+      return { name: 'today' };
+    });
   };
 
   const navigateTab = (tab: AppTab) => {
@@ -437,11 +452,11 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
   if (screen.name === 'join') {
     return (
       <JoinHouseholdScreen
-        initialCode={routeInviteCode}
+        initialCode={screen.invite?.code}
+        inviteDelivery={screen.invite?.delivery}
         household={data.household}
         choreCount={data.chores.length}
         onBack={() => {
-          if (routeInviteCode) handledInviteCode.current = routeInviteCode;
           if (data.household) {
             if (data.setupComplete) go({ name: 'today' });
             else go({ name: 'catalog', mode: 'setup' });
@@ -451,7 +466,6 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
           perform(async () => {
             await data.joinHousehold(code);
             onHouseholdReady();
-            handledInviteCode.current = routeInviteCode ?? code;
             go({ name: 'today' });
           })
         }
