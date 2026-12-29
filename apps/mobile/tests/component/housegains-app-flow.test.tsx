@@ -24,6 +24,9 @@ import { HouseholdContext } from '@/features/household/household-provider';
 import { subscribeToTurnTrades, tradeCalls } from '@/features/trades';
 import { translateHouseGains } from '@/localization/housegains/catalog';
 import { LocaleProvider } from '@/localization/locale-context';
+import { redirectSystemPath } from '../../housegains-app/+native-intent';
+import InviteEntry from '../../housegains-app/j/[code]';
+import LegacyInviteEntry from '../../housegains-app/join/[code]';
 import type * as ExpoConstantsModule from 'expo-constants';
 import type { ReactNode } from 'react';
 
@@ -34,17 +37,17 @@ const metrics = {
 };
 
 let mockCameraGranted = false;
-let mockThemeId = 'arcade';
+let mockThemeId: string | null = 'arcade';
 let mockLocale = 'en-US';
 let mockExpoConfig: ReturnType<typeof appConfig> | undefined;
-let mockRouteParams: { code?: string | string[] } = {};
+let mockRouteParams: { code?: string | string[]; inviteDelivery?: string } = {};
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
   default: {
     getItem: jest.fn(async (key: string) =>
       key === 'housegains.appearance.v1'
-        ? JSON.stringify({ version: 1, themeId: mockThemeId })
+        ? mockThemeId && JSON.stringify({ version: 1, themeId: mockThemeId })
         : key === 'app.language.override'
           ? mockLocale
           : null,
@@ -198,11 +201,11 @@ async function renderScreen(children: ReactNode) {
   return render(screenTree(children));
 }
 
-function appTree(model: HouseholdViewModel) {
+function appTree(model: HouseholdViewModel, { Entry = HouseGainsApp, auth = signedIn() } = {}) {
   return screenTree(
-    <AuthContext.Provider value={signedIn()}>
+    <AuthContext.Provider value={auth}>
       <HouseholdContext.Provider value={model}>
-        <HouseGainsApp />
+        <Entry />
       </HouseholdContext.Provider>
     </AuthContext.Provider>,
   );
@@ -457,6 +460,96 @@ describe('HouseGains invitations', () => {
     setupComplete: false,
   };
   const previewCopy = 'Join to see this household’s members and chores.';
+
+  function deliverInvite(path: string, initial: boolean) {
+    // The router mock exposes the path code and query params on the active entry.
+    const routed = new URL(redirectSystemPath({ path, initial }));
+    mockRouteParams = {
+      code: routed.pathname.split('/').at(-1),
+      inviteDelivery: routed.searchParams.get('inviteDelivery') ?? undefined,
+    };
+  }
+
+  test.each([
+    ['j', 'HG7K2P', InviteEntry],
+    ['join', 'TST234', LegacyInviteEntry],
+  ] as const)(
+    'reopens a dismissed /%s invite only when the same link is delivered again',
+    async (route, code, Entry) => {
+      const path = `https://housegains.web.app/${route}/${code}`;
+      const joinHousehold = jest.fn();
+      const tree = () => appTree(fakeModel({ joinHousehold }), { Entry });
+      deliverInvite(path, true);
+      const view = await render(tree());
+      const input = await findByTestId(view, 'housegains.join.codeInput');
+      expect(input).toHaveDisplayValue(code);
+
+      await fireEvent.changeText(input, 'CD2345');
+      await view.rerender(tree());
+      expect(input).toHaveDisplayValue('CD2345');
+      await fireEvent.press(view.getByTestId('housegains.join.back'));
+
+      await view.rerender(tree());
+      expect(view.queryByTestId('housegains.join')).toBeNull();
+
+      // Expo Router can reuse the same route for a second native link event.
+      deliverInvite(path, false);
+      await view.rerender(tree());
+      expect(view.getByTestId('housegains.join.codeInput')).toHaveDisplayValue(code);
+      expect(joinHousehold).not.toHaveBeenCalled();
+    },
+  );
+
+  test('holds a native invite through sign-in and leaves a later manual entry blank', async () => {
+    const joinHousehold = jest.fn();
+    const model = fakeModel({ ...joinModel, joinHousehold });
+    deliverInvite('https://housegains.web.app/j/HG7K2P', true);
+    const view = await render(
+      appTree(model, { Entry: InviteEntry, auth: { ...signedIn(), status: 'signedOut' } }),
+    );
+    await findByTestId(view, 'housegains.auth.signIn');
+    expect(view.queryByTestId('housegains.join')).toBeNull();
+
+    await view.rerender(appTree(model, { Entry: InviteEntry }));
+    expect(await findByTestId(view, 'housegains.join.codeInput')).toHaveDisplayValue('HG7K2P');
+    await fireEvent.press(view.getByTestId('housegains.join.back'));
+    await fireEvent.press(view.getByText('Join a household instead'));
+    expect(view.getByTestId('housegains.join.codeInput')).toHaveDisplayValue('');
+    expect(joinHousehold).not.toHaveBeenCalled();
+  });
+
+  test('holds an invite through first-run theme selection', async () => {
+    mockThemeId = null;
+    deliverInvite('https://housegains.web.app/j/HG7K2P', true);
+    const view = await render(appTree(fakeModel(joinModel), { Entry: InviteEntry }));
+    const choose = await findByTestId(view, 'theme-choose.sticker');
+    expect(view.queryByTestId('housegains.join')).toBeNull();
+
+    await fireEvent.press(choose);
+    expect(await findByTestId(view, 'housegains.join.codeInput')).toHaveDisplayValue('HG7K2P');
+  });
+
+  test.each(['arcade', 'sticker', 'soft'] as const)(
+    '%s shows only the decorative code glyphs over one accessible editable input',
+    async (themeId) => {
+      mockThemeId = themeId;
+      mockRouteParams = { code: 'HG7K2P' };
+      const view = await renderApp(fakeModel(joinModel));
+      const input = await findByTestId(view, 'housegains.join.codeInput');
+      expect(input).toHaveDisplayValue('HG7K2P');
+      expect(view.getAllByLabelText(input.props.accessibilityLabel)).toEqual([input]);
+
+      expect(view.queryByText('H')).toBeNull();
+      const cells = view.getByTestId('housegains.join.codeCells', { includeHiddenElements: true });
+      expect(cells).toHaveStyle({ backgroundColor: getThemeTokens(themeId).canvas, zIndex: 1 });
+      expect(cells).toHaveProp('pointerEvents', 'none');
+      expect(within(cells).getAllByText('H', { includeHiddenElements: true })).toHaveLength(1);
+
+      await fireEvent.changeText(input, 'CD2345');
+      expect(input).toHaveDisplayValue('CD2345');
+      expect(within(cells).getAllByText('C', { includeHiddenElements: true })).toHaveLength(1);
+    },
+  );
 
   test('shows the post-join preview only for a valid code and displays the provider rejection until edit', async () => {
     mockRouteParams = { code: 'HG7K2P' };

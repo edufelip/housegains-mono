@@ -4,13 +4,15 @@ import type { ReactNode } from 'react';
 
 export type AppTab = 'today' | 'feed' | 'add' | 'ranks' | 'me';
 
+export type JoinInvite = { code: string; delivery?: string };
+
 export type HouseGainsScreen =
   | { name: 'theme-picker' }
   | { name: 'create-household' }
   | { name: 'catalog'; mode: 'setup' | 'manage'; choreListReturnTo?: 'today' | 'settings' }
   | { name: 'invite'; returnTo?: 'setup' | 'settings' | 'today' }
   | { name: 'assignments' }
-  | { name: 'join' }
+  | { name: 'join'; invite?: JoinInvite }
   | { name: 'today' }
   | { name: 'feed' }
   | { name: 'ranks' }
