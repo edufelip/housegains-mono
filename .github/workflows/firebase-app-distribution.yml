@@ -213,10 +213,14 @@ jobs:
             archive | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|\*\* ARCHIVE" || true
           grep -q "\*\* ARCHIVE SUCCEEDED \*\*" "$RUNNER_TEMP/xcodebuild.log"
 
-      - name: Verify archived build number
+      - name: Verify archived build number and dev app name
         run: |
           set -euo pipefail
-          archived_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$RUNNER_TEMP/HouseGains.xcarchive/Products/Applications/HouseGains.app/Info.plist")
+          info="$RUNNER_TEMP/HouseGains.xcarchive/Products/Applications/HouseGains.app/Info.plist"
+          for key in CFBundleDisplayName CFBundleName; do
+            [[ "$(/usr/libexec/PlistBuddy -c "Print :$key" "$info")" == "HouseGains Dev" ]] || { echo "Unexpected dev $key." >&2; exit 1; }
+          done
+          archived_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$info")
           [[ "$archived_version" == "$GITHUB_RUN_NUMBER" ]] || { echo "Archived build number does not match this run." >&2; exit 1; }
 
       - name: Export IPA
