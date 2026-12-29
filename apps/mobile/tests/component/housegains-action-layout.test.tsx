@@ -150,7 +150,13 @@ describe.each(THEME_IDS)('%s action styles', (theme) => {
       expect(StyleSheet.flatten(action.props.style as ViewStyle).height).toBeUndefined();
       expect(heading.props.allowFontScaling).toBe(true);
       expect(heading.props.numberOfLines).toBeUndefined();
-      const label = within(action).getByText(action.props.accessibilityLabel as string);
+      const visible =
+        index === 0 ? 'Undo available for 04:00' : (action.props.accessibilityLabel as string);
+      if (index === 0)
+        expect(action.props.accessibilityLabel).toBe(
+          'Undo ' + subtask.name + ' completion. ' + visible,
+        );
+      const label = within(action).getByText(visible);
       expect(label.props.allowFontScaling).toBe(true);
       expect(label.props.numberOfLines).toBeUndefined();
     }

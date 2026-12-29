@@ -115,4 +115,32 @@ describe('HouseGains catalog screen', () => {
     expect(onToggle).toHaveBeenCalledTimes(2);
     await act(() => jest.advanceTimersByTimeAsync(5_000));
   });
+
+  test('shows the editable starter routines alongside Kitchen Blitz', async () => {
+    const onOpenChore = jest.fn();
+    const view = await render(
+      <ThemeProvider>
+        <CatalogScreen
+          selectedChores={[]}
+          onToggle={jest.fn()}
+          onOpenChore={onOpenChore}
+          onBuildCustom={jest.fn()}
+          onBack={jest.fn()}
+          onNext={jest.fn()}
+          hasError={false}
+        />
+      </ThemeProvider>,
+    );
+
+    for (const id of [
+      'catalog-kitchen-blitz',
+      'catalog-after-dinner-cleanup',
+      'catalog-weekend-reset',
+    ]) {
+      expect(view.getByTestId(`housegains.catalog.item.${id}`)).toBeTruthy();
+    }
+
+    await fireEvent.press(view.getByLabelText('View After-Dinner Cleanup details'));
+    expect(onOpenChore).toHaveBeenCalledWith('catalog-after-dinner-cleanup');
+  });
 });

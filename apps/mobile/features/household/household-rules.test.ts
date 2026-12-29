@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CATALOG } from './catalog';
+import { CATALOG, isShortEffortStep, shortEffortMinutesForSubtask } from './catalog';
 import {
   deriveMemberStreak,
   deriveWeeklyTotals,
@@ -137,6 +137,33 @@ void test('HouseGains catalog matches the latest chore totals and recurrence rul
   expect(chore('catalog-laundry-cycle').recurrence).toBe('FREQ=WEEKLY;BYDAY=TU,FR');
   expect(total('catalog-trash-recycling')).toBe(15);
   expect(chore('catalog-trash-recycling').subtasks).toHaveLength(1);
+});
+
+void test('starter routines include editable templates and explicit two-minute steps', () => {
+  const starterIds = [
+    'catalog-kitchen-blitz',
+    'catalog-after-dinner-cleanup',
+    'catalog-weekend-reset',
+  ];
+  const ids = new Set<string>();
+  for (const id of starterIds) {
+    const template = CATALOG.find((entry) => entry.id === id);
+    assert.ok(template, `missing starter template ${id}`);
+    assert.ok(template.subtasks.some((step) => step.shortEffortMinutes === 2));
+    for (const step of template.subtasks) {
+      assert.equal(ids.has(step.id), false, `duplicate catalog step ${step.id}`);
+      ids.add(step.id);
+    }
+  }
+
+  const clearTable = CATALOG.find((entry) => entry.id === 'catalog-after-dinner-cleanup')!
+    .subtasks[0];
+  assert.equal(isShortEffortStep(clearTable), true);
+  assert.equal(shortEffortMinutesForSubtask(clearTable), 2);
+  assert.equal(
+    shortEffortMinutesForSubtask({ ...clearTable, name: 'My own table step' }),
+    undefined,
+  );
 });
 
 void test('invite codes use the unambiguous six-character alphabet', () => {

@@ -490,8 +490,10 @@ function LiveHouseholdProvider({ uid, children }: PropsWithChildren<{ uid: strin
     weeklyTotals,
     streak,
     xpLedger: ledger,
+    ledgerUnconfirmed: slices.ledgerUnconfirmed,
     disputes: slices.disputes ?? null,
     lastWeek: slices.lastWeek ?? null,
+    lastWeekUnconfirmed: slices.lastWeekUnconfirmed,
   };
 
   return <HouseholdContext.Provider value={value}>{children}</HouseholdContext.Provider>;

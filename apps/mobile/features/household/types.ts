@@ -22,6 +22,12 @@ export interface Subtask {
   name: string;
   xp: number;
   position: number;
+  /**
+   * Catalog-only estimate for a short, low-friction step. Household copies keep the
+   * catalogSubtaskId so clients can resolve this metadata without persisting a new
+   * server contract field.
+   */
+  shortEffortMinutes?: number;
 }
 
 export interface Chore {
@@ -182,6 +188,8 @@ export interface HouseholdViewModel {
   instances: Instance[];
   error: string | null;
   instancesUnconfirmed?: boolean;
+  lastWeekUnconfirmed?: boolean;
+  ledgerUnconfirmed?: boolean;
   sliceStatus?: Partial<Record<HouseholdSlice, 'loading' | 'error' | 'stale'>>;
   profileFailed?: boolean;
   retryHydration(): Promise<void>;

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, getDocs, collection, query, setDoc, updateDoc, deleteDoc, where } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 // Firestore security rules, run against the emulator.
@@ -25,17 +25,24 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, 'households/h1'), { name: 'Home', memberUids: ['alice', 'bob'], creatorUid: 'alice' });
+    await setDoc(doc(db, 'households/h1'), { name: 'Home', memberUids: ['alice', 'bob', 'charlie'], creatorUid: 'alice' });
     await setDoc(doc(db, 'households/h1/members/alice'), { name: 'Alice', role: 'creator' });
     await setDoc(doc(db, 'households/h1/chores/c1'), { name: 'Trash', assigneeIds: ['alice'] });
     await setDoc(doc(db, 'households/h1/instances/c1_2026-01-05'), { choreId: 'c1', status: 'open' });
     await setDoc(doc(db, 'households/h1/ledger/e1'), { memberId: 'alice', amount: 10 });
     await setDoc(doc(db, 'households/h1/disputes/c1_2026-01-05'), { instanceId: 'c1_2026-01-05', status: 'open', subtaskIds: ['wash'] });
+    await setDoc(doc(db, 'households/h1/turnTrades/trade1'), {
+      instanceId: 'c1_2026-01-05',
+      fromUid: 'alice',
+      toUid: 'bob',
+      status: 'pending',
+    });
     await setDoc(doc(db, 'households/h1/weeks/2026-01-05'), { weekStart: '2026-01-05', weekEnd: '2026-01-11', timeZone: 'UTC' });
     await setDoc(doc(db, 'households/h1/meta/invite'), { code: 'A2B3C4' });
     await setDoc(doc(db, 'inviteCodes/A2B3C4'), { householdId: 'h1', uses: 0 });
     await setDoc(doc(db, 'reports/r1'), { reporterUid: 'alice' });
     await setDoc(doc(db, 'users/alice'), profile({ householdId: 'h1' }));
+    await setDoc(doc(db, 'users/charlie'), profile({ householdId: 'h1' }));
     await setDoc(doc(db, 'users/eve'), profile({ householdId: null }));
   });
 });
@@ -79,6 +86,22 @@ describe('household read access', () => {
     const anon = env.unauthenticatedContext().firestore();
     await assertFails(getDoc(doc(anon, 'households/h1')));
     await assertFails(getDoc(doc(anon, 'households/h1/chores/c1')));
+  });
+
+  it('turn trade documents are readable only by the two consenting participants', async () => {
+    const alice = env.authenticatedContext('alice').firestore();
+    const bob = env.authenticatedContext('bob').firestore();
+    const charlie = env.authenticatedContext('charlie').firestore();
+    const eve = env.authenticatedContext('eve').firestore();
+    const path = 'households/h1/turnTrades/trade1';
+    await assertSucceeds(getDoc(doc(alice, path)));
+    await assertSucceeds(getDoc(doc(bob, path)));
+    await assertSucceeds(getDocs(query(collection(alice, 'households/h1/turnTrades'), where('fromUid', '==', 'alice'))));
+    await assertSucceeds(getDocs(query(collection(bob, 'households/h1/turnTrades'), where('toUid', '==', 'bob'))));
+    await assertFails(getDoc(doc(charlie, path)));
+    await assertFails(getDoc(doc(eve, path)));
+    await assertFails(getDocs(query(collection(charlie, 'households/h1/turnTrades'), where('fromUid', '==', 'alice'))));
+    await assertFails(setDoc(doc(bob, 'households/h1/turnTrades/fake'), { fromUid: 'bob', toUid: 'alice' }));
   });
 });
 

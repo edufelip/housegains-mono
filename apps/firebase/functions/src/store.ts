@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { getAuth } from 'firebase-admin/auth';
 import {
   FieldValue,
@@ -84,6 +84,63 @@ const choreRef = (hid: string, choreId: string) => householdRef(hid).collection(
 const instanceRef = (hid: string, instanceId: string) => householdRef(hid).collection('instances').doc(instanceId);
 const disputeRef = (hid: string, instanceId: string) => householdRef(hid).collection('disputes').doc(instanceId);
 const ledgerCol = (hid: string) => householdRef(hid).collection('ledger');
+const turnTradeRef = (hid: string, tradeId: string) => householdRef(hid).collection('turnTrades').doc(tradeId);
+
+type TurnTradeStatus = 'pending' | 'accepted' | 'declined' | 'expired';
+
+/** Callable-only document ids must never be allowed to change the path depth. */
+function requireSafeDocId(value: unknown, name: string): string {
+  const id = requireId(value, name);
+  if (id.includes('/')) fail('invalid-argument', `${name} must be a document id.`);
+  return id;
+}
+
+function sortedIds(value: unknown): string[] {
+  return Array.isArray(value)
+    ? [...new Set(value.filter((entry): entry is string => typeof entry === 'string'))].sort()
+    : [];
+}
+
+function sameIds(left: unknown, right: unknown): boolean {
+  const a = sortedIds(left);
+  const b = sortedIds(right);
+  return a.length === b.length && a.every((id, index) => id === b[index]);
+}
+
+function sameTimestamp(left: unknown, right: unknown): boolean {
+  return (
+    left instanceof Timestamp &&
+    right instanceof Timestamp &&
+    left.seconds === right.seconds &&
+    left.nanoseconds === right.nanoseconds
+  );
+}
+
+function turnTradeId(
+  hid: string,
+  instanceId: string,
+  fromUid: string,
+  toUid: string,
+  fromMemberJoinedAt: Timestamp,
+  toMemberJoinedAt: Timestamp,
+): string {
+  const identity = `${fromMemberJoinedAt.seconds}:${fromMemberJoinedAt.nanoseconds}\u0000${toMemberJoinedAt.seconds}:${toMemberJoinedAt.nanoseconds}`;
+  return createHash('sha256')
+    .update(`${hid}\u0000${instanceId}\u0000${fromUid}\u0000${toUid}\u0000${identity}`)
+    .digest('hex');
+}
+
+function turnTradeResponse(tradeId: string, data: Record<string, any>) {
+  const expiresAt = data.expiresAt instanceof Timestamp ? data.expiresAt.toDate().toISOString() : null;
+  return {
+    tradeId,
+    instanceId: data.instanceId,
+    fromUid: data.fromUid,
+    toUid: data.toUid,
+    status: data.status as TurnTradeStatus,
+    ...(expiresAt ? { expiresAt } : {}),
+  };
+}
 
 /** What the gamification runner needs to know about the household (Part C). */
 export function householdInfo(hh: Record<string, any>): GamiHouseholdInfo {
@@ -515,6 +572,11 @@ export async function departMember(
     const members = await tx.get(hRef.collection('members'));
     const chores = await tx.get(hRef.collection('chores').where('assigneeIds', 'array-contains', targetUid));
     const instances = await tx.get(hRef.collection('instances').where('assigneeIds', 'array-contains', targetUid));
+    // Only read requests involving the departing participant. Besides keeping the transaction
+    // bounded, this prevents unrelated trade history from becoming part of the departure's
+    // contention surface.
+    const tradesFrom = await tx.get(hRef.collection('turnTrades').where('fromUid', '==', targetUid));
+    const tradesTo = await tx.get(hRef.collection('turnTrades').where('toUid', '==', targetUid));
     const oldInvites = opts.rotateInvite ? await invitesToRevoke(tx, hid) : [];
     const remainingUids = (hh.memberUids as string[]).filter((id) => id !== targetUid);
 
@@ -562,6 +624,12 @@ export async function departMember(
       if (instance.data().status === 'done') continue;
       tx.update(instance.ref, { assigneeIds: FieldValue.arrayRemove(targetUid) });
     }
+    // A departing participant cannot leave a consent request visible or actionable. Delete every
+    // request involving them (including terminal history), so a later rejoin cannot inherit a
+    // stale deterministic id and the remaining participant cannot read former-member data.
+    const tradeRefs = new Map<string, DocumentReference>();
+    for (const trade of [...tradesFrom.docs, ...tradesTo.docs]) tradeRefs.set(trade.ref.path, trade.ref);
+    for (const ref of tradeRefs.values()) tx.delete(ref);
     tx.set(userRef(targetUid), { householdId: null }, { merge: true });
   });
 
@@ -621,6 +689,292 @@ export async function deleteAccount(uid: string) {
     if ((error as { code?: string }).code !== 'auth/user-not-found') throw error;
   }
   return { ok: true };
+}
+
+// ---- One-day turn trades ------------------------------------------------------
+
+/**
+ * Requests a consent-based swap on exactly one generated instance. The chore definition and
+ * every other generated instance remain unchanged. The deterministic id makes retries of the
+ * same request idempotent and serializes two requests for the same source/target/instance pair.
+ */
+export async function requestTurnTrade(uid: string, raw: unknown) {
+  const input = asObject(raw);
+  const hid = requireSafeDocId(input.householdId, 'householdId');
+  const instanceId = requireSafeDocId(input.instanceId, 'instanceId');
+  const toUid = requireSafeDocId(input.toUid, 'toUid');
+  if (toUid === uid) fail('invalid-argument', 'You cannot trade a turn with yourself.');
+  const hRef = householdRef(hid);
+
+  return db().runTransaction(async (tx) => {
+    const household = await tx.get(hRef);
+    const hh = assertMember(household, uid);
+    if (!(hh.memberUids as string[]).includes(toUid)) {
+      // Do not reveal whether an arbitrary uid has a profile or was ever a household member.
+      fail('permission-denied', 'The requested person is not a household member.');
+    }
+
+    const sourceMember = await tx.get(hRef.collection('members').doc(uid));
+    const targetMember = await tx.get(hRef.collection('members').doc(toUid));
+    const sourceMemberJoinedAt = sourceMember.get('joinedAt');
+    const targetMemberJoinedAt = targetMember.get('joinedAt');
+    if (
+      !sourceMember.exists ||
+      !targetMember.exists ||
+      !(sourceMemberJoinedAt instanceof Timestamp) ||
+      !(targetMemberJoinedAt instanceof Timestamp)
+    ) {
+      fail('failed-precondition', 'Household membership is not ready for a turn trade.');
+    }
+    const instance = await tx.get(instanceRef(hid, instanceId));
+    if (!instance.exists) fail('not-found', 'Chore instance not found.');
+    const instanceData = instance.data()!;
+    const dueAt = instanceData.dueAt;
+    if (!(dueAt instanceof Timestamp)) fail('failed-precondition', 'This chore instance has no valid deadline.');
+    const dueDate = dueAt.toDate();
+    const instanceUpdateTime = instance.updateTime;
+    if (!instanceUpdateTime) fail('failed-precondition', 'This chore instance has no version.');
+    const assigneeIds = Array.isArray(instanceData.assigneeIds)
+      ? instanceData.assigneeIds.filter((id: unknown): id is string => typeof id === 'string')
+      : [];
+    const completions = Array.isArray(instanceData.completions) ? instanceData.completions : [];
+    const revocations = Array.isArray(instanceData.revocations) ? instanceData.revocations : [];
+    const choreId = instanceData.choreId;
+    if (typeof choreId !== 'string' || choreId.includes('/')) {
+      fail('failed-precondition', 'This chore instance is invalid.');
+    }
+    const chore = await tx.get(choreRef(hid, choreId));
+    if (!chore.exists || chore.get('isActive') === false) {
+      fail('failed-precondition', 'This chore is no longer active.');
+    }
+    const tradeId = turnTradeId(hid, instanceId, uid, toUid, sourceMemberJoinedAt, targetMemberJoinedAt);
+    const tradeRef = turnTradeRef(hid, tradeId);
+    // Keep the transaction clock fresh after all state reads. Firestore may retry this callback.
+    const existing = await tx.get(tradeRef);
+    const now = new Date();
+    if (
+      !isEditableFuture(
+        {
+          status: instanceData.status,
+          completions,
+          dueAt: dueDate,
+          revocations,
+          disputeStatus: instanceData.disputeStatus,
+        },
+        now,
+      )
+    ) {
+      fail('failed-precondition', 'Only an untouched future turn can be traded.');
+    }
+    if (!assigneeIds.includes(uid)) {
+      fail('permission-denied', 'You are not assigned to this turn.');
+    }
+    if (assigneeIds.includes(toUid)) {
+      fail('failed-precondition', 'That person is already assigned to this turn.');
+    }
+    if (!Array.isArray(instanceData.subtasks) || !instanceData.choreSnapshot || typeof instanceData.bonusXp !== 'number') {
+      fail('failed-precondition', 'This chore instance is invalid.');
+    }
+
+    if (existing.exists) {
+      const existingData = existing.data()!;
+      const existingStatus = existingData.status as TurnTradeStatus;
+      const existingExpiresAt = existingData.expiresAt;
+      if (existingStatus === 'pending' && existingExpiresAt instanceof Timestamp && existingExpiresAt.toMillis() > now.getTime()) {
+        return { ...turnTradeResponse(tradeId, existingData), created: false };
+      }
+      if (existingStatus === 'pending') {
+        fail('failed-precondition', 'This turn trade has expired.');
+      }
+      if (existingStatus === 'accepted') {
+        return { ...turnTradeResponse(tradeId, existingData), created: false };
+      }
+      // Terminal deterministic ids are never reopened. This prevents an old mobile snapshot from
+      // causing a declined/expired consent record to become actionable again.
+      if (existingStatus === 'declined' || existingStatus === 'expired') {
+        fail('already-exists', 'A previous turn trade request already ended.');
+      }
+      fail('failed-precondition', 'This turn trade is invalid.');
+    }
+
+    const dateKey = dateKeyInTimeZone(dueDate, typeof hh.timeZone === 'string' ? hh.timeZone : 'UTC');
+    const trade = {
+      instanceId,
+      choreId,
+      dateKey,
+      fromUid: uid,
+      toUid,
+      status: 'pending' as const,
+      expectedAssigneeIds: [...assigneeIds],
+      expectedDueAt: dueAt,
+      expectedInstanceUpdateTime: instanceUpdateTime,
+      fromMemberJoinedAt: sourceMemberJoinedAt,
+      toMemberJoinedAt: targetMemberJoinedAt,
+      expiresAt: dueAt,
+      createdAt: ts(now),
+      updatedAt: ts(now),
+    };
+    tx.set(tradeRef, trade);
+    return { ...turnTradeResponse(tradeId, trade), created: true };
+  });
+}
+
+/**
+ * Accept/decline is target-only. Acceptance and the instance assignee replacement happen in one
+ * transaction. The instance version and member-document identities invalidate stale consent after
+ * any creator edit or departure/rejoin, while Firestore's transaction retry handles a simultaneous
+ * completion, assignment edit, departure or expiry worker.
+ */
+export async function respondToTurnTrade(uid: string, raw: unknown) {
+  const input = asObject(raw);
+  const hid = requireSafeDocId(input.householdId, 'householdId');
+  const tradeId = requireSafeDocId(input.tradeId, 'tradeId');
+  const decision = requireOneOf(input.decision, 'decision', ['accept', 'decline'] as const);
+  const hRef = householdRef(hid);
+
+  const outcome = await db().runTransaction(async (tx) => {
+    const household = await tx.get(hRef);
+    assertMember(household, uid);
+    const tradeRef = turnTradeRef(hid, tradeId);
+    const tradeSnap = await tx.get(tradeRef);
+    if (!tradeSnap.exists) fail('not-found', 'Turn trade not found.');
+    const tradeData = tradeSnap.data()!;
+    if (tradeData.toUid !== uid) fail('permission-denied', 'Only the requested household member can respond.');
+
+    const status = tradeData.status as TurnTradeStatus;
+    if (status !== 'pending') {
+      const expectedStatus: TurnTradeStatus = decision === 'accept' ? 'accepted' : 'declined';
+      if (status === expectedStatus) {
+        return { kind: 'done' as const, response: turnTradeResponse(tradeId, tradeData) };
+      }
+      fail('failed-precondition', 'This turn trade has already ended.');
+    }
+
+    const instanceId = requireSafeDocId(tradeData.instanceId, 'instanceId');
+    const choreId = requireSafeDocId(tradeData.choreId, 'choreId');
+    const fromMember = await tx.get(hRef.collection('members').doc(requireSafeDocId(tradeData.fromUid, 'fromUid')));
+    const toMember = await tx.get(hRef.collection('members').doc(requireSafeDocId(tradeData.toUid, 'toUid')));
+    const fromMemberJoinedAt = fromMember.get('joinedAt');
+    const toMemberJoinedAt = toMember.get('joinedAt');
+    const instance = await tx.get(instanceRef(hid, instanceId));
+    const chore = await tx.get(choreRef(hid, choreId));
+    const instanceData = instance.exists ? instance.data()! : null;
+    const dueAt = instanceData?.dueAt;
+    const assigneeIds = Array.isArray(instanceData?.assigneeIds)
+      ? instanceData.assigneeIds.filter((id: unknown): id is string => typeof id === 'string')
+      : [];
+    const completions = Array.isArray(instanceData?.completions) ? instanceData.completions : [];
+    const revocations = Array.isArray(instanceData?.revocations) ? instanceData.revocations : [];
+    const members = ((household.data()?.memberUids as unknown[]) ?? []).filter(
+      (id): id is string => typeof id === 'string',
+    );
+    // Keep the transaction clock fresh after all state reads. Firestore may retry this callback.
+    const now = new Date();
+    const expiresAt = tradeData.expiresAt;
+    if (!(expiresAt instanceof Timestamp) || expiresAt.toMillis() <= now.getTime()) {
+      tx.update(tradeRef, { status: 'expired', updatedAt: ts(now), expiredAt: ts(now), expiredReason: 'deadline' });
+      return { kind: 'expired' as const };
+    }
+
+    if (decision === 'decline') {
+      tx.update(tradeRef, { status: 'declined', updatedAt: ts(now), respondedAt: ts(now), respondedBy: uid });
+      return {
+        kind: 'done' as const,
+        response: turnTradeResponse(tradeId, { ...tradeData, status: 'declined', updatedAt: ts(now) }),
+      };
+    }
+
+    const invalidated =
+      !instance.exists ||
+      !chore.exists ||
+      chore.get('isActive') === false ||
+      !(dueAt instanceof Timestamp) ||
+      !fromMember.exists ||
+      !toMember.exists ||
+      !isEditableFuture(
+        {
+          status: instanceData?.status,
+          completions,
+          dueAt: dueAt instanceof Timestamp ? dueAt.toDate() : new Date(0),
+          revocations,
+          disputeStatus: instanceData?.disputeStatus,
+        },
+        now,
+      ) ||
+      !members.includes(tradeData.fromUid) ||
+      !members.includes(tradeData.toUid) ||
+      !assigneeIds.includes(tradeData.fromUid) ||
+      assigneeIds.includes(tradeData.toUid) ||
+      !sameIds(assigneeIds, tradeData.expectedAssigneeIds) ||
+      !(tradeData.expectedDueAt instanceof Timestamp) ||
+      dueAt.toMillis() !== tradeData.expectedDueAt.toMillis() ||
+      !sameTimestamp(instance.updateTime, tradeData.expectedInstanceUpdateTime) ||
+      !sameTimestamp(fromMemberJoinedAt, tradeData.fromMemberJoinedAt) ||
+      !sameTimestamp(toMemberJoinedAt, tradeData.toMemberJoinedAt);
+    if (invalidated) {
+      tx.update(tradeRef, {
+        status: 'expired',
+        updatedAt: ts(now),
+        expiredAt: ts(now),
+        expiredReason: 'instance-changed',
+      });
+      return { kind: 'expired' as const };
+    }
+
+    const nextAssigneeIds = assigneeIds.map((id) => (id === tradeData.fromUid ? tradeData.toUid : id));
+    tx.update(instance.ref, { assigneeIds: nextAssigneeIds });
+    tx.update(tradeRef, {
+      status: 'accepted',
+      updatedAt: ts(now),
+      respondedAt: ts(now),
+      respondedBy: uid,
+      acceptedAt: ts(now),
+    });
+    return {
+      kind: 'done' as const,
+      response: turnTradeResponse(tradeId, { ...tradeData, status: 'accepted', updatedAt: ts(now) }),
+    };
+  });
+
+  if (outcome.kind === 'expired') fail('failed-precondition', 'This turn trade is no longer available.');
+  return outcome.response;
+}
+
+/** Marks due pending requests in isolated transactions so an accept racing expiry wins only once. */
+export async function expireDueTurnTrades(hid: string, now: Date, tradeId?: string): Promise<number> {
+  const collection = householdRef(hid).collection('turnTrades');
+  if (tradeId) {
+    const ref = collection.doc(requireSafeDocId(tradeId, 'tradeId'));
+    return (await expireOneTurnTrade(ref, now)) ? 1 : 0;
+  }
+
+  let expired = 0;
+  for (;;) {
+    const due = await collection
+      .where('status', '==', 'pending')
+      .where('expiresAt', '<=', ts(now))
+      .limit(200)
+      .get();
+    if (due.empty) break;
+    let changed = 0;
+    for (const doc of due.docs) {
+      if (await expireOneTurnTrade(doc.ref, now)) changed += 1;
+    }
+    expired += changed;
+    if (due.size < 200 || changed === 0) break;
+  }
+  return expired;
+}
+
+async function expireOneTurnTrade(ref: DocumentReference, now: Date): Promise<boolean> {
+  return db().runTransaction(async (tx) => {
+    const trade = await tx.get(ref);
+    if (!trade.exists || trade.get('status') !== 'pending') return false;
+    const expiresAt = trade.get('expiresAt');
+    if (!(expiresAt instanceof Timestamp) || expiresAt.toMillis() > now.getTime()) return false;
+    tx.update(ref, { status: 'expired', updatedAt: ts(now), expiredAt: ts(now), expiredReason: 'deadline' });
+    return true;
+  });
 }
 
 // ---- Chores --------------------------------------------------------------------

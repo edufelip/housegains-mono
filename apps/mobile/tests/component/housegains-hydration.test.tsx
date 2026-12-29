@@ -172,7 +172,7 @@ function instances() {
       choreId: 'hallway',
       choreSnapshot,
       status: 'open',
-      dueAt: new Date(),
+      dueAt: new Date(new Date().setUTCHours(23, 59, 59, 999)),
       assigneeIds: [mockUid],
       subtasks,
       bonusXp: 0,
@@ -701,4 +701,28 @@ it('keeps prior Today work but suppresses suggestions until Firestore confirms i
   expect(screen.queryByTestId('housegains.today.starter')).toBeNull();
   await act(() => instances());
   expect(screen.getByTestId('housegains.today.next')).toBeTruthy();
+});
+
+it('withdraws confirmed recap copy on a cache miss until the closed week is confirmed again', async () => {
+  await render(<App />);
+  await profile();
+  const weeks = {
+    closed: {
+      weekStart: '2026-11-23',
+      weekEnd: '2026-11-29',
+      members: { [mockUid]: { xp: 20, subtasks: 2 } },
+    },
+  };
+  await act(() => {
+    household();
+    members();
+    ledger();
+    collection('weeks', weeks);
+  });
+  await fireEvent.press(screen.getByTestId('housegains.dock.arcade.ranks'));
+  expect(await screen.findByTestId('housegains.weekly.recap.confirmed')).toBeTruthy();
+  await act(() => collection('weeks', {}, true));
+  expect(screen.queryByTestId('housegains.weekly.recap.confirmed')).toBeNull();
+  await act(() => collection('weeks', weeks));
+  expect(await screen.findByTestId('housegains.weekly.recap.confirmed')).toBeTruthy();
 });

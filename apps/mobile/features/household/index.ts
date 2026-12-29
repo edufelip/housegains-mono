@@ -1,4 +1,10 @@
-export { CATALOG } from './catalog';
+export {
+  CATALOG,
+  catalogSubtaskFor,
+  isShortEffortStep,
+  SHORT_EFFORT_MAX_MINUTES,
+  shortEffortMinutesForSubtask,
+} from './catalog';
 export {
   calculateBonusAwards,
   deriveMemberStreak,

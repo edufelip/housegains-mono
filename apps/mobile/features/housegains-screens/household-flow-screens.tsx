@@ -575,7 +575,10 @@ export function JoinHouseholdScreen({
   const { themeId, tokens } = useAppearance();
   const errorColor = themeId === 'arcade' ? tokens.danger : tokens.text;
   const { t } = useHouseGainsTranslation();
-  const [code, setCode] = useState((initialCode ?? '').trim().toUpperCase());
+  const incoming = initialCode?.trim().toUpperCase() ?? '';
+  const validIncoming = isValidInviteCode(incoming);
+  const [code, setCode] = useState(validIncoming ? incoming : '');
+  const [badLink, setBadLink] = useState(Boolean(initialCode) && !validIncoming);
   const [permission, requestPermission] = useCameraPermissions();
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerError, setScannerError] = useState(false);
@@ -592,12 +595,14 @@ export function JoinHouseholdScreen({
   useEffect(() => {
     if (!initialCode) return;
     editVersion.current += 1;
-    setCode(initialCode.trim().toUpperCase());
+    setBadLink(!validIncoming);
+    setCode(validIncoming ? incoming : '');
     setJoinError(null);
-  }, [initialCode]);
+  }, [initialCode, incoming, validIncoming]);
 
   const editCode = (nextCode: string) => {
     editVersion.current += 1;
+    setBadLink(false);
     setCode(nextCode);
     setJoinError(null);
   };
@@ -801,13 +806,15 @@ export function JoinHouseholdScreen({
           </View>
         </View>
 
-        {joinError ? (
+        {badLink || joinError ? (
           <Card
             accessibilityRole="alert"
             style={{ borderColor: tokens.danger }}
             testID="housegains.join.error"
           >
-            <Label style={{ color: errorColor }}>{joinError}</Label>
+            <Label style={{ color: errorColor }}>
+              {badLink ? t('housegains.screens.join.invalidCode') : joinError}
+            </Label>
           </Card>
         ) : null}
         {scannerError ? (

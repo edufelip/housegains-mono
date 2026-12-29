@@ -11,6 +11,7 @@ import { HouseholdPeopleSection } from './household-safety';
 import { MemberBadge, ScreenTitle } from './screen-elements';
 import { deriveScoreSnapshot, resolveInstanceChore, choreDisplayName } from './screen-model';
 import { SettingsCrashTrigger } from '../observability/settings-crash-trigger';
+import { HouseholdPreviews } from '../previews/HouseholdPreviews';
 import type { AppTab } from './screen-types';
 import type {
   Chore,
@@ -19,6 +20,7 @@ import type {
   Instance,
   Member,
   WeekStandings,
+  XpLedgerEntry,
 } from '@/features/household';
 
 function MainTabShell({
@@ -164,6 +166,7 @@ export function HouseholdRanksScreen({
   lastWeekUnavailable,
   scoreState,
   scoreUnavailable,
+  weeklySummary,
   organizerCard,
   onNavigate,
 }: {
@@ -180,6 +183,7 @@ export function HouseholdRanksScreen({
   scoreUnavailable?: boolean;
   /** The household organizer card; only passed while gamification is visible. */
   organizerCard?: ReactNode;
+  weeklySummary?: ReactNode;
   onNavigate(tab: AppTab): void;
 }) {
   const { tokens } = useAppearance();
@@ -221,6 +225,7 @@ export function HouseholdRanksScreen({
         </Card>
       ) : null}
       {lastWeekState}
+      {weeklySummary}
       {!lastWeekUnavailable && (
         <Card style={{ gap: 12 }} testID="housegains.ranks.lastWeek">
           <Label variant="heading">{t('housegains.screens.ranks.lastWeekTitle')}</Label>
@@ -348,6 +353,7 @@ export function HouseGainsSettingsScreen({
   household,
   currentMember,
   openDisputeCount,
+  previewLedger,
   syncError,
   onNavigate,
   onOpenChores,
@@ -365,6 +371,7 @@ export function HouseGainsSettingsScreen({
   currentMember: Member;
   /** Open disputes waiting for an admin verdict (contract A2). */
   openDisputeCount: number;
+  previewLedger?: XpLedgerEntry[];
   syncError?: ReactNode;
   onNavigate(tab: AppTab): void;
   onOpenChores(): void;
@@ -550,6 +557,14 @@ export function HouseGainsSettingsScreen({
         onSetMemberRole={onSetMemberRole}
       />
       <ReminderSection />
+      {__DEV__ && process.env.EXPO_PUBLIC_ENV !== 'prod' ? (
+        <HouseholdPreviews
+          ledger={previewLedger}
+          timeZone={household.timeZone}
+          key={JSON.stringify([household.id, currentMember.id, household.members.map((m) => m.id)])}
+          members={household.members}
+        />
+      ) : null}
       <AccountSection onDeleteAccount={onDeleteAccount} />
       <AboutSection />
     </MainTabShell>

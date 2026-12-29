@@ -343,7 +343,7 @@ describe('HouseGains chore completion screens', () => {
         }),
     );
 
-    await renderWithTheme(
+    const view = await renderWithTheme(
       <ChoreDetailScreen
         householdId="household-1"
         chore={chore}
@@ -375,9 +375,259 @@ describe('HouseGains chore completion screens', () => {
       finishCompletion?.();
       await Promise.resolve();
     });
-    await waitFor(() =>
-      expect(isDisabled(screen.getByTestId('housegains.choreDetail.done.paws'))).toBe(false),
+    expect(isDisabled(screen.getByTestId('housegains.choreDetail.done.paws'))).toBe(true);
+    expect(screen.getByTestId('housegains.choreDetail.syncPending')).toHaveTextContent(
+      /Waiting for household confirmation/,
     );
+
+    await view.rerender(
+      <ThemeProvider>
+        <ChoreDetailScreen
+          householdId="household-1"
+          chore={chore}
+          currentMember={currentMember}
+          hasError={false}
+          instance={{
+            ...openInstance,
+            completions: [
+              {
+                id: 'completion-edu-paws',
+                instanceId: openInstance.id,
+                subtaskId: 'paws',
+                memberId: currentMember.id,
+                xp: 15,
+                completedAt: new Date().toISOString(),
+                isAssist: false,
+              },
+            ],
+          }}
+          members={members}
+          onBack={jest.fn()}
+          onComplete={onComplete}
+          onUndo={jest.fn()}
+        />
+      </ThemeProvider>,
+    );
+    await waitFor(() =>
+      expect(isDisabled(screen.getByTestId('housegains.choreDetail.undo.paws'))).toBe(false),
+    );
+  });
+
+  test('settles a stale completion lock as a visible conflict, including colon-delimited subtask IDs', async () => {
+    const subtask = { id: 'feed:counter', name: 'Feed counter', xp: 10, position: 0 };
+    const conflictChore = { ...chore, subtasks: [subtask] };
+    const conflictInstance = { ...openInstance, subtasks: [subtask] };
+    const onComplete = jest.fn().mockResolvedValue(undefined);
+
+    const view = await renderWithTheme(
+      <ChoreDetailScreen
+        householdId="household-1"
+        chore={conflictChore}
+        currentMember={currentMember}
+        hasError={false}
+        instance={conflictInstance}
+        members={members}
+        onBack={jest.fn()}
+        onComplete={onComplete}
+        onUndo={jest.fn()}
+      />,
+    );
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('housegains.choreDetail.done.feed:counter'));
+    });
+    expect(isDisabled(screen.getByTestId('housegains.choreDetail.done.feed:counter'))).toBe(true);
+
+    await view.rerender(
+      <ThemeProvider>
+        <ChoreDetailScreen
+          householdId="household-1"
+          chore={conflictChore}
+          currentMember={currentMember}
+          hasError={false}
+          instance={{
+            ...conflictInstance,
+            completions: [
+              {
+                id: 'completion-bia-feed-counter',
+                instanceId: conflictInstance.id,
+                subtaskId: subtask.id,
+                memberId: 'bia',
+                xp: 10,
+                completedAt: new Date().toISOString(),
+                isAssist: false,
+              },
+            ],
+          }}
+          members={members}
+          onBack={jest.fn()}
+          onComplete={onComplete}
+          onUndo={jest.fn()}
+        />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('housegains.choreDetail.subtask.feed:counter.saveConflict'),
+      ).toHaveTextContent(/Bia completed this step first/),
+    );
+    expect(screen.queryByTestId('housegains.choreDetail.syncPending')).toBeNull();
+    expect(screen.queryByTestId('housegains.choreDetail.done.feed:counter')).toBeNull();
+  });
+
+  test('settles an undo lock when another member receipt wins the race', async () => {
+    const ownCompletion = {
+      id: 'completion-edu-feed',
+      instanceId: openInstance.id,
+      subtaskId: 'feed',
+      memberId: currentMember.id,
+      xp: 10,
+      completedAt: new Date().toISOString(),
+      isAssist: false,
+    };
+    const onUndo = jest.fn().mockResolvedValue(undefined);
+    const view = await renderWithTheme(
+      <ChoreDetailScreen
+        householdId="household-1"
+        chore={chore}
+        currentMember={currentMember}
+        hasError={false}
+        instance={{ ...openInstance, completions: [ownCompletion] }}
+        members={members}
+        onBack={jest.fn()}
+        onComplete={jest.fn()}
+        onUndo={onUndo}
+      />,
+    );
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('housegains.choreDetail.undo.feed'));
+    });
+    expect(isDisabled(screen.getByTestId('housegains.choreDetail.undo.feed'))).toBe(true);
+
+    await view.rerender(
+      <ThemeProvider>
+        <ChoreDetailScreen
+          householdId="household-1"
+          chore={chore}
+          currentMember={currentMember}
+          hasError={false}
+          instance={{
+            ...openInstance,
+            completions: [
+              {
+                ...ownCompletion,
+                id: 'completion-bia-feed',
+                memberId: 'bia',
+              },
+            ],
+          }}
+          members={members}
+          onBack={jest.fn()}
+          onComplete={jest.fn()}
+          onUndo={onUndo}
+        />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('housegains.choreDetail.subtask.feed.saveConflict'),
+      ).toHaveTextContent(/Bia completed this step first/),
+    );
+    expect(screen.queryByTestId('housegains.choreDetail.syncPending')).toBeNull();
+    expect(screen.queryByTestId('housegains.choreDetail.undo.feed')).toBeNull();
+  });
+
+  test('does not resurrect a completed action after receipt, undo, and a late callable response', async () => {
+    let resolveComplete: (() => void) | undefined;
+    const onComplete = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveComplete = resolve;
+        }),
+    );
+    const onUndo = jest.fn().mockResolvedValue(undefined);
+    const ownCompletion = {
+      id: 'completion-edu-feed',
+      instanceId: openInstance.id,
+      subtaskId: 'feed',
+      memberId: currentMember.id,
+      xp: 10,
+      completedAt: new Date().toISOString(),
+      isAssist: false,
+    };
+    const view = await renderWithTheme(
+      <ChoreDetailScreen
+        householdId="household-1"
+        chore={chore}
+        currentMember={currentMember}
+        hasError={false}
+        instance={openInstance}
+        members={members}
+        onBack={jest.fn()}
+        onComplete={onComplete}
+        onUndo={onUndo}
+      />,
+    );
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('housegains.choreDetail.done.feed'));
+    });
+    expect(onComplete).toHaveBeenCalledTimes(1);
+
+    // The listener confirms the completion before the original callable resolves.
+    await view.rerender(
+      <ThemeProvider>
+        <ChoreDetailScreen
+          householdId="household-1"
+          chore={chore}
+          currentMember={currentMember}
+          hasError={false}
+          instance={{ ...openInstance, completions: [ownCompletion] }}
+          members={members}
+          onBack={jest.fn()}
+          onComplete={onComplete}
+          onUndo={onUndo}
+        />
+      </ThemeProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('housegains.choreDetail.undo.feed')).toBeTruthy(),
+    );
+    expect(screen.queryByTestId('housegains.choreDetail.syncPending')).toBeNull();
+
+    // Undo the confirmed receipt, then let the old completion callable resolve.
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('housegains.choreDetail.undo.feed'));
+    });
+    await view.rerender(
+      <ThemeProvider>
+        <ChoreDetailScreen
+          householdId="household-1"
+          chore={chore}
+          currentMember={currentMember}
+          hasError={false}
+          instance={openInstance}
+          members={members}
+          onBack={jest.fn()}
+          onComplete={onComplete}
+          onUndo={onUndo}
+        />
+      </ThemeProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('housegains.choreDetail.done.feed')).toBeTruthy(),
+    );
+    const firstResponse = resolveComplete;
+    await fireEvent.press(screen.getByTestId('housegains.choreDetail.done.feed'));
+    expect(onComplete).toHaveBeenCalledTimes(2);
+    await act(async () => firstResponse?.());
+    // The first response must leave the second submission locked.
+    await fireEvent.press(screen.getByTestId('housegains.choreDetail.done.feed'));
+    expect(onComplete).toHaveBeenCalledTimes(2);
+    await act(async () => resolveComplete?.());
   });
 
   test('allows the remaining subtasks on a partial instance before its due date', async () => {

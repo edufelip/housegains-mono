@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
@@ -170,27 +170,81 @@ function progressFor(instance: Instance) {
   };
 }
 
+type CompletionActionKind = 'complete' | 'undo';
+type CompletionActionStatus = 'pending' | 'awaiting' | 'failed' | 'conflicted';
+type CompletionAction = {
+  kind: CompletionActionKind;
+  requestId: number;
+  status: CompletionActionStatus;
+};
+
 function usePendingActions() {
   const pendingRef = useRef(new Set<string>());
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
+  const actionsRef = useRef(new Map<string, CompletionAction>());
+  const [actions, setActions] = useState<ReadonlyMap<string, CompletionAction>>(new Map());
   const [actionError, setActionError] = useState(false);
+  const nextRequestId = useRef(0);
 
-  const run = async (key: string, action: () => Promise<void>) => {
-    if (pendingRef.current.has(key)) return;
+  const run = async (key: string, kind: CompletionActionKind, action: () => Promise<void>) => {
+    const previous = actionsRef.current.get(key);
+    // Keep the local lock until the listener confirms the write. This prevents a second
+    // callable after a fast response but before the household snapshot has caught up.
+    if (pendingRef.current.has(key) || previous?.status === 'awaiting') return;
+    const requestId = ++nextRequestId.current;
     pendingRef.current.add(key);
+    actionsRef.current.set(key, { kind, requestId, status: 'pending' });
     setPending(new Set(pendingRef.current));
+    setActions(new Map(actionsRef.current));
     setActionError(false);
     try {
       await action();
+      const current = actionsRef.current.get(key);
+      if (
+        current?.kind === kind &&
+        current.requestId === requestId &&
+        current.status === 'pending'
+      ) {
+        actionsRef.current.set(key, { kind, requestId, status: 'awaiting' });
+        setActions(new Map(actionsRef.current));
+      }
     } catch {
-      setActionError(true);
+      const current = actionsRef.current.get(key);
+      if (
+        current?.kind === kind &&
+        current.requestId === requestId &&
+        current.status === 'pending'
+      ) {
+        actionsRef.current.set(key, { kind, requestId, status: 'failed' });
+        setActions(new Map(actionsRef.current));
+        setActionError(true);
+      }
     } finally {
-      pendingRef.current.delete(key);
-      setPending(new Set(pendingRef.current));
+      if (actionsRef.current.get(key)?.requestId === requestId) {
+        pendingRef.current.delete(key);
+        setPending(new Set(pendingRef.current));
+      }
     }
   };
 
-  return { pending, actionError, run };
+  const acknowledge = (key: string) => {
+    if (!actionsRef.current.has(key)) return;
+    actionsRef.current.delete(key);
+    pendingRef.current.delete(key);
+    setPending(new Set(pendingRef.current));
+    setActions(new Map(actionsRef.current));
+  };
+
+  const markConflicted = (key: string) => {
+    const action = actionsRef.current.get(key);
+    if (!action || action.status === 'conflicted') return;
+    actionsRef.current.set(key, { ...action, status: 'conflicted' });
+    pendingRef.current.delete(key);
+    setPending(new Set(pendingRef.current));
+    setActions(new Map(actionsRef.current));
+  };
+
+  return { pending, actions, actionError, acknowledge, markConflicted, run };
 }
 
 function getAssigneeLabel(
@@ -231,7 +285,7 @@ export function ChoreDetailScreen({
   // A retired instance (its chore was deleted or paused) is a read-only history record.
   const retired = isRetiredInstance(instance);
   const { now, displayDeadlines } = useEligibilityClock(instance, currentMember.id, retired);
-  const { pending, actionError, run } = usePendingActions();
+  const { pending, actions, actionError, acknowledge, markConflicted, run } = usePendingActions();
   const progress = progressFor(instance);
   const progressLabel = t('housegains.screens.choreDetail.progress', {
     done: progress.count,
@@ -246,8 +300,9 @@ export function ChoreDetailScreen({
     !retired &&
     ownCompletions.some((completion) => isUndoAvailable(completion, currentMember.id, now));
   const memberById = new Map(members.map((member) => [member.id, member]));
-  const completionBySubtask = new Map(
-    instance.completions.map((completion) => [completion.subtaskId, completion]),
+  const completionBySubtask = useMemo(
+    () => new Map(instance.completions.map((completion) => [completion.subtaskId, completion])),
+    [instance.completions],
   );
   const shouldShowError = hasError || actionError;
   const arcade = themeId === 'arcade';
@@ -289,6 +344,37 @@ export function ChoreDetailScreen({
     members,
     t,
   );
+
+  // A callable can finish before Firestore publishes the resulting instance. Keep the action
+  // locked at the hook level until the receipt (or its removal for undo) reaches this screen.
+  // This also gives us a useful explanation when another household member won the race.
+  useEffect(() => {
+    for (const [key, action] of actions) {
+      const separator = key.indexOf(':');
+      const kind = key.slice(0, separator);
+      const subtaskId = key.slice(separator + 1);
+      const completion = completionBySubtask.get(subtaskId);
+      const confirmed =
+        (kind === 'complete' &&
+          action.kind === 'complete' &&
+          completion?.memberId === currentMember.id) ||
+        (kind === 'undo' && action.kind === 'undo' && completion === undefined);
+      if (confirmed) acknowledge(key);
+      else if (
+        completion &&
+        completion.memberId !== currentMember.id &&
+        ((kind === 'complete' && action.kind === 'complete') ||
+          (kind === 'undo' && action.kind === 'undo'))
+      ) {
+        // The other receipt won the race. Release the local lock while retaining a
+        // settled conflict marker for the explanation rendered beside the receipt.
+        markConflicted(key);
+      }
+    }
+  }, [actions, acknowledge, completionBySubtask, currentMember.id, markConflicted]);
+
+  const hasAwaitingAction = [...actions.values()].some(({ status }) => status === 'awaiting');
+  const hasSyncActivity = pending.size > 0 || hasAwaitingAction;
 
   return (
     <Screen
@@ -395,12 +481,37 @@ export function ChoreDetailScreen({
 
       {shouldShowError ? (
         <Card
+          accessibilityLiveRegion="assertive"
+          accessibilityRole="alert"
           style={{ alignItems: 'center', borderColor: tokens.danger, flexDirection: 'row', gap: 8 }}
           testID="housegains.choreDetail.error"
         >
           <Ionicons color={tokens.danger} name="alert-circle-outline" size={tokens.iconSize.md} />
+          <View style={{ flex: 1, gap: 3 }}>
+            <Label style={{ fontWeight: '700' }}>{t('housegains.screens.choreDetail.error')}</Label>
+            <Label variant="caption">{t('housegains.screens.choreDetail.errorHint')}</Label>
+          </View>
+        </Card>
+      ) : null}
+
+      {hasSyncActivity ? (
+        <Card
+          accessibilityLiveRegion="polite"
+          style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}
+          testID="housegains.choreDetail.syncPending"
+        >
+          <Ionicons
+            accessibilityElementsHidden
+            color={tokens.primary}
+            name="cloud-upload-outline"
+            size={tokens.iconSize.md}
+          />
           <Label style={{ flex: 1, fontWeight: '700' }}>
-            {t('housegains.screens.choreDetail.error')}
+            {t(
+              pending.size > 0
+                ? 'housegains.screens.choreDetail.saving'
+                : 'housegains.screens.choreDetail.awaitingSync',
+            )}
           </Label>
         </Card>
       ) : null}
@@ -413,8 +524,11 @@ export function ChoreDetailScreen({
         {instance.subtasks.map((subtask) => {
           const completion = completionBySubtask.get(subtask.id);
           const member = completion ? memberById.get(completion.memberId) : undefined;
-          const isPending =
-            pending.has(`undo:${subtask.id}`) || pending.has(`complete:${subtask.id}`);
+          const completeAction = actions.get(`complete:${subtask.id}`);
+          const undoAction = actions.get(`undo:${subtask.id}`);
+          const isCompleteBusy =
+            pending.has(`complete:${subtask.id}`) || completeAction?.status === 'awaiting';
+          const isUndoBusy = pending.has(`undo:${subtask.id}`) || undoAction?.status === 'awaiting';
           const canUndo =
             !retired && completion ? isUndoAvailable(completion, currentMember.id, now) : false;
           const remaining = completion ? displayRemaining(completion, displayDeadlines, now) : 0;
@@ -498,36 +612,86 @@ export function ChoreDetailScreen({
                       {t('housegains.screens.choreDetail.undoWindowClosed')}
                     </Label>
                   ) : null}
+                  {completeAction?.status === 'awaiting' ? (
+                    <Label
+                      variant="caption"
+                      testID={`housegains.choreDetail.subtask.${subtask.id}.awaiting`}
+                    >
+                      {t('housegains.screens.choreDetail.awaitingSync')}
+                    </Label>
+                  ) : null}
+                  {completion &&
+                  completion.memberId !== currentMember.id &&
+                  (completeAction?.status === 'conflicted' ||
+                    undoAction?.status === 'conflicted') ? (
+                    <Label
+                      accessibilityLiveRegion="polite"
+                      style={{ fontWeight: '700' }}
+                      testID={`housegains.choreDetail.subtask.${subtask.id}.saveConflict`}
+                    >
+                      {t('housegains.screens.choreDetail.saveConflict', {
+                        member:
+                          member?.name ?? t('housegains.screens.choreDetail.unknownContributor'),
+                      })}
+                    </Label>
+                  ) : null}
                 </View>
               </View>
               {completion ? (
                 canUndo ? (
                   <Button
-                    disabled={isPending}
+                    disabled={isUndoBusy}
                     onPress={() =>
-                      void run(`undo:${subtask.id}`, () => onUndo(instance.id, subtask.id))
+                      void run(`undo:${subtask.id}`, 'undo', () => onUndo(instance.id, subtask.id))
                     }
+                    accessibilityLabel={t(
+                      isUndoBusy
+                        ? 'housegains.screens.choreDetail.undoingStep'
+                        : 'housegains.screens.choreDetail.undoA11y',
+                      {
+                        subtask: subtaskDisplayName(subtask, t),
+                        status:
+                          remaining > 0
+                            ? t('housegains.screens.choreDetail.undoRemaining', {
+                                time: formatRemaining(remaining),
+                              })
+                            : t('housegains.screens.choreDetail.undoButton'),
+                      },
+                    )}
                     testID={`housegains.choreDetail.undo.${subtask.id}`}
                     title={
-                      remaining > 0
-                        ? t('housegains.screens.choreDetail.undoRemaining', {
-                            time: formatRemaining(remaining),
-                          })
-                        : t('housegains.screens.choreDetail.undoButton')
+                      isUndoBusy
+                        ? t('housegains.screens.choreDetail.undoing')
+                        : remaining > 0
+                          ? t('housegains.screens.choreDetail.undoRemaining', {
+                              time: formatRemaining(remaining),
+                            })
+                          : t('housegains.screens.choreDetail.undoButton')
                     }
                     variant="secondary"
                   />
                 ) : null
               ) : retired ? null : (
                 <Pressable
-                  accessibilityLabel={doneLabel}
+                  accessibilityLabel={t(
+                    isCompleteBusy
+                      ? 'housegains.screens.choreDetail.savingStep'
+                      : 'housegains.screens.choreDetail.doneButton',
+                    {
+                      subtask: subtaskDisplayName(subtask, t),
+                      xp: subtask.xp,
+                    },
+                  )}
                   accessibilityRole="button"
                   accessibilityState={{
-                    disabled: isClosed || instance.status === 'done' || isPending,
+                    disabled: isClosed || instance.status === 'done' || isCompleteBusy,
+                    busy: completeAction?.status === 'awaiting',
                   }}
-                  disabled={isClosed || instance.status === 'done' || isPending}
+                  disabled={isClosed || instance.status === 'done' || isCompleteBusy}
                   onPress={() =>
-                    void run(`complete:${subtask.id}`, () => onComplete(instance.id, subtask.id))
+                    void run(`complete:${subtask.id}`, 'complete', () =>
+                      onComplete(instance.id, subtask.id),
+                    )
                   }
                   style={({ pressed }) => ({
                     alignItems: 'center',
@@ -536,13 +700,13 @@ export function ChoreDetailScreen({
                     borderRadius: tokens.radius,
                     borderWidth: tokens.borderWidth,
                     elevation:
-                      isClosed || instance.status === 'done' || isPending
+                      isClosed || instance.status === 'done' || isCompleteBusy
                         ? 0
                         : tokens.shadow.elevation,
                     justifyContent: 'center',
                     minHeight: 48,
                     opacity:
-                      isClosed || instance.status === 'done' || isPending
+                      isClosed || instance.status === 'done' || isCompleteBusy
                         ? 0.52
                         : pressed
                           ? 0.88
@@ -552,7 +716,7 @@ export function ChoreDetailScreen({
                     shadowColor: tokens.shadow.color,
                     shadowOffset: tokens.shadow.offset,
                     shadowOpacity:
-                      isClosed || instance.status === 'done' || isPending
+                      isClosed || instance.status === 'done' || isCompleteBusy
                         ? 0
                         : tokens.shadow.opacity,
                     shadowRadius: tokens.shadow.radius,
@@ -566,7 +730,7 @@ export function ChoreDetailScreen({
                       textAlign: 'center',
                     }}
                   >
-                    {doneLabel}
+                    {isCompleteBusy ? t('housegains.screens.choreDetail.saving') : doneLabel}
                   </Label>
                 </Pressable>
               )}
@@ -1063,6 +1227,8 @@ export function CelebrationScreen({
 
       {shouldShowError ? (
         <Card
+          accessibilityLiveRegion="assertive"
+          accessibilityRole="alert"
           style={{ alignItems: 'center', borderColor: tokens.danger, flexDirection: 'row', gap: 8 }}
           testID="housegains.celebration.postError"
         >

@@ -42,6 +42,7 @@ export interface DashboardProps {
   syncError?: ReactNode;
   scoreState?: ReactNode;
   scoreUnavailable?: boolean;
+  trades?: ReactNode;
   onInvite?(): void;
   onStarter?(): void;
   actionsUnavailable?: boolean;

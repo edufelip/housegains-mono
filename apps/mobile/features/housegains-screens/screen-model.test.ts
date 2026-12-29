@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CATALOG } from '@/features/household/catalog';
+import { CATALOG, shortEffortMinutesForSubtask } from '@/features/household/catalog';
 import {
   choreDisplayName,
   subtaskDisplayName,
@@ -16,7 +16,11 @@ import {
   makeChoreCopy,
   orderTodayInstances,
   nextTodayStep,
+  isTodayComplete,
+  twoMinuteHelpStep,
+  twoMinuteHelpSteps,
 } from './screen-model';
+import type { Instance } from '@/features/household/types';
 
 const instance = (id: string, assigneeIds: string[]) => ({
   id,
@@ -369,6 +373,7 @@ test('retired instances leave Today and the dashboard summary', () => {
 });
 
 test('next step respects assignment, due time, stable IDs, reversals and original order', () => {
+  const now = new Date('2026-11-13T20:00:00Z');
   const base = {
     ...instance('open', []),
     choreId: 'kitchen',
@@ -402,13 +407,135 @@ test('next step respects assignment, due time, stable IDs, reversals and origina
     { ...shared, id: '0', retiredAt: base.dueAt },
     { ...shared, id: '1', status: 'done' as const },
   ];
-  assert.equal(nextTodayStep(rows, 'me')?.instance.id, 'a');
-  assert.equal(nextTodayStep(rows, 'me')?.step.id, base.subtasks[1].id);
+  assert.equal(nextTodayStep(rows, 'me', now)?.instance.id, 'a');
+  assert.equal(nextTodayStep(rows, 'me', now)?.step.id, base.subtasks[1].id);
   assert.equal(
-    nextTodayStep([...rows, { ...shared, id: 'z', dueAt: base.dueAt }], 'me')?.instance.id,
+    nextTodayStep([...rows, { ...shared, id: 'z', dueAt: base.dueAt }], 'me', now)?.instance.id,
     'z',
   );
-  assert.equal(nextTodayStep(rows, 'other')?.instance.id, 'open');
-  assert.equal(nextTodayStep([shared], 'other'), undefined);
+  assert.equal(nextTodayStep(rows, 'other', now)?.instance.id, 'open');
+  assert.equal(nextTodayStep([shared], 'other', now), undefined);
+  assert.equal(nextTodayStep(rows, 'me', new Date('2026-11-14T00:00:00Z')), undefined);
   assert.equal(rows[0].id, 'open');
+});
+
+test('completion confirmation requires every non-retired step receipt', () => {
+  const complete = {
+    id: 'complete',
+    choreId: 'chore',
+    dueAt: '2026-11-13T21:00:00Z',
+    subtasks: [
+      { id: 'one', name: 'One', xp: 10, position: 0 },
+      { id: 'two', name: 'Two', xp: 10, position: 1 },
+    ],
+    bonusXp: 0,
+    assigneeIds: [],
+    status: 'done' as const,
+    completions: [
+      {
+        id: 'c1',
+        instanceId: 'complete',
+        subtaskId: 'one',
+        memberId: 'me',
+        xp: 10,
+        completedAt: '',
+        isAssist: false,
+      },
+      {
+        id: 'c2',
+        instanceId: 'complete',
+        subtaskId: 'two',
+        memberId: 'other',
+        xp: 10,
+        completedAt: '',
+        isAssist: true,
+      },
+    ],
+    bonusAwards: {},
+  };
+
+  assert.equal(isTodayComplete([complete]), true);
+  assert.equal(isTodayComplete([{ ...complete, subtasks: complete.subtasks.slice(0, 1) }]), true);
+  assert.equal(
+    isTodayComplete([{ ...complete, completions: complete.completions.slice(0, 1) }]),
+    false,
+  );
+  assert.equal(isTodayComplete([{ ...complete, status: 'open' as const }]), false);
+  assert.equal(isTodayComplete([{ ...complete, retiredAt: '2026-11-13T20:00:00Z' }]), false);
+});
+
+test('offers only explicit two-minute shared or unassigned steps, independent of XP', () => {
+  const template = CATALOG.find((chore) => chore.id === 'catalog-after-dinner-cleanup')!;
+  const clearTable = template.subtasks[0];
+  const loadDishwasher = template.subtasks[1];
+  const occurrence = (
+    id: string,
+    assigneeIds: string[],
+    step = clearTable,
+    changes: Partial<Pick<Instance, 'status' | 'completions'>> = {},
+  ): Instance => ({
+    id,
+    choreId: template.id,
+    dueAt: '2026-11-13T21:00:00Z',
+    choreSnapshot: {
+      name: template.name,
+      icon: template.icon,
+      category: template.category,
+      recurrence: template.recurrence,
+      dueTime: template.dueTime,
+      catalogId: template.id,
+    },
+    // Firebase occurrence data may omit catalog-only shortEffortMinutes.
+    subtasks: [{ id: step.id, name: step.name, xp: 999, position: step.position }],
+    bonusXp: 0,
+    assigneeIds,
+    status: changes.status ?? ('open' as const),
+    completions: changes.completions ?? [],
+    bonusAwards: {},
+  });
+
+  const candidates = twoMinuteHelpSteps(
+    [
+      occurrence('mine', ['me']),
+      occurrence('other', ['other']),
+      occurrence('shared', ['me', 'other']),
+      occurrence('open', []),
+      occurrence('long', [], loadDishwasher),
+      occurrence('done', [], clearTable, { status: 'done' }),
+      occurrence('completed', [], clearTable, {
+        status: 'partial',
+        completions: [
+          {
+            id: 'completed-receipt',
+            instanceId: 'completed',
+            subtaskId: clearTable.id,
+            memberId: 'other',
+            xp: 10,
+            completedAt: '2026-11-13T19:00:00Z',
+            isAssist: false,
+          },
+        ],
+      }),
+    ],
+    'me',
+    new Date('2026-11-13T20:00:00Z'),
+  );
+
+  assert.deepEqual(
+    candidates.map(({ instance }) => instance.id),
+    ['open', 'shared'],
+  );
+  assert.equal(candidates[0]?.effortMinutes, 2);
+  assert.equal(candidates[0]?.step.xp, 999);
+  assert.equal(
+    twoMinuteHelpStep([occurrence('other', ['other'])], 'me', new Date('2026-11-13T20:00:00Z')),
+    undefined,
+  );
+  assert.equal(
+    shortEffortMinutesForSubtask({
+      id: clearTable.id,
+      name: 'Edited by the household',
+    }),
+    undefined,
+  );
 });

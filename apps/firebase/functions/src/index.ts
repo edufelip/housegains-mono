@@ -65,6 +65,8 @@ export const reportContent = callable(store.reportContent);
 export const deleteAccount = callable((uid) => store.deleteAccount(uid));
 export const ackCelebrations = callable(store.ackCelebrations);
 export const setAwayWeeks = callable(store.setAwayWeeks);
+export const requestTurnTrade = callable(store.requestTurnTrade);
+export const respondToTurnTrade = callable(store.respondToTurnTrade);
 
 export const generateInstances = onSchedule(
   { schedule: '0 3 * * *', timeZone: 'UTC', region: REGION, timeoutSeconds: 540, maxInstances: 1 },

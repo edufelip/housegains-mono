@@ -54,10 +54,19 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
       allow write: if false;
 
+      // A turn request is private to the two consenting participants. Keep it out of the broad
+      // household-subcollection read below so another member cannot inspect household schedules
+      // for pending requests or former-member details.
+      match /turnTrades/{tradeId} {
+        allow read: if isMemberOf(hid)
+          && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+        allow write: if false;
+      }
+
       // members, chores, instances, ledger, feed, meta, weeks, events, organizer and
       // organizerLedger (Zelo): members read, nobody writes.
       match /{collection}/{docId} {
-        allow read: if isMemberOf(hid);
+        allow read: if isMemberOf(hid) && collection != 'turnTrades';
         allow write: if false;
       }
     }
