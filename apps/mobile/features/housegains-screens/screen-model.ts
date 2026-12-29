@@ -5,7 +5,7 @@ import {
   memberTitleKey,
   type MemberTitleKey,
 } from '@/features/gamification/levels';
-import { CATALOG } from '@/features/household/catalog';
+import { CATALOG, shortEffortMinutesForSubtask } from '@/features/household/catalog';
 import type { Chore, Instance } from '@/features/household/types';
 
 export type AssignableInstance = {
@@ -331,13 +331,15 @@ export function deriveWeeklyGoal(points: number, target: number | null = 400) {
 }
 
 /** Input is already scoped to the household day. Never reorder the full dashboard. */
-export function nextTodayStep(instances: readonly Instance[], memberId: string) {
+export function nextTodayStep(instances: readonly Instance[], memberId: string, now = new Date()) {
+  const nowMs = now.getTime();
   const candidates = instances.filter(
     (i) =>
       !isRetiredInstance(i) &&
       i.status !== 'done' &&
       (!i.assigneeIds.length || i.assigneeIds.includes(memberId)) &&
-      Number.isFinite(Date.parse(i.dueAt)),
+      Number.isFinite(Date.parse(i.dueAt)) &&
+      Date.parse(i.dueAt) > nowMs,
   );
   candidates.sort(
     (a, b) =>
@@ -351,4 +353,81 @@ export function nextTodayStep(instances: readonly Instance[], memberId: string) 
     );
     if (step) return { instance, step };
   }
+}
+
+/**
+ * A quiet completion acknowledgement is only safe when every visible occurrence has a
+ * completed receipt for every defined step. The provider marks action data unavailable while
+ * the occurrence snapshot is unconfirmed; callers should keep that state out of this helper.
+ */
+export function isTodayComplete(instances: readonly Instance[]): boolean {
+  const activeInstances = instances.filter((instance) => !isRetiredInstance(instance));
+  return (
+    activeInstances.length > 0 &&
+    activeInstances.every(
+      (instance) =>
+        instance.status === 'done' &&
+        instance.subtasks.length > 0 &&
+        instance.subtasks.every((step) =>
+          instance.completions.some((completion) => completion.subtaskId === step.id),
+        ),
+    )
+  );
+}
+
+export type TwoMinuteHelpStep = {
+  instance: Instance;
+  step: Instance['subtasks'][number];
+  effortMinutes: number;
+};
+
+/**
+ * Finds small assist opportunities without changing assignment state. Work solely assigned to
+ * somebody else is not offered; unassigned work and shared work that includes this member remain
+ * open for an assist. Partial instances still qualify when an individual step is open.
+ */
+export function twoMinuteHelpSteps(
+  instances: readonly Instance[],
+  memberId: string,
+  now = new Date(),
+): TwoMinuteHelpStep[] {
+  const nowMs = now.getTime();
+  const candidates: (TwoMinuteHelpStep & { position: number })[] = [];
+
+  for (const instance of instances) {
+    if (
+      isRetiredInstance(instance) ||
+      instance.status === 'done' ||
+      (instance.assigneeIds.length === 1 && instance.assigneeIds[0] === memberId) ||
+      (instance.assigneeIds.length > 0 && !instance.assigneeIds.includes(memberId)) ||
+      !Number.isFinite(Date.parse(instance.dueAt)) ||
+      Date.parse(instance.dueAt) <= nowMs
+    ) {
+      continue;
+    }
+
+    instance.subtasks.forEach((step, position) => {
+      if (instance.completions.some((completion) => completion.subtaskId === step.id)) return;
+      const effortMinutes = shortEffortMinutesForSubtask(step);
+      if (effortMinutes === undefined || effortMinutes > 2) return;
+      candidates.push({ instance, step, effortMinutes, position });
+    });
+  }
+
+  candidates.sort(
+    (left, right) =>
+      Date.parse(left.instance.dueAt) - Date.parse(right.instance.dueAt) ||
+      (left.instance.id < right.instance.id ? -1 : left.instance.id > right.instance.id ? 1 : 0) ||
+      left.position - right.position,
+  );
+
+  return candidates;
+}
+
+export function twoMinuteHelpStep(
+  instances: readonly Instance[],
+  memberId: string,
+  now = new Date(),
+): TwoMinuteHelpStep | undefined {
+  return twoMinuteHelpSteps(instances, memberId, now)[0];
 }

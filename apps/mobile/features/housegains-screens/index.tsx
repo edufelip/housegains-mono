@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Button, Card, Label, Screen, StatePanel } from '@/components/housegains/ui';
 import { ArcadeDashboard, SoftDashboard, StickerDashboard } from '@/components/housegains/variants';
@@ -44,6 +44,8 @@ import {
   filterInstancesForHouseholdDate,
   makeChoreCopy,
 } from './screen-model';
+import { TodayTrades } from './today-trades';
+import { WeeklySummary } from './weekly-summary';
 import type { AppTab, HouseGainsScreen } from './screen-types';
 import type { Member } from '@/features/household/types';
 
@@ -156,7 +158,28 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
   const initialized = useRef(false);
   const handledInviteCode = useRef<string | null>(null);
 
+  // A snapshot can expose Undo before the callable returns. Leaving detail or
+  // undoing a step invalidates any outstanding finish navigation from that view.
+  const completionGeneration = useRef(0);
+  const detail =
+    screen?.name === 'chore-detail'
+      ? data.instances.find(({ id }) => id === screen.instanceId)
+      : undefined;
+  // A housemate can also undo remotely while our finish response is in flight.
+  // Only invalidate a previously observed finish, since a callable can arrive
+  // before the first snapshot that contains its receipt.
+  const observedFinish =
+    detail?.status === 'done'
+      ? JSON.stringify([detail.id, detail.completions.map(({ id }) => id).sort()])
+      : null;
+  useLayoutEffect(() => {
+    if (!observedFinish) return;
+    return () => {
+      completionGeneration.current += 1;
+    };
+  }, [observedFinish]);
   const go = (next: HouseGainsScreen) => {
+    completionGeneration.current += 1;
     setActionError(false);
     setScreen(next);
   };
@@ -467,6 +490,16 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
       actionsUnavailable: Boolean(
         status('members') || status('householdDoc') || data.error || data.instancesUnconfirmed,
       ),
+      trades:
+        data.household.members.length > 1 && todayInstances.some((i) => i.status === 'open') ? (
+          <TodayTrades
+            key={JSON.stringify([data.household.id, data.currentMember.id])}
+            instances={todayInstances}
+            chores={data.chores}
+            currentMember={data.currentMember}
+            household={data.household}
+          />
+        ) : undefined,
       onInvite: () => go({ name: 'invite', returnTo: 'today' }),
       onStarter: () =>
         go({
@@ -547,6 +580,21 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
         members={data.household.members}
         weeklyTotals={data.weeklyTotals}
         currentMember={data.currentMember}
+        weeklySummary={
+          data.lastWeek &&
+          !status('lastWeek') &&
+          !data.lastWeekUnconfirmed &&
+          !status('members') &&
+          !data.profileFailed ? (
+            <WeeklySummary
+              key={JSON.stringify([data.household.id, data.currentMember.id])}
+              household={data.household}
+              uid={data.currentMember.id}
+              week={data.lastWeek}
+              onAdjustPlan={() => go({ name: 'chore-list', returnTo: 'today' })}
+            />
+          ) : undefined
+        }
         lastWeek={data.lastWeek}
         syncError={syncError('ledger', 'lastWeek')}
         lastWeekState={loadingState('lastWeek')}
@@ -642,6 +690,7 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
         household={data.household}
         currentMember={data.currentMember}
         syncError={syncError()}
+        previewLedger={!data.ledgerUnconfirmed && !status('ledger') ? data.xpLedger : undefined}
         openDisputeCount={data.disputes?.length ?? 0}
         hasError={actionError}
         onError={setActionError}
@@ -816,7 +865,9 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
         onBack={() => go({ name: 'today' })}
         onComplete={(instanceId, subtaskId) => {
           return perform(async () => {
+            const generation = completionGeneration.current;
             const result = await data.completeSubtask(instanceId, subtaskId);
+            if (generation !== completionGeneration.current) return;
             const finished = result.status === 'done';
             // A badge earned by the action that finishes the chore shows inside the S3 screen.
             gamification.receiveActionCelebrations(result.celebrations, {
@@ -827,7 +878,10 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
               go({ name: 'celebration', instanceId, completionId: result.completionId });
           });
         }}
-        onUndo={(instanceId, subtaskId) => perform(() => data.undoSubtask(instanceId, subtaskId))}
+        onUndo={(instanceId, subtaskId) => {
+          completionGeneration.current += 1;
+          return perform(() => data.undoSubtask(instanceId, subtaskId));
+        }}
         onModerate={(instanceId, verdict, subtaskIds) =>
           data.moderateInstance(instanceId, verdict, subtaskIds)
         }

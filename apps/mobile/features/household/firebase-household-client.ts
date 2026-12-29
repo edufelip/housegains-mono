@@ -51,6 +51,8 @@ export interface HouseholdSlices {
   chores: Chore[];
   instances: Instance[];
   instancesUnconfirmed?: boolean;
+  lastWeekUnconfirmed?: boolean;
+  ledgerUnconfirmed?: boolean;
   ledger: XpLedgerEntry[];
   feed: FeedPost[];
   /** Open completion disputes (status == 'open'). */
@@ -61,7 +63,7 @@ export interface HouseholdSlices {
 
 export type HouseholdSlice = Exclude<
   keyof HouseholdSlices,
-  'formerMembers' | 'instancesUnconfirmed'
+  'formerMembers' | 'instancesUnconfirmed' | 'lastWeekUnconfirmed' | 'ledgerUnconfirmed'
 >;
 
 type Unsubscribe = () => void;
@@ -229,10 +231,18 @@ export function subscribeToHousehold(
       .onSnapshot(
         { includeMetadataChanges: true },
         (snap) => {
-          if (snap.metadata?.fromCache && snap.docs.length === 0) return;
+          if (snap.metadata?.fromCache && snap.docs.length === 0) {
+            onPatch({ ledgerUnconfirmed: true });
+            return;
+          }
           receive(
             () => {
-              onPatch({ ledger: snap.docs.map((doc) => mapLedgerEntry(doc.id, doc.data())) });
+              onPatch({
+                ledgerUnconfirmed: Boolean(
+                  snap.metadata?.fromCache || snap.metadata?.hasPendingWrites,
+                ),
+                ledger: snap.docs.map((doc) => mapLedgerEntry(doc.id, doc.data())),
+              });
             },
             () => onError('ledger'),
           );
@@ -282,11 +292,19 @@ export function subscribeToHousehold(
       .onSnapshot(
         { includeMetadataChanges: true },
         (snap) => {
-          if (snap.metadata?.fromCache && snap.docs.length === 0) return;
+          if (snap.metadata?.fromCache && snap.docs.length === 0) {
+            onPatch({ lastWeekUnconfirmed: true });
+            return;
+          }
           receive(
             () => {
               const latest = snap.docs[0];
-              onPatch({ lastWeek: latest ? mapWeekStandings(latest.data()) : null });
+              onPatch({
+                lastWeekUnconfirmed: Boolean(
+                  snap.metadata?.fromCache || snap.metadata?.hasPendingWrites,
+                ),
+                lastWeek: latest ? mapWeekStandings(latest.data()) : null,
+              });
             },
             () => onError('lastWeek'),
           );

@@ -27,18 +27,61 @@ import {
 import { itIT } from './it-IT';
 import { ptBR } from './pt-BR';
 import { ratingDeDE, ratingEnUS, ratingEsES, ratingFrFR, ratingItIT, ratingPtBR } from './rating';
+import { todayDeDE, todayEnUS, todayEsES, todayFrFR, todayItIT, todayPtBR } from './today';
 import type { SupportedLocale } from '@/localization/core';
 
 export type HouseGainsLocale = SupportedLocale;
 export type HouseGainsTranslationDictionary = Record<string, string>;
 
 export const HOUSEGAINS_DICTIONARIES: Record<HouseGainsLocale, HouseGainsTranslationDictionary> = {
-  'en-US': { ...enUS, ...authEnUS, ...accountEnUS, ...gamificationEnUS, ...ratingEnUS },
-  'pt-BR': { ...ptBR, ...authPtBR, ...accountPtBR, ...gamificationPtBR, ...ratingPtBR },
-  'es-ES': { ...esES, ...authEsES, ...accountEsES, ...gamificationEsES, ...ratingEsES },
-  'fr-FR': { ...frFR, ...authFrFR, ...accountFrFR, ...gamificationFrFR, ...ratingFrFR },
-  'de-DE': { ...deDE, ...authDeDE, ...accountDeDE, ...gamificationDeDE, ...ratingDeDE },
-  'it-IT': { ...itIT, ...authItIT, ...accountItIT, ...gamificationItIT, ...ratingItIT },
+  'en-US': {
+    ...enUS,
+    ...authEnUS,
+    ...accountEnUS,
+    ...gamificationEnUS,
+    ...ratingEnUS,
+    ...todayEnUS,
+  },
+  'pt-BR': {
+    ...ptBR,
+    ...authPtBR,
+    ...accountPtBR,
+    ...gamificationPtBR,
+    ...ratingPtBR,
+    ...todayPtBR,
+  },
+  'es-ES': {
+    ...esES,
+    ...authEsES,
+    ...accountEsES,
+    ...gamificationEsES,
+    ...ratingEsES,
+    ...todayEsES,
+  },
+  'fr-FR': {
+    ...frFR,
+    ...authFrFR,
+    ...accountFrFR,
+    ...gamificationFrFR,
+    ...ratingFrFR,
+    ...todayFrFR,
+  },
+  'de-DE': {
+    ...deDE,
+    ...authDeDE,
+    ...accountDeDE,
+    ...gamificationDeDE,
+    ...ratingDeDE,
+    ...todayDeDE,
+  },
+  'it-IT': {
+    ...itIT,
+    ...authItIT,
+    ...accountItIT,
+    ...gamificationItIT,
+    ...ratingItIT,
+    ...todayItIT,
+  },
 };
 
 function humanizeKey(key: string): string {

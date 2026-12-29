@@ -122,7 +122,7 @@ name (1..40)  icon  color  timeZone (IANA)  weeklyGoalXp: number|null
 creatorUid  memberUids: string[] (max 12)  setupComplete: bool  createdAt  updatedAt
 ```
 
-Subcollections of `households/{hid}` (all readable by members, client writes: none):
+Subcollections of `households/{hid}` (readable by members unless noted, client writes: none):
 
 - `members/{uid}` — `name, initials, color, role: 'creator'|'admin'|'member', xp, xpPeak, levelFloor, joinedAt`
   (`xpPeak` = max XP ever, written in the same transaction as `xp`; new members start at `xpPeak: 0, levelFloor: 1`).
@@ -149,6 +149,19 @@ Subcollections of `households/{hid}` (all readable by members, client writes: no
   still closes it (`partial`); reactivating the chore clears `retiredAt` on the ones still in the future. Edits apply
   the new `assigneeIds` to a review record; its subtasks and due time stay as recorded. **Mobile type contract:** the
   instance type gains `retiredAt?: Date | null`, and clients hide an instance that has it.
+- `turnTrades/{tradeId}` — one participant-only, consent-based request for one generated instance:
+  `{instanceId, choreId, dateKey, fromUid, toUid, status: 'pending'|'accepted'|'declined'|'expired',
+  expectedAssigneeIds, expectedDueAt, expectedInstanceUpdateTime, fromMemberJoinedAt, toMemberJoinedAt,
+  expiresAt, createdAt, updatedAt, respondedAt?, respondedBy?, acceptedAt?, expiredAt?, expiredReason?}`.
+  `tradeId` is a deterministic hash of household, instance, source, target and both members' current
+  `joinedAt` timestamps,
+  making retries idempotent. A request never changes `chores/{choreId}` or another instance. Acceptance replaces
+  only `fromUid` with `toUid` in the recorded instance, after rechecking membership, active chore, future untouched
+  status, the expected assignee set, deadline, instance `updateTime`, and both member identities in one
+  transaction. Any instance edit (including an edit and revert) invalidates the request. Decline is target-only
+  and leaves the instance unchanged. `expiresAt` is the instance's `dueAt`; responses after it fail and mark the
+  request expired. Terminal deterministic ids are never reopened. Firestore reads are limited to `fromUid` and
+  `toUid`; clients should query with one of those fields rather than reading the whole collection.
 - `ledger/{entryId}` — the `XpLedgerEntry` shape (`memberId` = uid). Sources are
   `subtask | bonus | undo-subtask | undo-bonus | revoke-subtask | revoke-bonus`; undo and
   revoke rows are signed reversals with `reversesEntryId`, and revoke rows also carry
@@ -215,6 +228,8 @@ call takes `householdId` and fails `permission-denied` unless the caller is in `
 | `setAssignments` | `{householdId, choreId, assigneeIds}` | Creator only. Updates chore + future open instances. |
 | `setChoreActive` | `{householdId, choreId, isActive}` | Creator only. Pausing deletes future untouched instances. |
 | `deleteChore` | `{householdId, choreId}` | Creator only. Deletes chore and future untouched instances; keeps history. |
+| `requestTurnTrade` | `{householdId, instanceId, toUid}` | The caller must be an assignee of an untouched future instance; `toUid` must be a different current household member who is not already assigned. Creates an idempotent pending request expiring at that instance's `dueAt`; never updates the recurring chore or another instance. |
+| `respondToTurnTrade` | `{householdId, tradeId, decision: 'accept'|'decline'}` | Only `toUid` may respond. Decline records consent without changing the instance. Acceptance transactionally rechecks the active household, chore, future/open untouched instance, expected assignment/deadline, instance `updateTime` and both members' `joinedAt`, then replaces only `fromUid` with `toUid`. A stale, missing, edited (even reverted), completed, reassigned, retired or expired instance is rejected and the request expires. |
 | `completeSubtask` | `{householdId, instanceId, subtaskId}` | Any member. Transaction: `already-exists` if that subtask is done; append completion (`isAssist` = caller not in assignees), ledger `subtask` credit. When all subtasks are done: status `done`, compute `bonusAwards` with the existing `calculateBonusAwards` rule and write `bonus` ledger rows. Else status `partial`. Writes `xp` and `xpPeak` (never decreasing) in the same transaction, then runs the gamification engine (always on). Returns `{instanceId, subtaskId, status, completionId, celebrations}`: `celebrations` is the caller's `Celebration[]` (`[]` when the run earned the caller nothing). |
 | `undoSubtask` | `{householdId, instanceId, subtaskId}` | Only the completer, within 5 minutes. Reverses subtask credit and, if the instance was `done`, every still-active bonus row (`undo-*` rows with negative amounts and `reversesEntryId`). A revoked (already reversed) row is never reversed again. The engine claws back exactly what the rows paid. `xpPeak` is not lowered. |
 | `setMemberRole` | `{householdId, memberId, role: 'admin'\|'member'}` | Creator only (`permission-denied`). `invalid-argument` if `memberId` is the caller; `not-found` if not in `memberUids`. Idempotent. Returns `{memberId, role}`. |
@@ -273,7 +288,8 @@ Paths: `gamification/config` (the rule-set pointer, written by publish/rollback 
   `members`. Shared chores count once per assignee recorded in that week. Every run also expires open
   disputes past `expiresAt` (`status: 'expired'`, `instances.disputeStatus = 'expired'`,
   completions stand; a dispute whose instance is gone only has its own doc expired) whether or not a week closed that
-  hour. The week close, the notifications, the hooks and the dispute expiry are isolated steps: one failing is logged
+  hour. It also tidies pending turn trades past their instance `expiresAt`; response transactions enforce that deadline
+  immediately. The week close, the notifications, the hooks and the expiry steps are isolated: one failing is logged
   and never skips the others. Per-household errors are logged and never stop the other households. Pure logic lives in
   `functions/src/domain/standings.ts`; the gamification engine (contract Part C) hooks
   into the exported `afterWeekClosed(context)` after a fresh close: `scheduled.ts` registers the

@@ -759,29 +759,38 @@ Picker and preview keys are present in all three HouseGains locale dictionaries.
 
 | `housegains.catalog.catalog-bathroom-sanitization.name` | HouseGains | Catalog: Name | Bathroom Sanitization | Limpeza completa do banheiro | Limpieza a fondo del baño | |
 | `housegains.catalog.catalog-dog-care.name` | HouseGains | Catalog: Name | Pet Care Routine | Rotina de cuidados com o pet | Rutina de cuidado de mascotas | |
+| `housegains.catalog.catalog-after-dinner-cleanup.name` | HouseGains | Catalog: Name | After-Dinner Cleanup | Limpeza depois do jantar | Limpieza después de cenar | |
 | `housegains.catalog.catalog-kitchen-blitz.name` | HouseGains | Catalog: Name | Kitchen Blitz | Sprint da cozinha | Cocina exprés | |
 | `housegains.catalog.catalog-laundry-cycle.name` | HouseGains | Catalog: Name | Laundry Cycle | Ciclo de lavanderia | Ciclo de lavado | |
 | `housegains.catalog.catalog-living-room-reset.name` | HouseGains | Catalog: Name | Living Room Reset | Arrumação da sala | Puesta a punto del salón | |
 | `housegains.catalog.catalog-plant-care.name` | HouseGains | Catalog: Name | Plant Care | Cuidados com as plantas | Cuidado de las plantas | |
+| `housegains.catalog.catalog-weekend-reset.name` | HouseGains | Catalog: Name | Weekend Reset | Organização do fim de semana | Puesta a punto del fin de semana | |
 | `housegains.catalog.catalog-trash-recycling.name` | HouseGains | Catalog: Name | Trash & Recycling | Lixo e reciclagem | Basura y reciclaje | |
 | `housegains.catalog.subtask.clean-shower` | HouseGains | Catalog: Clean shower | Clean shower | Limpar o box | Limpiar la ducha | |
 | `housegains.catalog.subtask.clean-sink-mirror` | HouseGains | Catalog: Clean sink mirror | Clean sink and mirror | Limpar a pia e o espelho | Limpiar el lavabo y el espejo | |
+| `housegains.catalog.subtask.clear-dinner-table` | HouseGains | Catalog: Clear dinner table | Clear the dinner table | Tirar a mesa do jantar | Recoger la mesa de la cena | |
 | `housegains.catalog.subtask.empty-bins-recycling` | HouseGains | Catalog: Empty bins recycling | Empty bins and recycling | Esvaziar as lixeiras e separar a reciclagem | Vaciar los cubos y separar el reciclaje | |
 | `housegains.catalog.subtask.empty-sink-dishrack` | HouseGains | Catalog: Empty sink dishrack | Empty sink and dish rack | Esvaziar a pia e o escorredor | Vaciar el fregadero y el escurreplatos | |
 | `housegains.catalog.subtask.empty-wastebasket` | HouseGains | Catalog: Empty wastebasket | Empty wastebasket | Esvaziar a lixeira | Vaciar la papelera | |
 | `housegains.catalog.subtask.feed` | HouseGains | Catalog: Feed | Feed the dog | Dar comida ao cachorro | Dar de comer al perro | |
 | `housegains.catalog.subtask.fluff-pillows` | HouseGains | Catalog: Fluff pillows | Fluff pillows | Arrumar as almofadas | Ahuecar los cojines | |
+| `housegains.catalog.subtask.load-dishwasher` | HouseGains | Catalog: Load dishwasher | Load the dishwasher | Colocar a louça na lava-louças | Cargar el lavavajillas | |
 | `housegains.catalog.subtask.fold-put-away` | HouseGains | Catalog: Fold put away | Fold and put away | Dobrar e guardar as roupas | Doblar y guardar la ropa | |
 | `housegains.catalog.subtask.living-clutter` | HouseGains | Catalog: Living clutter | Pick up clutter | Guardar os objetos fora do lugar | Recoger lo que está fuera de lugar | |
 | `housegains.catalog.subtask.mist-plants` | HouseGains | Catalog: Mist plants | Mist leaves | Borrifar água nas folhas | Rociar las hojas | |
 | `housegains.catalog.subtask.scrub-toilet` | HouseGains | Catalog: Scrub toilet | Scrub toilet | Esfregar o vaso sanitário | Frotar el inodoro | |
 | `housegains.catalog.subtask.sort-start-laundry` | HouseGains | Catalog: Sort start laundry | Sort and start a load | Separar as roupas e iniciar uma lavagem | Separar la ropa y poner una lavadora | |
+| `housegains.catalog.subtask.reset-living-room` | HouseGains | Catalog: Reset living room | Reset the living room | Arrumar a sala | Poner a punto el salón | |
+| `housegains.catalog.subtask.restock-household-essentials` | HouseGains | Catalog: Restock household essentials | Restock household essentials | Repor itens essenciais da casa | Reponer los básicos del hogar | |
+| `housegains.catalog.subtask.start-laundry-load` | HouseGains | Catalog: Start laundry load | Start a laundry load | Começar uma lavagem | Poner una lavadora | |
+| `housegains.catalog.subtask.take-out-trash-recycling` | HouseGains | Catalog: Take out trash recycling | Take out trash and recycling | Levar o lixo e a reciclagem para fora | Sacar la basura y el reciclaje | |
 | `housegains.catalog.subtask.vacuum-living` | HouseGains | Catalog: Vacuum living | Vacuum floor | Aspirar o chão | Aspirar el suelo | |
 | `housegains.catalog.subtask.walk` | HouseGains | Catalog: Walk | Walk the dog | Passear com o cachorro | Pasear al perro | |
 | `housegains.catalog.subtask.wash-dishes` | HouseGains | Catalog: Wash dishes | Wash dinner dishes | Lavar a louça do jantar | Lavar los platos de la cena | |
 | `housegains.catalog.subtask.wash-paws` | HouseGains | Catalog: Wash paws | Wash paws | Lavar as patas | Lavar las patas | |
 | `housegains.catalog.subtask.water-plants` | HouseGains | Catalog: Water plants | Water indoor plants | Regar as plantas de dentro de casa | Regar las plantas de interior | |
 | `housegains.catalog.subtask.wipe-kitchen` | HouseGains | Catalog: Wipe kitchen | Wipe counters and stove | Limpar bancadas e fogão | Limpiar encimeras y cocina | |
+| `housegains.catalog.subtask.wipe-dinner-surfaces` | HouseGains | Catalog: Wipe dinner surfaces | Wipe the table and counters | Limpar a mesa e as bancadas | Limpiar la mesa y las encimeras | |
 | `housegains.screens.assignments.anyoneCanHelp` | HouseGains | Assignments: Anyone Can Help | Any household member can still help with any chore. | Qualquer pessoa da casa pode ajudar em qualquer tarefa. | Cualquier persona del hogar puede ayudar con cualquier tarea. | |
 | `housegains.screens.assignments.assignTo` | HouseGains | Assignments: Assign To | Assign {chore} to {member} | Atribuir {chore} a {member} | Asignar {chore} a {member} | Named values in braces are interpolated. |
 | `housegains.screens.assignments.assignedCount` | HouseGains | Assignments: Assigned Count | {count} assigned | {count} responsáveis | {count} asignados | Other form. Named values in braces are interpolated. |
@@ -922,6 +931,14 @@ Picker and preview keys are present in all three HouseGains locale dictionaries.
 | `housegains.screens.choreDetail.completedByAt` | HouseGains | Chore Detail: Completed By At | {member} completed this at {time} · +{xp} XP | {member} concluiu às {time} · +{xp} XP | {member} lo completó a las {time} · +{xp} XP | Named values in braces are interpolated. |
 | `housegains.screens.choreDetail.doneButton` | HouseGains | Chore Detail: Done Button | Done · +{xp} XP | Concluir · +{xp} XP | Hecho · +{xp} XP | Named values in braces are interpolated. |
 | `housegains.screens.choreDetail.dueAt` | HouseGains | Chore Detail: Due At | Due {dateTime} | Prazo: {dateTime} | Fecha límite: {dateTime} | Named values in braces are interpolated. |
+| `housegains.screens.choreDetail.errorHint` | HouseGains | Chore Detail: Error Hint | Check your connection. If the step is still open, try again. | Verifique sua conexão. Se a etapa ainda estiver aberta, tente novamente. | Comprueba tu conexión. Si el paso sigue abierto, inténtalo de nuevo. | |
+| `housegains.screens.choreDetail.saving` | HouseGains | Chore Detail: Saving | Saving… | Salvando… | Guardando… | |
+| `housegains.screens.choreDetail.awaitingSync` | HouseGains | Chore Detail: Awaiting Sync | Waiting for household confirmation… | Aguardando confirmação da casa… | Esperando la confirmación del hogar… | |
+| `housegains.screens.choreDetail.savingStep` | HouseGains | Chore Detail: Saving Step | Saving completion for {subtask} | Salvando a conclusão de {subtask} | Guardando la finalización de {subtask} | |
+| `housegains.screens.choreDetail.undoing` | HouseGains | Chore Detail: Undoing | Undoing… | Desfazendo… | Deshaciendo… | |
+| `housegains.screens.choreDetail.undoingStep` | HouseGains | Chore Detail: Undoing Step | Undoing completion for {subtask} | Desfazendo a conclusão de {subtask} | Deshaciendo la finalización de {subtask} | |
+| `housegains.screens.choreDetail.undoA11y` | HouseGains | Chore Detail: Undo A11y | Undo {subtask} completion. {status} | Desfazer a conclusão de {subtask}. {status} | Deshacer la finalización de {subtask}. {status} | |
+| `housegains.screens.choreDetail.saveConflict` | HouseGains | Chore Detail: Save Conflict | {member} completed this step first. Your save was not applied. | {member} concluiu esta etapa primeiro. Sua alteração não foi aplicada. | {member} completó este paso primero. Tu cambio no se aplicó. | |
 | `housegains.screens.choreDetail.error` | HouseGains | Chore Detail: Error | Could not update this chore. Try again. | Não foi possível atualizar esta tarefa. Tente novamente. | No se pudo actualizar esta tarea. Inténtalo de nuevo. | |
 | `housegains.screens.choreDetail.openSubtask` | HouseGains | Chore Detail: Open Subtask | Complete · +{xp} XP | Concluir · +{xp} XP | Completar · +{xp} XP | Named values in braces are interpolated. |
 | `housegains.screens.choreDetail.partialClosed` | HouseGains | Chore Detail: Partial Closed | Closed as partially complete. Earned XP stays with each person. | Encerrada parcialmente. O XP ganho continua com cada pessoa. | Cerrada como parcialmente completada. Cada persona conserva el XP obtenido. | |
@@ -1013,6 +1030,14 @@ Picker and preview keys are present in all three HouseGains locale dictionaries.
 | `housegains.screens.dashboard.doneCountOne` | HouseGains | Dashboard: Done Count (singular) | {done} of {total} done | {done} de {total} concluída | {done} de {total} completada | Singular form selected by the total. |
 | `housegains.screens.dashboard.emptyBody` | HouseGains | Dashboard: Empty Body | Add a chore to start sharing the work and earning XP together. | Adicione uma tarefa para dividir o trabalho e ganhar XP juntos. | Añade una tarea para repartir el trabajo y ganar XP en equipo. | |
 | `housegains.screens.dashboard.nextUp` | HouseGains | Dashboard: nextUp | Next up | Próximo passo | Siguiente paso | |
+| `housegains.screens.dashboard.nextEffortMinutes` | HouseGains | Dashboard: Next Effort Minutes | {minutes} min | {minutes} min | {minutes} min | |
+| `housegains.screens.dashboard.quickHelp` | HouseGains | Dashboard: Quick Help | A 2-minute way to help | Uma forma de ajudar em 2 minutos | Una forma de ayudar en 2 minutos | |
+| `housegains.screens.dashboard.quickHelpEffort` | HouseGains | Dashboard: Quick Help Effort | About {minutes} min | Cerca de {minutes} min | Unos {minutes} min | |
+| `housegains.screens.dashboard.quickHelpOpen` | HouseGains | Dashboard: Quick Help Open | Help with {step} | Ajudar com {step} | Ayudar con {step} | |
+| `housegains.screens.dashboard.quickHelpAccessibilityHint` | HouseGains | Dashboard: Quick Help Accessibility Hint | Open the chore to help. The assignment stays unchanged. | Abra a tarefa para ajudar. A atribuição não muda. | Abre la tarea para ayudar. La asignación no cambia. | |
+| `housegains.screens.dashboard.inviteBody` | HouseGains | Dashboard: Invite Body | Invite someone to share the work with you. | Convide alguém para dividir o trabalho com você. | Invita a alguien para compartir el trabajo contigo. | |
+| `housegains.screens.dashboard.inviteAction` | HouseGains | Dashboard: Invite Action | Invite your household | Convidar pessoas da casa | Invitar a quienes viven contigo | |
+| `housegains.screens.dashboard.inviteDismiss` | HouseGains | Dashboard: Invite Dismiss | Not now | Agora não | Ahora no | |
 | `housegains.screens.dashboard.finished` | HouseGains | Dashboard: finished | All done for today | Tudo pronto por hoje | Todo listo por hoy | |
 | `housegains.screens.dashboard.starter` | HouseGains | Dashboard: starter | Preview Kitchen Blitz | Ver Sprint da cozinha | Ver rutina de cocina | |
 | `housegains.screens.dashboard.emptyTitle` | HouseGains | Dashboard: Empty Title | No chores yet | Nenhuma tarefa por enquanto | Aún no hay tareas | |

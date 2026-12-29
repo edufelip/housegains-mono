@@ -981,7 +981,7 @@ export function CatalogDetailScreen({
   const orderedSubtasks = [...chore.subtasks].sort((a, b) => a.position - b.position);
   const suggestedXp = chore.subtasks.reduce((sum, subtask) => sum + subtask.xp, 0);
   const totalXp = suggestedXp + chore.bonusXp;
-  const minutes = orderedSubtasks.reduce((sum, subtask) => sum + estimatedMinutes(subtask.xp), 0);
+  const minutes = orderedSubtasks.reduce((sum, subtask) => sum + effortMinutes(subtask), 0);
   const catalogName = catalogTranslation(t, chore.id, 'name', chore.name);
   const recurrence = recurrenceLabel(chore.recurrence, t);
 
@@ -1054,7 +1054,7 @@ export function CatalogDetailScreen({
             </Label>
             <Label variant="caption">
               {t('housegains.screens.catalogDetail.effortMinutes', {
-                minutes: estimatedMinutes(subtask.xp),
+                minutes: effortMinutes(subtask),
               })}
             </Label>
           </View>
@@ -1723,6 +1723,10 @@ function isValidTime(value: string): boolean {
 
 function estimatedMinutes(xp: number): number {
   return Math.max(1, Math.round(xp / 2));
+}
+
+function effortMinutes(subtask: { xp: number; shortEffortMinutes?: number }): number {
+  return subtask.shortEffortMinutes ?? estimatedMinutes(subtask.xp);
 }
 
 function catalogTranslation(

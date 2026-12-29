@@ -52,3 +52,11 @@
 - Use cases: [UC-004](../use-cases/UC-004-housegains-household-and-xp.md)
 - Screens: [HouseGains v1 screen specification](../screens/housegains-v1.md)
 - Test cases: [TC-535–TC-569](../test-cases/TC-535-housegains-v1.md)
+
+## ET-573 household participation examples
+
+- Start with one member and an empty day. Review a routine before saving. Dismiss the invitation, reopen Settings and invite Jo. A malformed invite must allow entry of a replacement code without submitting the malformed prefix.
+- Both users open Today. A quick suggestion has an explicit estimate of at most two minutes, appears once and opens the correct chore. Saving and undoing a step must converge on both phones, with no duplicate award or premature finish message.
+- Request a handoff and decline it. The original assignment remains. Accept another handoff and check that only that occurrence changes. A third member cannot read the request or respond. An outdated request cannot overwrite later work.
+- In Ranks, withhold the new recap on an unconfirmed snapshot. Confirm a closed week with two contributors. Hide the badge, revisit, then check a second account still sees it. Adjusting the plan opens the existing chore list.
+- In development Settings, preview a cover week and compare the four turns. Skipping the optional reward grants nothing. Closing and reopening discards all choices. Release Settings has no preview entry.

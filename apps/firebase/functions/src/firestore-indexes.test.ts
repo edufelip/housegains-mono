@@ -87,6 +87,13 @@ describe('firestore.indexes.json', () => {
         ['expiresAt', 'ASCENDING'],
       ]),
     ).toBe(true);
+    // scheduled.ts closeWeeks: status ==, expiresAt range for one-day turn trade cleanup
+    expect(
+      compositeServed('turnTrades', 'COLLECTION', [
+        ['status', 'ASCENDING'],
+        ['expiresAt', 'ASCENDING'],
+      ]),
+    ).toBe(true);
     // scheduled.ts runReminders: collectionGroup('instances') status ==, dueAt range
     expect(
       compositeServed('instances', 'COLLECTION_GROUP', [

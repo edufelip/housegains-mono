@@ -1,6 +1,12 @@
+import type * as StorageMock from '@react-native-async-storage/async-storage/jest/async-storage-mock';
 import type * as ReactModule from 'react';
 import type * as ReactNativeModule from 'react-native';
 
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual<typeof StorageMock>(
+    '@react-native-async-storage/async-storage/jest/async-storage-mock',
+  ),
+);
 jest.mock('@expo/vector-icons', () => {
   const React = jest.requireActual<typeof ReactModule>('react');
   const { Text } = jest.requireActual<typeof ReactNativeModule>('react-native');

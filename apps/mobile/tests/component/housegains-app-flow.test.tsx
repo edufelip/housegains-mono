@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import { Linking, Share, View as MockCamera } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -20,6 +21,7 @@ import {
   type Member,
 } from '@/features/household';
 import { HouseholdContext } from '@/features/household/household-provider';
+import { subscribeToTurnTrades, tradeCalls } from '@/features/trades';
 import { translateHouseGains } from '@/localization/housegains/catalog';
 import { LocaleProvider } from '@/localization/locale-context';
 import type * as ExpoConstantsModule from 'expo-constants';
@@ -50,6 +52,12 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
     setItem: jest.fn(async () => undefined),
     removeItem: jest.fn(async () => undefined),
   },
+}));
+
+jest.mock('@/features/trades', () => ({
+  ...jest.requireActual<typeof import('@/features/trades')>('@/features/trades'),
+  subscribeToTurnTrades: jest.fn(() => () => undefined),
+  tradeCalls: { requestTurnTrade: jest.fn(), respondToTurnTrade: jest.fn() },
 }));
 
 jest.mock('expo-router', () => ({
@@ -254,6 +262,64 @@ beforeEach(() => {
 
 afterEach(() => jest.useRealTimers());
 
+describe('Household participation', () => {
+  const other: Member = { ...me, id: 'other', name: 'Jo', role: 'member' };
+  const pair = { ...household, members: [me, other] };
+  it('keeps the recap off cached data, scopes the badge preference, then opens planning', async () => {
+    const stats = { assignedDue: 1, missed: 0, subtasks: 1, xp: 10 };
+    const model = fakeModel({
+      household: pair,
+      lastWeek: {
+        weekStart: '2026-11-02',
+        weekEnd: '2026-11-08',
+        members: { me: stats, other: stats },
+        topMember: null,
+        wallOfShame: null,
+      },
+    });
+    const view = await renderApp({ ...model, lastWeekUnconfirmed: true });
+    await fireEvent.press(await findByTestId(view, 'housegains.dock.arcade.ranks'));
+    expect(view.queryByTestId('housegains.weekly.recap.content')).toBeNull();
+    await view.rerender(appTree(model));
+    expect(await findByTestId(view, 'housegains.weekly.recap.achievement.badge')).toBeTruthy();
+    await fireEvent.press(view.getByTestId('housegains.weekly.recap.achievement.opt-out'));
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+      JSON.stringify(['housegains.weekly.hideBadge', 'home', 'me']),
+      '1',
+    );
+    expect(view.queryByTestId('housegains.weekly.recap.achievement.badge')).toBeNull();
+    await fireEvent.press(view.getByTestId('housegains.weekly.recap.plan.adjust'));
+    expect(await findByTestId(view, 'housegains.chores')).toBeTruthy();
+  });
+  it('routes an incoming turn to the correct household and recipient from Today', async () => {
+    const request = {
+      id: 'turn',
+      instanceId: instance.id,
+      fromUid: 'me',
+      toUid: 'other',
+      createdAt: NOW,
+      expiresAt: DUE_AT,
+      status: 'pending' as const,
+    };
+    const stop = jest.fn();
+    jest.mocked(subscribeToTurnTrades).mockImplementationOnce((_hid, _uid, next) => {
+      next([request]);
+      return stop;
+    });
+    const view = await renderApp(fakeModel({ household: pair, currentMember: other }));
+    await fireEvent.press(await findByTestId(view, 'housegains.trades.toggle'));
+    expect(view.getByTestId('housegains.tradeTurn.chore')).toHaveTextContent('Kitchen Blitz');
+    await fireEvent.press(view.getByTestId('housegains.tradeTurn.accept'));
+    expect(tradeCalls.respondToTurnTrade).toHaveBeenCalledWith({
+      householdId: 'home',
+      tradeId: 'turn',
+      decision: 'accept',
+    });
+    await fireEvent.press(view.getByTestId('housegains.dock.arcade.ranks'));
+    expect(stop).toHaveBeenCalled();
+  });
+});
+
 describe('Settings account deletion help', () => {
   it.each([
     ['en-US', 'Delete your HouseGains account', 'Delete in the app', 'Delete by email'],
@@ -422,6 +488,20 @@ describe('HouseGains invitations', () => {
     expect(view.getByTestId(/^housegains\.dashboard\.chore\.catalog-kitchen-blitz:/)).toBeTruthy();
   });
 
+  test('a malformed invite opens an empty editable code and never submits the visible prefix', async () => {
+    mockRouteParams = { code: 'HG7K2P-extra' };
+    const joinHousehold = jest.fn();
+    const view = await renderApp(fakeModel({ ...joinModel, joinHousehold }));
+    const input = await findByTestId(view, 'housegains.join.codeInput');
+    expect(input).toHaveDisplayValue('');
+    expect(view.getByTestId('housegains.join.error')).toBeTruthy();
+    expect(view.getByTestId('housegains.join.submit')).toBeDisabled();
+    await fireEvent.changeText(input, 'CD2345');
+    expect(view.queryByTestId('housegains.join.error')).toBeNull();
+    await fireEvent.press(view.getByTestId('housegains.join.submit'));
+    expect(joinHousehold.mock.calls).toEqual([['CD2345']]);
+  });
+
   test('Sticker Pop uses readable text for join and scanner errors', async () => {
     mockThemeId = 'sticker';
     mockRouteParams = { code: 'HG7K2P' };
@@ -544,6 +624,76 @@ describe('HouseGains invitations', () => {
 });
 
 describe('completion navigation follows the committed status', () => {
+  test.each(['local', 'remote'])(
+    'a %s undo cannot trigger a late finish screen',
+    async (source) => {
+      let resolve!: () => void;
+      const delayed = new Promise<void>((done) => {
+        resolve = done;
+      });
+      const step = instance.subtasks[0];
+      const second = instance.subtasks[1];
+      const other = { ...me, id: 'other', name: 'Jo', role: 'member' as const };
+      const shown: Instance = {
+        ...instance,
+        subtasks: [step, second],
+        status: 'partial',
+        completions: [
+          {
+            id: 'earlier',
+            instanceId: instance.id,
+            subtaskId: second.id,
+            memberId: other.id,
+            xp: second.xp,
+            completedAt: NOW,
+            isAssist: false,
+          },
+        ],
+      };
+      const model = fakeModel({
+        household: { ...household, members: [me, other] },
+        instances: [shown],
+        completeSubtask: async () => {
+          await delayed;
+          return { completionId: 'first', status: 'done', celebrations: [] };
+        },
+        undoSubtask: jest.fn(async () => {}),
+      });
+      const view = await renderApp(model);
+      await fireEvent.press(await findByTestId(view, 'housegains.dashboard.chore.' + shown.id));
+      await fireEvent.press(await findByTestId(view, 'housegains.choreDetail.done.' + step.id));
+      const finished: Instance = {
+        ...shown,
+        status: 'done',
+        completions: [
+          ...shown.completions,
+          {
+            id: 'first',
+            instanceId: shown.id,
+            subtaskId: step.id,
+            memberId: me.id,
+            xp: step.xp,
+            completedAt: NOW,
+            isAssist: false,
+          },
+        ],
+      };
+      await view.rerender(appTree({ ...model, instances: [finished] }));
+      if (source === 'local') {
+        await fireEvent.press(await findByTestId(view, 'housegains.choreDetail.undo.' + step.id));
+        expect(model.undoSubtask).toHaveBeenCalledWith(shown.id, step.id);
+        await view.rerender(appTree(model));
+      } else {
+        const reverted = { ...shown, completions: finished.completions.slice(1) };
+        await view.rerender(appTree({ ...model, instances: [reverted] }));
+        expect(model.undoSubtask).not.toHaveBeenCalled();
+      }
+      await act(async () => resolve());
+      expect(view.getByTestId('housegains.choreDetail')).toBeTruthy();
+      expect(view.queryByTestId('housegains.celebration.pendingBack')).toBeNull();
+    },
+  );
+
   test.each([
     [1, 'done'],
     [2, 'partial'],

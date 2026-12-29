@@ -31,7 +31,7 @@ import {
 } from './domain/standings';
 import { pushToMembers } from './notify';
 import { gamiWeekClosedHook, gamiWeekProcessed } from './gamification/week-close';
-import { generateChoreInstancesFor } from './store';
+import { expireDueTurnTrades, generateChoreInstancesFor } from './store';
 
 // Scheduled work: instance generation, overdue closing, "your turn" reminders,
 // weekly standings (Part B) and dispute expiry (Part A2).
@@ -450,6 +450,11 @@ async function closeHouseholdWeek(household: QueryDocumentSnapshot, now: Date): 
 
   // Disputes expire every run, whether or not a week closed this hour.
   await step('expire disputes', () => expireDisputes(household.ref, now));
+  // Trade requests use their instance deadline as the source of truth. This hourly cleanup is
+  // only a storage tidy-up; respondToTurnTrade also rejects an expired request immediately.
+  await step('expire turn trades', async () => {
+    await expireDueTurnTrades(household.id, now);
+  });
 }
 
 /**
