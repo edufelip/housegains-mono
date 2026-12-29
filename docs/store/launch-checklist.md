@@ -1,13 +1,13 @@
-# HouseGains launch record · 28 December 2026
+# HouseGains launch record · 29 December 2026
 
 ## Store preparation
 
-1. Launch recommendation is Brazil first, Portuguese (Brazil), Productivity, free, no advertising or purchases. Use an adult audience if creative and intended use remain focused on adult couples and roommates. Answer the content questionnaire independently. Disclose user interaction and private user-generated content. Review EU/UK trader status for the entire developer account with the owner. No owner declaration has been submitted.
-2. Play shows production inactive and internal build 23 active for com.housegains.app. Complete privacy, restricted access, ads, rating, audience, Data safety, government, financial features, health, trader status, category, contact and listing tasks. Check production eligibility again after setup. Do not count internal testing as a closed test.
+1. Target a worldwide launch in every supported country and region on the App Store and Google Play. Keep HouseGains free in Productivity, with no ads or purchases. The intended audience includes teens aged 13 and older and adults. Disclose household interaction and private user-generated content. Leave rating and trader declarations to the owner.
+2. Keep testing internal until release approval. Verify the saved territories separately in App Store Connect and Google Play production settings. Record excluded regions and the reason for each. Check local requirements and free pricing across storefronts, including countries without a localized listing. Complete privacy, restricted access, ads, rating, audience, Data safety, government, financial features, health, trader status, category, contact and listing tasks. Check production eligibility again after setup. Do not count internal testing as a closed test.
 3. Supply a working email login to the reviewers through the private console fields. Keep credentials out of source control. Verify login and a second household member before review. Use a separate disposable pair for account deletion.
 4. Compare the existing six-language listing with the signed builds. Capture the shared kitchen, invitation with fictional data, and confirmed finish in each language. Test the two opening messages about shared credit and the next step. Use the current public privacy, support, terms and deletion links from the listing.
 5. Check the exact signed pair on three themes and six languages per platform. Record sign-in, QR, cold/warm link, corrected code, concurrent save, lost response, helper XP, undo and reversal, midnight and week boundary, opt-out, moderation, leaving, deletion, screen readers, reduced motion and dark mode. Hold a platform for missing critical evidence or high-severity defects. Confirm a symbolicated test crash, budget alert and mailbox delivery.
-6. After review and release approval, install from both public storefronts in Brazil. Check the production identity, invite, two-person credit, reminders and crash reporting before promoting installation.
+6. After review and release approval, compare each store's actual availability with the worldwide target. Test public installs on both platforms in Brazil and other regions, including a storefront that uses the default listing language. Check the production identity, invite, two-person credit, reminders and crash reporting before promoting installation.
 
 ## Preliminary name screening · ET-576
 
