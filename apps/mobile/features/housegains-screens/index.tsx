@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Button, Card, Label, Screen, StatePanel } from '@/components/housegains/ui';
 import { ArcadeDashboard, SoftDashboard, StickerDashboard } from '@/components/housegains/variants';
@@ -161,6 +161,23 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
   // A snapshot can expose Undo before the callable returns. Leaving detail or
   // undoing a step invalidates any outstanding finish navigation from that view.
   const completionGeneration = useRef(0);
+  const detail =
+    screen?.name === 'chore-detail'
+      ? data.instances.find(({ id }) => id === screen.instanceId)
+      : undefined;
+  // A housemate can also undo remotely while our finish response is in flight.
+  // Only invalidate a previously observed finish, since a callable can arrive
+  // before the first snapshot that contains its receipt.
+  const observedFinish =
+    detail?.status === 'done'
+      ? JSON.stringify([detail.id, detail.completions.map(({ id }) => id).sort()])
+      : null;
+  useLayoutEffect(() => {
+    if (!observedFinish) return;
+    return () => {
+      completionGeneration.current += 1;
+    };
+  }, [observedFinish]);
   const go = (next: HouseGainsScreen) => {
     completionGeneration.current += 1;
     setActionError(false);

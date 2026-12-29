@@ -624,47 +624,75 @@ describe('HouseGains invitations', () => {
 });
 
 describe('completion navigation follows the committed status', () => {
-  test('an undone receipt cannot trigger a late finish screen', async () => {
-    let resolve!: () => void;
-    const delayed = new Promise<void>((done) => {
-      resolve = done;
-    });
-    const step = instance.subtasks[0];
-    const shown = { ...instance, subtasks: [step] };
-    const model = fakeModel({
-      instances: [shown],
-      completeSubtask: async () => {
-        await delayed;
-        return { completionId: 'first', status: 'done', celebrations: [] };
-      },
-      undoSubtask: jest.fn(async () => {}),
-    });
-    const view = await renderApp(model);
-    await fireEvent.press(await findByTestId(view, 'housegains.dashboard.chore.' + shown.id));
-    await fireEvent.press(await findByTestId(view, 'housegains.choreDetail.done.' + step.id));
-    const finished: Instance = {
-      ...shown,
-      status: 'done',
-      completions: [
-        {
-          id: 'first',
-          instanceId: shown.id,
-          subtaskId: step.id,
-          memberId: me.id,
-          xp: step.xp,
-          completedAt: NOW,
-          isAssist: false,
+  test.each(['local', 'remote'])(
+    'a %s undo cannot trigger a late finish screen',
+    async (source) => {
+      let resolve!: () => void;
+      const delayed = new Promise<void>((done) => {
+        resolve = done;
+      });
+      const step = instance.subtasks[0];
+      const second = instance.subtasks[1];
+      const other = { ...me, id: 'other', name: 'Jo', role: 'member' as const };
+      const shown: Instance = {
+        ...instance,
+        subtasks: [step, second],
+        status: 'partial',
+        completions: [
+          {
+            id: 'earlier',
+            instanceId: instance.id,
+            subtaskId: second.id,
+            memberId: other.id,
+            xp: second.xp,
+            completedAt: NOW,
+            isAssist: false,
+          },
+        ],
+      };
+      const model = fakeModel({
+        household: { ...household, members: [me, other] },
+        instances: [shown],
+        completeSubtask: async () => {
+          await delayed;
+          return { completionId: 'first', status: 'done', celebrations: [] };
         },
-      ],
-    };
-    await view.rerender(appTree({ ...model, instances: [finished] }));
-    await fireEvent.press(await findByTestId(view, 'housegains.choreDetail.undo.' + step.id));
-    expect(model.undoSubtask).toHaveBeenCalledWith(shown.id, step.id);
-    await view.rerender(appTree(model));
-    await act(async () => resolve());
-    expect(view.getByTestId('housegains.choreDetail')).toBeTruthy();
-    expect(view.queryByTestId('housegains.celebration.pendingBack')).toBeNull();
-  });
+        undoSubtask: jest.fn(async () => {}),
+      });
+      const view = await renderApp(model);
+      await fireEvent.press(await findByTestId(view, 'housegains.dashboard.chore.' + shown.id));
+      await fireEvent.press(await findByTestId(view, 'housegains.choreDetail.done.' + step.id));
+      const finished: Instance = {
+        ...shown,
+        status: 'done',
+        completions: [
+          ...shown.completions,
+          {
+            id: 'first',
+            instanceId: shown.id,
+            subtaskId: step.id,
+            memberId: me.id,
+            xp: step.xp,
+            completedAt: NOW,
+            isAssist: false,
+          },
+        ],
+      };
+      await view.rerender(appTree({ ...model, instances: [finished] }));
+      if (source === 'local') {
+        await fireEvent.press(await findByTestId(view, 'housegains.choreDetail.undo.' + step.id));
+        expect(model.undoSubtask).toHaveBeenCalledWith(shown.id, step.id);
+        await view.rerender(appTree(model));
+      } else {
+        const reverted = { ...shown, completions: finished.completions.slice(1) };
+        await view.rerender(appTree({ ...model, instances: [reverted] }));
+        expect(model.undoSubtask).not.toHaveBeenCalled();
+      }
+      await act(async () => resolve());
+      expect(view.getByTestId('housegains.choreDetail')).toBeTruthy();
+      expect(view.queryByTestId('housegains.celebration.pendingBack')).toBeNull();
+    },
+  );
 
   test.each([
     [1, 'done'],
