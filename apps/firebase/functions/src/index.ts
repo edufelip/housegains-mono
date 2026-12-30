@@ -30,9 +30,12 @@ const REGION = 'us-central1';
 setGlobalOptions({ maxInstances: 10 });
 
 /** Requires sign-in, then maps DomainError to the HttpsError codes the contract names. */
-function callable(handler: (uid: string, data: unknown) => Promise<unknown>) {
+function callable(handler: (uid: string, data: unknown) => Promise<unknown>, moderatorOnly = false) {
   return onCall({ region: REGION }, async (request: CallableRequest<unknown>) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
+    if (moderatorOnly && request.auth.token.contentModerator !== true) {
+      throw new HttpsError('permission-denied', 'Content moderation access required.');
+    }
     try {
       return await handler(request.auth.uid, request.data);
     } catch (error) {
@@ -61,6 +64,9 @@ export const finishSetup = callable(store.finishSetup);
 export const postCompletion = callable(store.postCompletion);
 export const leaveHousehold = callable(store.leaveHousehold);
 export const removeMember = callable(store.removeMember);
+export const setMemberBlocked = callable(store.setMemberBlocked);
+export const listContentReports = callable(store.listContentReports, true);
+export const resolveContentReport = callable(store.resolveContentReport, true);
 export const reportContent = callable(store.reportContent);
 export const deleteAccount = callable((uid) => store.deleteAccount(uid));
 export const ackCelebrations = callable(store.ackCelebrations);

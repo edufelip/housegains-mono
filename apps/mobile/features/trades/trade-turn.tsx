@@ -129,9 +129,12 @@ export function TradeTurn({
   const visibleTrade = confirmedTrade ?? trade;
   const recipientExclusions = useMemo(() => {
     const excluded = new Set(excludedRecipientIds);
-    // Keep the target of the visible declined outgoing request blocked even if the parent has not
+    // Keep the target of the previous outgoing request blocked even if the parent has not
     // yet folded its history into excludedRecipientIds.
-    if (trade?.status === 'declined' && trade.fromUid === currentUserId) {
+    if (
+      (trade?.status === 'declined' || trade?.status === 'expired') &&
+      trade.fromUid === currentUserId
+    ) {
       excluded.add(trade.toUid);
     }
     return [...excluded];
@@ -140,6 +143,10 @@ export function TradeTurn({
     () => visibleRecipientMembers(members, currentUserId, instance, recipientExclusions),
     [members, currentUserId, instance, recipientExclusions],
   );
+  const selectionValid = recipients.some((member) => member.id === selectedUid);
+  useEffect(() => {
+    if (selectedUid && !selectionValid) setSelectedUid('');
+  }, [selectedUid, selectionValid]);
   const beforeDeadline = (timestampMillis(instance.dueAt) ?? 0) > currentTime;
   const requestAllowed =
     beforeDeadline &&
@@ -166,7 +173,7 @@ export function TradeTurn({
   }, [visibleTrade, instance.dueAt, now]);
 
   const runRequest = async () => {
-    if (!onRequest || !selectedUid || !requestAllowed || busy) return;
+    if (!onRequest || !selectionValid || !requestAllowed || busy) return;
     const input: RequestTurnTradeInput = {
       householdId,
       instanceId: instance.id,
@@ -216,8 +223,7 @@ export function TradeTurn({
   const hasOtherMember = recipients.length > 0;
   const unavailable =
     !beforeDeadline || !isAssignedToCurrentUser || instance.assigneeIds.length !== 1;
-  const showRequestForm =
-    !visibleTrade || (visibleStatus === 'declined' && requestAllowed && !unavailable);
+  const showRequestForm = requestAllowed && !unavailable;
 
   const requestForm = (
     <View style={{ gap: tokens.spacing.sm }} testID={`${testID}.requestForm`}>
@@ -256,7 +262,7 @@ export function TradeTurn({
         })}
       </View>
       <Button
-        disabled={!selectedUid || busy !== null || !onRequest}
+        disabled={!selectionValid || busy !== null || !onRequest}
         onPress={() => void runRequest()}
         testID={`${testID}.request`}
         title={busy === 'request' ? copy.requestPending : copy.request}
@@ -329,7 +335,7 @@ export function TradeTurn({
               />
             </View>
           ) : null}
-          {visibleStatus === 'declined' && showRequestForm ? (
+          {showRequestForm ? (
             hasOtherMember ? (
               requestForm
             ) : (

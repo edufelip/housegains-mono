@@ -30,7 +30,10 @@ export function canRequestTurnTrade(
 ): boolean {
   if (!instanceId || assigneeIds.length !== 1 || assigneeIds[0] !== currentUserId) return false;
   if (!trade) return true;
-  return trade.status === 'declined' && (timestampMillis(trade.expiresAt) ?? 0) > tradeNow(now);
+  return (
+    (trade.status === 'declined' || trade.status === 'expired') &&
+    (timestampMillis(trade.expiresAt) ?? 0) > tradeNow(now)
+  );
 }
 
 export function isIncomingTrade(trade: TurnTrade, currentUserId: string): boolean {

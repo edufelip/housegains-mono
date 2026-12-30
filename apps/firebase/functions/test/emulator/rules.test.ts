@@ -242,3 +242,16 @@ describe('gamification access (contract C3, C1)', () => {
     await assertFails(getDocs(collection(alice, 'gamification/alerts/items')));
   });
 });
+
+it('keeps block lists owner-readable and server-written, even for moderators', async () => {
+  const path = 'users/alice/private/blocks';
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), path), { uids: ['bob'] }));
+  const owner = env.authenticatedContext('alice').firestore();
+  await assertSucceeds(getDoc(doc(owner, path)));
+  await assertFails(updateDoc(doc(owner, path), { uids: [] }));
+  await assertFails(deleteDoc(doc(owner, path)));
+  for (const ctx of [env.unauthenticatedContext(), env.authenticatedContext('bob'), env.authenticatedContext('mod', { contentModerator: true })]) {
+    await assertFails(getDoc(doc(ctx.firestore(), path)));
+    await assertFails(getDoc(doc(ctx.firestore(), 'reports/r1')));
+  }
+});

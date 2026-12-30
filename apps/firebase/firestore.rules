@@ -31,6 +31,11 @@ service cloud.firestore {
         && request.resource.data.remindersEnabled is bool;
       allow delete: if false;
 
+      match /private/blocks {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow write: if false;
+      }
+
       // Gamification celebrations the server queued while the app was away (contract C3).
       // Owner reads; only the ackCelebrations callable marks rows seen.
       match /inbox/{id} {

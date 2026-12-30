@@ -568,3 +568,9 @@ Decisions taken while wiring the engine (`functions/src/gamification/*`), where 
   read the household subcollections (organizer, organizerLedger, events, weeks, ...); nobody writes any of it from the
   client; `gamification/**` has no client access.
 
+
+### Abuse reports and personal blocks
+
+The [private member blocks and abuse reports contract](firebase-contract.md#private-member-blocks-and-abuse-reports)
+covers these separate operations. Neither the gamification admin claim nor household dispute
+authority permits review of abuse reports. Personal blocks have no effect on points or verdicts.

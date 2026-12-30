@@ -1,4 +1,11 @@
 export const accountFrFR: Record<string, string> = {
+  'housegains.account.blocks.block': 'Bloquer',
+  'housegains.account.blocks.unblock': 'Débloquer',
+  'housegains.account.blocks.title': 'Personnes bloquées',
+  'housegains.account.blocks.empty': 'Aucune personne bloquée',
+  'housegains.account.blocks.former': 'Ancien membre',
+  'housegains.account.blocks.scope':
+    'Le blocage empêche les demandes d’échange de tour dans les deux sens et annule celles en attente. Les tâches partagées et les signalements restent accessibles.',
   'housegains.account.common.cancel': 'Annuler',
   'housegains.account.common.close': 'Fermer',
   'housegains.account.section.account': 'Compte',

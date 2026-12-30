@@ -1,4 +1,11 @@
 export const accountEnUS: Record<string, string> = {
+  'housegains.account.blocks.block': 'Block',
+  'housegains.account.blocks.unblock': 'Unblock',
+  'housegains.account.blocks.title': 'Blocked users',
+  'housegains.account.blocks.empty': 'No blocked users',
+  'housegains.account.blocks.former': 'Former member',
+  'housegains.account.blocks.scope':
+    'Blocking stops private turn requests both ways and ends pending requests. Shared chores and reporting stay available.',
   'housegains.account.common.cancel': 'Cancel',
   'housegains.account.common.close': 'Close',
   'housegains.account.section.account': 'Account',

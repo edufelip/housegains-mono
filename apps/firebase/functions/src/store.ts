@@ -504,7 +504,7 @@ export async function reportContent(uid: string, raw: unknown) {
   const input = asObject(raw);
   const hid = requireId(input.householdId, 'householdId');
   const kind = requireOneOf(input.kind, 'kind', ['member', 'household', 'chore'] as const);
-  const targetId = requireId(input.targetId, 'targetId');
+  const targetId = requireSafeDocId(input.targetId, 'targetId');
   const reason = requireString(input.reason ?? '', 'reason', 0, 500);
   const hRef = householdRef(hid);
   assertMember(await hRef.get(), uid);
@@ -682,6 +682,7 @@ export async function deleteAccount(uid: string) {
   // account; organizer Zelo rows stay (contract C9).
   await db().recursiveDelete(db().doc(`wallets/${uid}`));
   await db().recursiveDelete(db().collection(`users/${uid}/inbox`));
+  await blocksRef(uid).delete();
   await userRef(uid).delete();
   try {
     await getAuth().deleteUser(uid);
@@ -692,6 +693,41 @@ export async function deleteAccount(uid: string) {
 }
 
 // ---- One-day turn trades ------------------------------------------------------
+
+const blocksRef = (uid: string) => userRef(uid).collection('private').doc('blocks');
+
+async function assertTradeAllowed(tx: Transaction, a: string, b: string) {
+  const [first, second] = await tx.getAll(blocksRef(a), blocksRef(b));
+  if (sortedIds(first.get('uids')).includes(b) || sortedIds(second.get('uids')).includes(a)) {
+    fail('permission-denied', 'Turn request unavailable.');
+  }
+}
+
+export async function setMemberBlocked(uid: string, raw: unknown) {
+  const input = asObject(raw);
+  const target = requireSafeDocId(input.targetUid, 'targetUid');
+  const blocked = input.blocked;
+  if (target === uid || typeof blocked !== 'boolean') fail('invalid-argument', 'Invalid block.');
+  return db().runTransaction(async (tx) => {
+    const profile = await tx.get(userRef(uid));
+    if (!profile.exists || profile.get('deleting')) fail('failed-precondition', 'Profile unavailable.');
+    if (blocked) {
+      const home = householdRef(requireSafeDocId(input.householdId, 'householdId'));
+      const hh = assertMember(await tx.get(home), uid);
+      if (!hh.memberUids.includes(target)) fail('permission-denied', 'Member unavailable.');
+      // Read both directions before writing. Concurrent requests also read both block lists.
+      const trades = home.collection('turnTrades');
+      const directions = await Promise.all([uid, target].map((from) =>
+        tx.get(trades.where('fromUid', '==', from).where('toUid', '==', from === uid ? target : uid)
+          .where('status', '==', 'pending'))));
+      for (const rows of directions) {
+        for (const row of rows.docs) tx.update(row.ref, { status: 'expired', updatedAt: FieldValue.serverTimestamp() });
+      }
+    }
+    tx.set(blocksRef(uid), { uids: blocked ? FieldValue.arrayUnion(target) : FieldValue.arrayRemove(target) }, { merge: true });
+    return { blocked };
+  });
+}
 
 /**
  * Requests a consent-based swap on exactly one generated instance. The chore definition and
@@ -714,6 +750,7 @@ export async function requestTurnTrade(uid: string, raw: unknown) {
       fail('permission-denied', 'The requested person is not a household member.');
     }
 
+    await assertTradeAllowed(tx, uid, toUid);
     const sourceMember = await tx.get(hRef.collection('members').doc(uid));
     const targetMember = await tx.get(hRef.collection('members').doc(toUid));
     const sourceMemberJoinedAt = sourceMember.get('joinedAt');
@@ -850,6 +887,7 @@ export async function respondToTurnTrade(uid: string, raw: unknown) {
       fail('failed-precondition', 'This turn trade has already ended.');
     }
 
+    await assertTradeAllowed(tx, uid, requireSafeDocId(tradeData.fromUid, 'fromUid'));
     const instanceId = requireSafeDocId(tradeData.instanceId, 'instanceId');
     const choreId = requireSafeDocId(tradeData.choreId, 'choreId');
     const fromMember = await tx.get(hRef.collection('members').doc(requireSafeDocId(tradeData.fromUid, 'fromUid')));
@@ -2257,4 +2295,55 @@ export async function setAwayWeeks(uid: string, raw: unknown) {
     return all;
   });
   return { weekStarts };
+}
+
+
+// Include legacy reports without a status. A repeat submission replaces the document,
+// so resolution must match the exact version reviewed.
+const reportVersion = (snap: DocumentSnapshot) => `${snap.updateTime!.seconds}.${snap.updateTime!.nanoseconds}`;
+
+// Legacy document ids embed the reporter uid. Use a timestamp bucket plus a digest
+// for both pagination and review, including when two submissions share a millisecond.
+function reportHandle(row: DocumentSnapshot) {
+  const time = row.get('createdAt') as Timestamp;
+  return `${time.toMillis()}-${createHash('sha256').update(row.id).digest('hex')}`;
+}
+
+async function findReport(handle: unknown) {
+  if (typeof handle !== 'string' || !/^\d{1,14}-[a-f0-9]{64}$/.test(handle)) {
+    fail('invalid-argument', 'Invalid report reference.');
+  }
+  const time = Timestamp.fromMillis(Number(handle.split('-')[0]));
+  const bucket = await db().collection('reports').where('createdAt', '==', time).get();
+  const row = bucket.docs.find(doc => reportHandle(doc) === handle);
+  if (!row) fail('failed-precondition', 'Refresh reports.');
+  return row;
+}
+
+export async function listContentReports(_uid: string, raw: unknown) {
+  const { after } = asObject(raw);
+  const query = db().collection('reports').orderBy('createdAt').limit(50);
+  const rows = await (after === undefined ? query : query.startAfter(await findReport(after))).get();
+  return {
+    reports: rows.docs.filter(row => !row.get('resolution')).map(row => {
+      const { householdId, kind, targetId, reason, createdAt } = row.data();
+      return { reportId: reportHandle(row), version: reportVersion(row), householdId, kind, targetId, reason, createdAt: createdAt.toMillis() };
+    }),
+    next: rows.size === 50 ? reportHandle(rows.docs[49]) : null,
+  };
+}
+
+export async function resolveContentReport(uid: string, raw: unknown) {
+  const input = asObject(raw);
+  const { ref } = await findReport(input.reportId);
+  const outcome = requireOneOf(input.outcome, 'outcome', ['dismissed', 'action_taken'] as const);
+  return db().runTransaction(async tx => {
+    const row = await tx.get(ref);
+    if (!row.exists) fail('not-found', 'Report unavailable.');
+    if (row.get('resolution') || reportVersion(row) !== input.version) fail('failed-precondition', 'Refresh reports.');
+    const resolution = { outcome, by: uid, at: FieldValue.serverTimestamp() };
+    tx.update(ref, { resolution });
+    tx.create(ref.collection('resolutions').doc(), { ...resolution, version: input.version });
+    return { outcome };
+  });
 }

@@ -1576,3 +1576,14 @@ The active HouseGains app supports Portuguese, Spanish, French, German and Itali
 | `housegains.rating.rateA11y` | Rating: Today banner | rate button a11y | Rate HouseGains in the store | Avaliar o HouseGains na loja | Valorar HouseGains en la tienda | Noter HouseGains sur le store | HouseGains im Store bewerten | Valuta HouseGains sullo store | Rate-the-app banner (BR-413 rule 29). No reward wording. |
 | `housegains.rating.notNow` | Rating: Today banner | not now button | Not now | Agora não | Ahora no | Pas maintenant | Jetzt nicht | Non ora | Rate-the-app banner (BR-413 rule 29). No reward wording. |
 | `housegains.rating.notNowA11y` | Rating: Today banner | not now button a11y | Not now, ask again in two weeks | Agora não, perguntar de novo em duas semanas | Ahora no, volver a preguntar dentro de dos semanas | Pas maintenant, redemander dans deux semaines | Jetzt nicht, in zwei Wochen erneut fragen | Non ora, richiedi tra due settimane | Rate-the-app banner (BR-413 rule 29). No reward wording. |
+
+## Settings · individual blocking
+
+| Key | en-US | pt-BR | es-ES | fr-FR | de-DE | it-IT |
+| --- | --- | --- | --- | --- | --- | --- |
+| `housegains.account.blocks.block` | Block | Bloquear | Bloquear | Bloquer | Blockieren | Blocca |
+| `housegains.account.blocks.empty` | No blocked users | Ninguém bloqueado | No hay personas bloqueadas | Aucune personne bloquée | Niemand blockiert | Nessuna persona bloccata |
+| `housegains.account.blocks.former` | Former member | Ex-integrante | Antiguo miembro | Ancien membre | Ehemaliges Mitglied | Ex membro |
+| `housegains.account.blocks.scope` | Blocking stops private turn requests both ways and ends pending requests. Shared chores and reporting stay available. | O bloqueio impede pedidos de troca nos dois sentidos e encerra os pendentes. As tarefas compartilhadas e as denúncias continuam disponíveis. | El bloqueo impide solicitar cambios de turno en ambos sentidos y cancela las solicitudes pendientes. Puedes seguir compartiendo tareas y denunciando. | Le blocage empêche les demandes d’échange de tour dans les deux sens et annule celles en attente. Les tâches partagées et les signalements restent accessibles. | Das Blockieren verhindert Tauschanfragen in beide Richtungen und beendet offene Anfragen. Gemeinsame Aufgaben und Meldungen bleiben verfügbar. | Il blocco impedisce le richieste di cambio turno in entrambe le direzioni e annulla quelle in sospeso. Le attività condivise e le segnalazioni restano disponibili. |
+| `housegains.account.blocks.title` | Blocked users | Pessoas bloqueadas | Personas bloqueadas | Personnes bloquées | Blockierte Personen | Persone bloccate |
+| `housegains.account.blocks.unblock` | Unblock | Desbloquear | Desbloquear | Débloquer | Freigeben | Sblocca |

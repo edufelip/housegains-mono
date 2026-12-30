@@ -18,7 +18,7 @@ import {
 const AUTH_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST;
 
 /** A user whose ID token carries `admin: true` (the claim is set, then a fresh token is minted). */
-async function adminUser(label: string): Promise<TestUser> {
+async function adminUser(label: string, claims: Record<string, boolean> = { admin: true }): Promise<TestUser> {
   const email = `${label}-${randomUUID()}@example.test`;
   const password = 'correct-horse-battery';
   const base = `http://${AUTH_HOST}/identitytoolkit.googleapis.com/v1/accounts`;
@@ -29,7 +29,7 @@ async function adminUser(label: string): Promise<TestUser> {
       body: JSON.stringify(body),
     })).json()) as { localId: string; idToken: string };
   const created = await post('signUp', { email, password, returnSecureToken: true });
-  await adminAuth().setCustomUserClaims(created.localId, { admin: true });
+  await adminAuth().setCustomUserClaims(created.localId, claims);
   const signedIn = await post('signInWithPassword', { email, password, returnSecureToken: true });
   return { uid: signedIn.localId, token: signedIn.idToken };
 }
@@ -516,4 +516,26 @@ describe('backfill level floors', () => {
     expect((await members.doc(member.uid).get()).data()).toMatchObject({ levelFloor: 1, xpPeak: 0 });
     expect((await auditRows('members.backfillLevelFloors')).length).toBe(4);
   });
+});
+
+it('restricts legacy report review and versioned resolution to content moderators', async () => {
+  const mod = await adminUser('moderator', { contentModerator: true });
+  const admin = await adminUser('unrelated-admin');
+  const ref = adminDb().collection('reports').doc('private_member_' + randomUUID());
+  await ref.set({ reporterUid: 'private', kind: 'member', targetId: mod.uid, householdId: 'home', reason: 'spam', createdAt: Timestamp.fromMillis(1) });
+  for (const name of ['listContentReports', 'resolveContentReport']) {
+    await expectError(name, null, {}, 'unauthenticated');
+    await expectError(name, admin.token, {}, 'permission-denied');
+  }
+  const read = async () => (await must('listContentReports', mod.token, {})).reports.find((r: any) => r.targetId === mod.uid);
+  const row = await read();
+  expect(row.reason).toBe('spam');
+  expect(row.reporterUid).toBeUndefined();
+  expect(row.reportId).not.toContain('private');
+  const resolve = { reportId: row.reportId, version: row.version, outcome: 'dismissed' };
+  await ref.update({ reason: 'new evidence' });
+  await expectError('resolveContentReport', mod.token, resolve, 'failed-precondition');
+  await must('resolveContentReport', mod.token, { ...resolve, version: (await read()).version });
+  expect((await ref.get()).get('resolution.by')).toBe(mod.uid);
+  expect(await read()).toBeUndefined();
 });

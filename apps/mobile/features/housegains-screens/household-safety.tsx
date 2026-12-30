@@ -9,7 +9,9 @@ import {
   type ReportKind,
   type ReportReason,
 } from '@/features/account/account-rules';
+import { useBlocks } from '@/features/account/use-blocks';
 import { useAppearance } from '@/features/appearance';
+import { callFunction } from '@/features/firebase';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 import { ConfirmSheet, type ConfirmRequest } from './moderation-screens';
 import { MemberBadge } from './screen-elements';
@@ -38,6 +40,22 @@ export function HouseholdPeopleSection({
   const [roleChange, setRoleChange] = useState<{ member: Member; role: 'admin' | 'member' } | null>(
     null,
   );
+  const blocks = useBlocks(currentMember.id);
+  const changeBlock = (targetUid: string, blocked: boolean, name: string) => {
+    const label = t(
+      blocked ? 'housegains.account.blocks.block' : 'housegains.account.blocks.unblock',
+    );
+    Alert.alert(label + ' · ' + name, t('housegains.account.blocks.scope'), [
+      { text: t('housegains.account.common.cancel'), style: 'cancel' },
+      {
+        text: label,
+        onPress: () =>
+          void run(() =>
+            callFunction('setMemberBlocked', { householdId: household.id, targetUid, blocked }),
+          ),
+      },
+    ]);
+  };
   const isCreator = currentMember.role === 'creator';
   const isLastMember = household.members.length <= 1;
 
@@ -125,7 +143,7 @@ export function HouseholdPeopleSection({
         return (
           <View
             key={member.id}
-            style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}
+            style={{ alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}
             testID={`housegains.members.${member.id}`}
           >
             <MemberBadge
@@ -134,12 +152,21 @@ export function HouseholdPeopleSection({
               initials={member.initials}
               size={38}
             />
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: '65%' }}>
               <Label style={{ fontWeight: '700' }}>
                 {isSelf ? t('housegains.screens.dashboard.you') : member.name}
               </Label>
               <Label variant="caption">{t(`housegains.screens.common.role.${member.role}`)}</Label>
             </View>
+            {!isSelf && blocks.ids && !blocks.ids.includes(member.id) ? (
+              <Button
+                disabled={busy}
+                variant="outline"
+                title={t('housegains.account.blocks.block')}
+                testID={`housegains.members.block.${member.id}`}
+                onPress={() => changeBlock(member.id, true, member.name)}
+              />
+            ) : null}
             {isCreator && !isSelf ? (
               <Button
                 disabled={busy}
@@ -179,6 +206,33 @@ export function HouseholdPeopleSection({
           </View>
         );
       })}
+      <Label variant="heading">{t('housegains.account.blocks.title')}</Label>
+      <Label variant="caption">{t('housegains.account.blocks.scope')}</Label>
+      {blocks.failed ? (
+        <Button title={t('housegains.screens.common.retry')} onPress={blocks.reload} />
+      ) : !blocks.ids ? (
+        <Label>{t('housegains.screens.common.loading')}</Label>
+      ) : !blocks.ids.length ? (
+        <Label>{t('housegains.account.blocks.empty')}</Label>
+      ) : (
+        blocks.ids.map((id) => {
+          const name =
+            household.members.find((m) => m.id === id)?.name ??
+            t('housegains.account.blocks.former') + ' · ' + id.slice(-4);
+          return (
+            <View key={id}>
+              <Label>{name}</Label>
+              <Button
+                disabled={busy}
+                variant="outline"
+                title={t('housegains.account.blocks.unblock')}
+                testID={`housegains.members.unblock.${id}`}
+                onPress={() => changeBlock(id, false, name)}
+              />
+            </View>
+          );
+        })
+      )}
       {error ? (
         <Label style={{ color: tokens.danger }} testID="housegains.household.error">
           {error}
