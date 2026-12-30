@@ -1,18 +1,33 @@
-name: HouseGains production candidate
+name: Release to Play Store and TestFlight
+run-name: ${{ inputs.variant }} ${{ inputs.platform }} build ${{ inputs.build_number }} · ${{ inputs.upload && 'upload' || 'artifacts only' }}
+
 on:
   workflow_dispatch:
     inputs:
+      variant:
+        description: App variant (production requires main)
+        type: choice
+        options: [prod, dev]
+        default: prod
+        required: true
       platform:
         description: Destination for this signed candidate
         type: choice
-        options: [android, ios]
+        options: [both, android, ios]
+        default: both
         required: true
       build_number:
         description: Unused positive store build number
         type: string
         required: true
+      play_release:
+        description: Google Play destination when uploading Android (production starts a full release)
+        type: choice
+        options: [internal-draft, internal, production]
+        default: internal-draft
+        required: true
       upload:
-        description: Upload to TestFlight or Play internal draft after verification
+        description: Upload to the selected Play destination and/or TestFlight after verification
         type: boolean
         default: false
 
@@ -20,30 +35,71 @@ permissions:
   contents: read
 
 concurrency:
-  group: production-candidate-${{ inputs.platform }}
+  group: store-release-${{ inputs.variant }}
   cancel-in-progress: false
 
 env:
-  APP_VARIANT: prod
+  APP_VARIANT: ${{ inputs.variant }}
+  EXPO_PUBLIC_ENV: ${{ inputs.variant }}
+  EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ inputs.variant == 'dev' && vars.EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID || '' }}
   EXPO_PUBLIC_USE_FIREBASE_EMULATORS: '0'
   BUILD_NUMBER: ${{ inputs.build_number }}
 
 jobs:
   validate:
     runs-on: ubuntu-latest
+    outputs:
+      app_id: ${{ steps.config.outputs.app_id }}
+      app_name: ${{ steps.config.outputs.app_name }}
+      flavor: ${{ steps.config.outputs.flavor }}
+      play_track: ${{ steps.config.outputs.play_track }}
+      play_status: ${{ steps.config.outputs.play_status }}
     steps:
       - name: Check release inputs
+        id: config
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          PLAY_RELEASE: ${{ inputs.play_release }}
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$PLATFORM" == both || "$PLATFORM" == android || "$PLATFORM" == ios ]]
+          case "$APP_VARIANT" in
+            prod)
+              [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "::error::Production releases require main"; exit 1; }
+              echo "app_id=com.housegains.app" >> "$GITHUB_OUTPUT"
+              echo "app_name=HouseGains" >> "$GITHUB_OUTPUT"
+              echo "flavor=production" >> "$GITHUB_OUTPUT"
+              ;;
+            dev)
+              echo "app_id=com.housegains.app.dev" >> "$GITHUB_OUTPUT"
+              echo "app_name=HouseGains Dev" >> "$GITHUB_OUTPUT"
+              echo "flavor=dev" >> "$GITHUB_OUTPUT"
+              ;;
+            *) exit 1 ;;
+          esac
           [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,9}$ ]]
           (( BUILD_NUMBER <= 2100000000 ))
-          echo "Candidate $GITHUB_SHA build $BUILD_NUMBER" >> "$GITHUB_STEP_SUMMARY"
+          case "$PLAY_RELEASE" in
+            internal-draft) track=internal; status=draft ;;
+            internal) track=internal; status=completed ;;
+            production)
+              [[ "$APP_VARIANT" == prod && "$PLATFORM" != ios ]] || { echo "::error::Play production requires an Android production build"; exit 1; }
+              track=production
+              status=completed
+              ;;
+            *) exit 1 ;;
+          esac
+          echo "play_track=$track" >> "$GITHUB_OUTPUT"
+          echo "play_status=$status" >> "$GITHUB_OUTPUT"
+          echo "Candidate $GITHUB_SHA build $BUILD_NUMBER ($APP_VARIANT, $PLATFORM)" >> "$GITHUB_STEP_SUMMARY"
 
   android:
     needs: validate
-    if: inputs.platform == 'android'
-    name: Build signed bundle
+    if: inputs.platform == 'both' || inputs.platform == 'android'
+    name: Build signed Android bundle
+    env:
+      FLAVOR: ${{ needs.validate.outputs.flavor }}
+      EXPO_PUBLIC_GOOGLE_OAUTH_ANDROID_CLIENT_ID: ${{ inputs.variant == 'dev' && vars.GOOGLE_OAUTH_ANDROID_CLIENT_ID || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -80,12 +136,12 @@ jobs:
           keyPassword=$KEYSTORE_PASSWORD
           EOF
 
-      - name: Build signed production bundle
+      - name: Build and verify signed bundle
         working-directory: apps/mobile/android
         run: |
           set -euo pipefail
-          ./gradlew bundleProductionRelease -PCI_VERSION_CODE="$BUILD_NUMBER" --no-daemon
-          set -- app/build/outputs/bundle/productionRelease/*.aab
+          ./gradlew "bundle${FLAVOR^}Release" -PCI_VERSION_CODE="$BUILD_NUMBER" --no-daemon
+          set -- app/build/outputs/bundle/"${FLAVOR}Release"/*.aab
           [[ $# == 1 && -s "$1" ]]
           jarsigner -verify "$1" | grep 'jar verified'
           keytool -printcert -jarfile "$1" | grep SHA256
@@ -93,21 +149,21 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: android-production-${{ inputs.build_number }}-${{ github.sha }}
+          name: android-${{ inputs.variant }}-${{ inputs.build_number }}-${{ github.sha }}
           if-no-files-found: error
           path: |
-            apps/mobile/android/app/build/outputs/bundle/productionRelease/*.aab
-            apps/mobile/android/app/build/outputs/mapping/productionRelease/mapping.txt
+            apps/mobile/android/app/build/outputs/bundle/${{ env.FLAVOR }}Release/*.aab
+            apps/mobile/android/app/build/outputs/mapping/${{ env.FLAVOR }}Release/mapping.txt
 
-      - name: Upload to Play (internal track)
+      - name: Upload to Play (${{ inputs.play_release }})
         if: inputs.upload
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.housegains.app
-          releaseFiles: apps/mobile/android/app/build/outputs/bundle/productionRelease/*.aab
-          track: internal
-          status: draft
+          packageName: ${{ needs.validate.outputs.app_id }}
+          releaseFiles: apps/mobile/android/app/build/outputs/bundle/${{ env.FLAVOR }}Release/*.aab
+          track: ${{ needs.validate.outputs.play_track }}
+          status: ${{ needs.validate.outputs.play_status }}
 
       - name: Remove key
         if: always()
@@ -115,14 +171,17 @@ jobs:
 
   ios:
     needs: validate
-    if: inputs.platform == 'ios'
-    name: Archive production iOS
+    if: inputs.platform == 'both' || inputs.platform == 'ios'
+    name: Archive signed iOS app
     runs-on: macos-15
     timeout-minutes: 90
     defaults:
       run:
         working-directory: apps/mobile
     env:
+      APP_ID: ${{ needs.validate.outputs.app_id }}
+      APP_NAME: ${{ needs.validate.outputs.app_name }}
+      EXPO_PUBLIC_GOOGLE_OAUTH_IOS_CLIENT_ID: ${{ inputs.variant == 'dev' && vars.GOOGLE_OAUTH_IOS_CLIENT_ID || '' }}
       ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
       TEAM_ID: L4N9Z3Z82V
@@ -182,26 +241,30 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            DEVELOPMENT_TEAM="$TEAM_ID" PRODUCT_BUNDLE_IDENTIFIER=com.housegains.app APP_DISPLAY_NAME=HouseGains FIREBASE_ENV=prod CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            DEVELOPMENT_TEAM="$TEAM_ID" PRODUCT_BUNDLE_IDENTIFIER="$APP_ID" \
+            APP_DISPLAY_NAME="$APP_NAME" FIREBASE_ENV="$APP_VARIANT" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             archive | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|\*\* ARCHIVE" || true
           grep -q "\*\* ARCHIVE SUCCEEDED \*\*" "$RUNNER_TEMP/xcodebuild.log"
 
-      - name: Verify archived build number
+      - name: Verify archived app and build number
         run: |
           set -euo pipefail
           archived_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$RUNNER_TEMP/HouseGains.xcarchive/Products/Applications/HouseGains.app/Info.plist")
           [[ "$archived_version" == "$BUILD_NUMBER" ]] || { echo "Archived build number does not match this run." >&2; exit 1; }
 
           app="$RUNNER_TEMP/HouseGains.xcarchive/Products/Applications/HouseGains.app"
-          [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" == com.housegains.app ]]
-          [[ "$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' "$app/GoogleService-Info.plist")" == com.housegains.app ]]
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" == "$APP_ID" ]]
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' "$app/GoogleService-Info.plist")" == "$APP_ID" ]]
+          for key in CFBundleDisplayName CFBundleName; do
+            [[ "$(/usr/libexec/PlistBuddy -c "Print :$key" "$app/Info.plist")" == "$APP_NAME" ]]
+          done
           codesign --verify --deep --strict "$app"
           ditto -c -k --keepParent "$RUNNER_TEMP/HouseGains.xcarchive" "$RUNNER_TEMP/HouseGains.zip"
           shasum -a 256 "$RUNNER_TEMP/HouseGains.zip" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ios-production-${{ inputs.build_number }}-${{ github.sha }}
+          name: ios-${{ inputs.variant }}-${{ inputs.build_number }}-${{ github.sha }}
           path: ${{ runner.temp }}/HouseGains.zip
           if-no-files-found: error
           retention-days: 7

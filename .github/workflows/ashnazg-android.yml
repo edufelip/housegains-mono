@@ -1,15 +1,7 @@
-name: Ashnazg Android smoke
+name: Android automated tests
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main, 'ci/*ashnazg*']
-    paths:
-      - 'apps/mobile/**'
-      - 'scripts/ashnazg/**'
-      - '.github/workflows/ashnazg-android.yml'
-      - 'bun.lock'
-      - 'package.json'
 
 permissions:
   contents: read

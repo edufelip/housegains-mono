@@ -1,14 +1,11 @@
-name: Ashnazg iOS smoke
+name: iOS automated tests
+run-name: >-
+  iOS ${{ github.repository == 'edufelip/housegains-mono' && github.ref == 'refs/heads/main' &&
+  github.actor == 'edufelip' && github.triggering_actor == 'edufelip' && 'build and UI smoke' || 'build only' }}
+  on ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'apps/mobile/**'
-      - '.github/workflows/ashnazg-ios.yml'
-      - 'bun.lock'
-      - 'package.json'
 
 permissions:
   statuses: read
@@ -19,10 +16,10 @@ concurrency:
 
 jobs:
   smoke:
+    name: iOS navigation (private simulator on main)
     if: github.repository == 'edufelip/housegains-mono' && github.ref == 'refs/heads/main' && github.actor == 'edufelip' && github.triggering_actor == 'edufelip'
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    continue-on-error: true
     steps:
       # The private host independently verifies this event and builds the exact branch tip.
       # No runner credentials, simulator assets or screenshots enter Actions.
@@ -46,3 +43,62 @@ jobs:
           done
           echo "::error::No matching iOS smoke receipt for this commit and run attempt"
           exit 1
+
+  build:
+    name: iOS simulator build
+    permissions:
+      contents: read
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcode_app="$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -n 1)"
+          [[ -n "$xcode_app" ]] || { echo "Xcode 26 is not installed on this runner." >&2; exit 1; }
+          echo "DEVELOPER_DIR=$xcode_app/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$xcode_app/Contents/Developer" xcodebuild -version
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        working-directory: .
+        run: bun install --frozen-lockfile
+
+      - uses: actions/cache@v4
+        with:
+          path: apps/mobile/ios/Pods
+          key: pods-${{ runner.os }}-${{ hashFiles('apps/mobile/ios/Podfile.lock') }}
+
+      - name: Install pods
+        working-directory: apps/mobile/ios
+        run: pod install
+
+      # Unsigned simulator build: proves the native project compiles without Apple credentials.
+      - name: Build
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -workspace ios/HouseGains.xcworkspace -scheme HouseGains \
+            -configuration Debug -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO APP_VARIANT=dev EXPO_PUBLIC_USE_FIREBASE_EMULATORS=1 \
+            build | tee "$RUNNER_TEMP/xcodebuild.log"
+          grep -q "\*\* BUILD SUCCEEDED \*\*" "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
