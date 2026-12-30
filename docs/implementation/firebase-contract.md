@@ -365,3 +365,41 @@ The appearance picker's pages come from one Firebase Remote Config parameter, `s
 and the callables above (writes). `loadDemo` and `dataMode: 'local-demo'` are removed.
 Derived values (`weeklyTotals`, `streak`) are computed client-side from `ledger` with the
 existing pure functions.
+
+## Private member blocks and abuse reports
+
+`setMemberBlocked({householdId, targetUid, blocked})` uses the signed-in UID as owner.
+A block requires two different current members of the same home. Unblocking only removes
+the caller's own entry and still works after a departure. The owner's
+`users/{uid}/private/blocks` document contains a `uids` array and is deleted with their account.
+Only that owner can read it. Clients cannot write it. No public member field or notification
+identifies who blocked whom.
+
+Both trade callables check both private lists transactionally before creating or acting on
+pending consent. Blocking atomically expires pending requests in both directions. Participant
+history keeps its existing read rules and terminal IDs stay closed. An acceptance committed
+before a block stands. Shared assignments, chores, standings, completion disputes and
+`reportContent` remain available. The other person's picker does not disclose incoming blocks.
+
+### Moderator procedure
+
+Use the authenticated Functions SDK in us-central1 with a separately authorized
+`contentModerator: true` custom claim. Household roles and the gamification admin claim confer
+no access. Direct Firestore reads and writes stay closed. No role is granted by these functions.
+
+1. Call `listContentReports({})`. Review kind, household, target, reason and creation time.
+   Follow `listContentReports({after: next})` until next is null, even on an empty page.
+   Each page scans up to 50 records including pre-feature reports. Treat free text as sensitive.
+2. Investigate under the approved moderation process. The API does not sanction accounts.
+3. Call `resolveContentReport({reportId, version, outcome})` with the returned opaque reference
+   and version. Use `dismissed` or `action_taken` after action is complete. Refresh on stale data.
+   A new submission reopens review. Server-only resolution history under
+   `reports/{id}/resolutions` retains the moderator UID, timestamp, reviewed version and outcome.
+
+### Release prerequisites
+
+After separate approval, roll out rules and Functions before the mobile client. Verify the
+authorized operator workflow with fresh credentials, then check blocking with two accounts
+on the actual release candidate, including offline recovery, all themes and large text.
+Only for that verified candidate, revisit the IARC user-interaction question and mark
+individual blocking available if confirmed. Leave existing store answers untouched until then.

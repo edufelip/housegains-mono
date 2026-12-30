@@ -316,3 +316,24 @@ describe('one-day turn trades', () => {
     expect(retried.tradeId).not.toBe(request.tradeId);
   });
 });
+
+it('expires pending consent, preserves shared work and reporting, and respects independent blocks', async () => {
+  const { source, target, creator, householdId, instanceId } = await setupTrade('blocks');
+  const request = { householdId, instanceId, toUid: target.uid };
+  const { tradeId } = await must('requestTurnTrade', source.token, request);
+  const block = (a: TestUser, b: TestUser, blocked: boolean) =>
+    must('setMemberBlocked', a.token, { householdId, targetUid: b.uid, blocked });
+  await expectError('setMemberBlocked', source.token, { householdId, targetUid: source.uid, blocked: true }, 'invalid-argument');
+  await expectError('setMemberBlocked', source.token, { householdId, targetUid: 'outsider', blocked: true }, 'permission-denied');
+  await block(target, source, true);
+  expect((await tradeCollection(householdId).doc(tradeId).get()).get('status')).toBe('expired');
+  await expectError('requestTurnTrade', source.token, request, 'permission-denied');
+  await must('reportContent', target.token, { householdId, kind: 'member', targetId: source.uid, reason: 'spam' });
+  await block(source, target, true);
+  await block(target, source, false);
+  await expectError('requestTurnTrade', source.token, request, 'permission-denied');
+  await block(source, target, false);
+  await expectError('respondToTurnTrade', target.token, { householdId, tradeId, decision: 'accept' }, 'failed-precondition');
+  expect((await instanceRef(householdId, instanceId).get()).get('assigneeIds')).toEqual([source.uid]);
+  await must('requestTurnTrade', source.token, { ...request, toUid: creator.uid });
+});

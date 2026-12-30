@@ -90,3 +90,12 @@ Show a static check only for a loaded, nonempty day with every step confirmed. U
 - **Today, Trade a turn.** If Alex needs cover for an untouched turn today, Alex can ask Jo. Jo sees the request in Today and chooses whether to take this instance. Until acceptance the assignment stays with Alex. The recurring definition, other days and XP rules stay unchanged. A closed request cannot be accepted again to change an assignment.
 - **Ranks.** A confirmed closed week shows household totals and a link to review the chore plan. Two different contributors unlock a shared badge. Hiding the badge affects only the current viewer on this device.
 - **Settings in development.** Explore a four-week rotation and holiday cover, seasonal completion stickers, a supporter theme and the optional reward flow. All are private simulations. Closing the preview resets it. No store, ad service, shared assignment or reward ledger is involved.
+
+### Settings and Today · private requests
+
+In Settings → Household, Alex confirms Block beside Jo. The confirmation explains that
+pending requests end and neither person can request a turn from the other. Alex can still
+report Jo and work on shared chores. Today omits Jo from Alex's picker. Blocked users lists
+Alex's own choices with Unblock, including former members identified by a short suffix.
+Show loading, retry or the empty message as applicable. Unblocking leaves Jo's own choices
+intact and never reopens a previous request.

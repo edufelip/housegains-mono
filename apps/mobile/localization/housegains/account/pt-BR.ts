@@ -1,4 +1,11 @@
 export const accountPtBR: Record<string, string> = {
+  'housegains.account.blocks.block': 'Bloquear',
+  'housegains.account.blocks.unblock': 'Desbloquear',
+  'housegains.account.blocks.title': 'Pessoas bloqueadas',
+  'housegains.account.blocks.empty': 'Ninguém bloqueado',
+  'housegains.account.blocks.former': 'Ex-integrante',
+  'housegains.account.blocks.scope':
+    'O bloqueio impede pedidos de troca nos dois sentidos e encerra os pendentes. As tarefas compartilhadas e as denúncias continuam disponíveis.',
   'housegains.account.common.cancel': 'Cancelar',
   'housegains.account.common.close': 'Fechar',
   'housegains.account.section.account': 'Conta',

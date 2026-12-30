@@ -1,4 +1,11 @@
 export const accountDeDE: Record<string, string> = {
+  'housegains.account.blocks.block': 'Blockieren',
+  'housegains.account.blocks.unblock': 'Freigeben',
+  'housegains.account.blocks.title': 'Blockierte Personen',
+  'housegains.account.blocks.empty': 'Niemand blockiert',
+  'housegains.account.blocks.former': 'Ehemaliges Mitglied',
+  'housegains.account.blocks.scope':
+    'Das Blockieren verhindert Tauschanfragen in beide Richtungen und beendet offene Anfragen. Gemeinsame Aufgaben und Meldungen bleiben verfügbar.',
   'housegains.account.common.cancel': 'Abbrechen',
   'housegains.account.common.close': 'Schließen',
   'housegains.account.section.account': 'Konto',

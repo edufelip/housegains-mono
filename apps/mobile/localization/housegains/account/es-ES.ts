@@ -1,4 +1,11 @@
 export const accountEsES: Record<string, string> = {
+  'housegains.account.blocks.block': 'Bloquear',
+  'housegains.account.blocks.unblock': 'Desbloquear',
+  'housegains.account.blocks.title': 'Personas bloqueadas',
+  'housegains.account.blocks.empty': 'No hay personas bloqueadas',
+  'housegains.account.blocks.former': 'Antiguo miembro',
+  'housegains.account.blocks.scope':
+    'El bloqueo impide solicitar cambios de turno en ambos sentidos y cancela las solicitudes pendientes. Puedes seguir compartiendo tareas y denunciando.',
   'housegains.account.common.cancel': 'Cancelar',
   'housegains.account.common.close': 'Cerrar',
   'housegains.account.section.account': 'Cuenta',

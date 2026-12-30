@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button, StatePanel } from '@/components/housegains/ui';
+import { useBlocks } from '@/features/account/use-blocks';
 import { dateKeyInTimeZone, deviceTimeZone } from '@/features/household/household-rules';
 import {
   effectiveTradeStatus,
@@ -22,6 +23,7 @@ export function TodayTrades({ instances, chores, currentMember, household }: Tra
   const [retry, setRetry] = useState(0);
   const [trades, setTrades] = useState<TurnTrade[] | 'error'>();
   const uid = currentMember.id;
+  const blocks = useBlocks(uid);
   const day = dateKeyInTimeZone(new Date(), household.timeZone ?? deviceTimeZone());
   useEffect(() => {
     let active = true;
@@ -45,7 +47,7 @@ export function TodayTrades({ instances, chores, currentMember, household }: Tra
     };
   }, [day, household.id, uid, retry]);
   const now = useTodayClock(instances);
-  if (trades === 'error')
+  if (trades === 'error' || blocks.failed)
     return (
       <StatePanel
         kind="error"
@@ -53,12 +55,14 @@ export function TodayTrades({ instances, chores, currentMember, household }: Tra
         description={t('housegains.screens.common.loadErrorBody')}
         actionTitle={t('housegains.screens.common.retry')}
         onAction={() => {
+          if (blocks.failed) blocks.reload();
           setTrades(undefined);
           setRetry((n) => n + 1);
         }}
       />
     );
-  if (!trades) return null;
+  if (!trades || !blocks.ids) return null;
+  const blocked = blocks.ids;
   const rows = instances.flatMap((instance) => {
     if (
       instance.status !== 'open' ||
@@ -72,7 +76,11 @@ export function TodayTrades({ instances, chores, currentMember, household }: Tra
     const chore = resolveInstanceChore(instance, chores);
     if (!chore) return [];
     const matching = trades.filter(
-      (row) => row.instanceId === instance.id && (row.toUid === uid || row.fromUid === uid),
+      (row) =>
+        !blocked.includes(row.fromUid) &&
+        !blocked.includes(row.toUid) &&
+        row.instanceId === instance.id &&
+        (row.toUid === uid || row.fromUid === uid),
     );
     // A reassignment may arrive before the request snapshot. Never offer consent for
     // an old assignment or surface a losing request as pending after another acceptance.
@@ -97,7 +105,9 @@ export function TodayTrades({ instances, chores, currentMember, household }: Tra
     const excludedRecipientIds = matching
       .filter((row) => row.fromUid === uid)
       .map((row) => row.toUid);
-    return [{ instance, chore, trade, excludedRecipientIds }];
+    return [
+      { instance, chore, trade, excludedRecipientIds: [...blocked, ...excludedRecipientIds] },
+    ];
   });
   if (!rows.length) return null;
   const incoming = rows.filter(

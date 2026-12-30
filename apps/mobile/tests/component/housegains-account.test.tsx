@@ -478,3 +478,28 @@ describe('settings', () => {
     expect(open).toHaveBeenCalledWith('https://housegains.web.app/pt-BR/privacy/');
   });
 });
+
+it.each([false, true])(
+  'confirms a private block change and keeps reporting available (blocked=%s)',
+  async (blocked) => {
+    fake.docs['users/me-uid/private/blocks'] = { uids: blocked ? ['other-uid'] : [] };
+    const alert = jest.spyOn(Alert, 'alert');
+    const view = await renderSettings();
+    expect(view.queryByTestId('housegains.members.block.me-uid')).toBeNull();
+    expect(view.getByTestId('housegains.members.report.other-uid')).toBeTruthy();
+    const action = blocked ? 'unblock' : 'block';
+    await fireEvent.press(view.getByTestId(`housegains.members.${action}.other-uid`));
+    expect(fake.calls).toEqual([]);
+    const { buttons, message } = lastAlert(alert);
+    expect(message).toContain('both ways');
+    await act(async () => {
+      buttons[1].onPress?.();
+    });
+    expect(fake.calls).toEqual([
+      {
+        name: 'setMemberBlocked',
+        data: { householdId: 'hh-1', targetUid: 'other-uid', blocked: !blocked },
+      },
+    ]);
+  },
+);

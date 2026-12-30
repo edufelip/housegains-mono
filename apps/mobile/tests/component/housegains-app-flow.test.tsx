@@ -294,6 +294,30 @@ describe('Household participation', () => {
     await fireEvent.press(view.getByTestId('housegains.weekly.recap.plan.adjust'));
     expect(await findByTestId(view, 'housegains.chores')).toBeTruthy();
   });
+  it('omits blocked recipients while still offering other housemates', async () => {
+    const { docs } = (
+      globalThis as unknown as {
+        mockFirebase: { docs: Record<string, unknown> };
+      }
+    ).mockFirebase;
+    const path = 'users/me/private/blocks';
+    docs[path] = { uids: ['other'] };
+    try {
+      jest.mocked(subscribeToTurnTrades).mockImplementationOnce((_hid, _uid, next) => {
+        next([]);
+        return jest.fn();
+      });
+      const third = { ...other, id: 'third', name: 'Alex' };
+      const view = await renderApp(
+        fakeModel({ household: { ...pair, members: [me, other, third] } }),
+      );
+      await fireEvent.press(await findByTestId(view, 'housegains.trades.toggle'));
+      expect(view.queryByTestId('housegains.tradeTurn.recipient.other')).toBeNull();
+      expect(view.getByTestId('housegains.tradeTurn.recipient.third')).toBeTruthy();
+    } finally {
+      delete docs[path];
+    }
+  });
   it('routes an incoming turn to the correct household and recipient from Today', async () => {
     const request = {
       id: 'turn',

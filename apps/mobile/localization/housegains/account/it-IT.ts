@@ -1,4 +1,11 @@
 export const accountItIT: Record<string, string> = {
+  'housegains.account.blocks.block': 'Blocca',
+  'housegains.account.blocks.unblock': 'Sblocca',
+  'housegains.account.blocks.title': 'Persone bloccate',
+  'housegains.account.blocks.empty': 'Nessuna persona bloccata',
+  'housegains.account.blocks.former': 'Ex membro',
+  'housegains.account.blocks.scope':
+    'Il blocco impedisce le richieste di cambio turno in entrambe le direzioni e annulla quelle in sospeso. Le attività condivise e le segnalazioni restano disponibili.',
   'housegains.account.common.cancel': 'Annulla',
   'housegains.account.common.close': 'Chiudi',
   'housegains.account.section.account': 'Account',

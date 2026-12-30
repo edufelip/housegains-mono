@@ -62,3 +62,9 @@
 - Request a handoff and decline it. The original assignment remains. Accept another handoff and check that only that occurrence changes. A third member cannot read the request or respond. An outdated request cannot overwrite later work.
 - In Ranks, withhold the new recap on an unconfirmed snapshot. Confirm a closed week with two contributors. Hide the badge, revisit, then check a second account still sees it. Adjusting the plan opens the existing chore list.
 - In development Settings, preview a cover week and compare the four turns. Skipping the optional reward grants nothing. Closing and reopening discards all choices. Release Settings has no preview entry.
+
+### Individual blocking
+
+- In each supported locale and theme, a member can confirm or cancel a block on another member and manage their own list. Long names and large text leave Report reachable. A failed load offers retry and a failed mutation leaves the previous selection visible.
+- If either participant blocks, new private requests in either direction fail, pending requests expire and old consent cannot transfer an assignment. Independent blocks require independent removal. Shared tasks, reporting and other housemates' requests continue.
+- A content moderator can review and close a current abuse report. A stale decision cannot close a replacement. Household admins and gamification operators gain no report access.
