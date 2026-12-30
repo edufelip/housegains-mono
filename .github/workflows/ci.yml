@@ -1,9 +1,7 @@
-name: CI
+name: All tests except native UI
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -37,9 +35,12 @@ jobs:
         with:
           bun-version-file: .bun-version
 
-      - name: Test preflight checks
+      - name: Test workflows, preflight checks and the offline smoke runner
         working-directory: .
-        run: python3 -B -m unittest discover -s scripts -p 'test_check_*.py'
+        run: |
+          bun test scripts/ci/workflows.test.js
+          python3 -B -m unittest discover -s scripts -p 'test_check_*.py'
+          python3 -B -m unittest discover -s scripts/ashnazg
 
       - name: Check iOS Google Sign-In configuration
         run: python3 ../../scripts/check_ios_google_sign_in.py
@@ -68,7 +69,7 @@ jobs:
       - name: Check local legal pages
         run: python3 -B scripts/check_legal_pages.py --local
       - name: Check public legal pages
-        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() }}
         env:
           LEGAL_PAGES_BASE_URL: ${{ vars.LEGAL_PAGES_BASE_URL || 'https://housegains.web.app' }}
         run: python3 -B scripts/check_legal_pages.py

@@ -79,17 +79,25 @@ cd apps/firebase
 npx --yes firebase-tools@15.36.0 emulators:exec --only auth,firestore,functions --project demo-housegains "cd functions && npm run test:emulator"
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the mobile, Firebase and admin checks on every pull request and on pushes to `main`.
+## Manual GitHub Actions
 
-The **iOS build** workflow checks the proposed merge on GitHub-hosted Linux.
-Ordinary app screens, components, tests and translations stay on Linux.
-Native files, assets, app configuration, dependency changes and unfamiliar
-inputs trigger an unsigned simulator build on GitHub-hosted macOS. Release
-and hotfix branches always build. To request a build for any branch, use
-**Actions → iOS build → Run workflow**. This never distributes the app.
-TestFlight, Firebase distribution and Play uploads remain manual.
+Open **Actions**, choose a workflow and select **Run workflow** on the desired branch.
+Pull requests and pushes do not start any of these jobs.
 
-Run `node --test scripts/ci/ios-impact.test.mjs` to check the routing rules.
+| Workflow | What it runs |
+| --- | --- |
+| [All tests except native UI](.github/workflows/ci.yml) | Mobile unit and component tests, typechecks, lint, Firebase unit and emulator tests, chore completion, weekly retry verification, admin tests and build, legal pages, configuration and offline tooling checks. |
+| [Android automated tests](.github/workflows/ashnazg-android.yml) | Builds a dev APK and runs the signed-out navigation smoke test on a disposable API 35 emulator. |
+| [iOS automated tests](.github/workflows/ashnazg-ios.yml) | Builds the unsigned simulator app. The private simulator also tests signed-out navigation when `edufelip` dispatches and reruns on the current `main` tip. Other runs are labeled **build only**. |
+| [Firebase App Distribution](.github/workflows/firebase-app-distribution.yml) | Distributes dev builds for Android, iOS or both. Choose `android-build-only` to save an APK without distributing it. |
+| [Release to Play Store and TestFlight](.github/workflows/production-candidate.yml) | Builds signed artifacts for Android, iOS or both. Choose `prod` on `main` or `dev`, then enter an unused build number. |
+
+Store uploads are off by default. With **upload** enabled, iOS goes to TestFlight.
+Android defaults to an internal draft. Choose **internal** for the internal testing
+track or **production** to request a full Google Play release of the production app.
+See the [store release instructions](docs/implementation/testflight-setup.md#manual-store-releases).
+
+Run `bun test scripts/ci/workflows.test.js` locally to check the manual triggers and store release settings.
 
 ## Admin app
 
