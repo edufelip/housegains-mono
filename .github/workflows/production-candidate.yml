@@ -62,7 +62,7 @@ jobs:
           PLAY_RELEASE: ${{ inputs.play_release }}
         run: |
           set -euo pipefail
-          [[ "$PLATFORM" == both || "$PLATFORM" == android || "$PLATFORM" == ios ]]
+          [[ "$PLATFORM" == both || "$PLATFORM" == android || "$PLATFORM" == ios ]] || exit 1
           case "$APP_VARIANT" in
             prod)
               [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "::error::Production releases require main"; exit 1; }
@@ -77,8 +77,8 @@ jobs:
               ;;
             *) exit 1 ;;
           esac
-          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,9}$ ]]
-          (( BUILD_NUMBER <= 2100000000 ))
+          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,9}$ ]] || exit 1
+          (( BUILD_NUMBER <= 2100000000 )) || exit 1
           case "$PLAY_RELEASE" in
             internal-draft) track=internal; status=draft ;;
             internal) track=internal; status=completed ;;
@@ -142,7 +142,8 @@ jobs:
           set -euo pipefail
           ./gradlew "bundle${FLAVOR^}Release" -PCI_VERSION_CODE="$BUILD_NUMBER" --no-daemon
           set -- app/build/outputs/bundle/"${FLAVOR}Release"/*.aab
-          [[ $# == 1 && -s "$1" ]]
+          [[ $# == 1 && -s "$1" ]] || exit 1
+          unzip -p "$1" base/assets/ThirdPartyNotices.txt | cmp - app/src/main/assets/ThirdPartyNotices.txt
           jarsigner -verify "$1" | grep 'jar verified'
           keytool -printcert -jarfile "$1" | grep SHA256
           sha256sum "$1" >> "$GITHUB_STEP_SUMMARY"
@@ -192,7 +193,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xcode_app="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)"
+          xcode_app="$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -n 1)"
           [[ -n "$xcode_app" ]] || { echo "Xcode 26 is not installed on this runner." >&2; exit 1; }
           echo "DEVELOPER_DIR=$xcode_app/Contents/Developer" >> "$GITHUB_ENV"
 
@@ -258,6 +259,7 @@ jobs:
           for key in CFBundleDisplayName CFBundleName; do
             [[ "$(/usr/libexec/PlistBuddy -c "Print :$key" "$app/Info.plist")" == "$APP_NAME" ]]
           done
+          cmp "$app/ThirdPartyNotices.txt" android/app/src/main/assets/ThirdPartyNotices.txt
           codesign --verify --deep --strict "$app"
           ditto -c -k --keepParent "$RUNNER_TEMP/HouseGains.xcarchive" "$RUNNER_TEMP/HouseGains.zip"
           shasum -a 256 "$RUNNER_TEMP/HouseGains.zip" >> "$GITHUB_STEP_SUMMARY"
