@@ -472,25 +472,32 @@ Notes for review:
 - Support: https://housegains.web.app/support/
 
 ### App Store privacy label
-Data linked to the user (purpose: App Functionality for all; used for tracking: No):
-- Contact Info: Name (display name); Email Address.
-- Identifiers: User ID (account id); Device ID (push token, only when reminders are on).
-- User Content: Other User Content (household names, chores, subtasks, completions, feed entries).
-- Other Data: Language and visual style preference.
-- Diagnostics: Crash Data and Other Diagnostic Data (Firebase Crashlytics). Answer "Not linked to the user" unless the app sets a Crashlytics user id; check the code before submitting.
+Draft for owner review. Recheck the next signed archive before publishing.
+The following account-linked data supports App Functionality.
 
-Not collected: Location, Contacts, Photos or Videos, Purchases, Financial Info, Health and Fitness, Browsing History, Search History, Sensitive Info, Advertising Data.
+- Contact Info — Name and Email Address for account profiles.
+- Identifiers — User ID and Device ID. HouseGains associates a push token with the account for reminders. Firebase installation identifiers can exist independently.
+- Other User Content — household names, chores, subtasks, feed entries and abuse reports, including optional text.
+- Product Interaction — completed chores, XP events, swaps and blocks stored against member IDs.
+- Other Data Types — locale and visual preferences.
 
-Tracking: No. Data is not used to track users across apps and websites, and is not sold.
+Crash Data and Other Diagnostic Data are provisionally unlinked for App Functionality. Crashlytics has no explicit user ID set here. Check error payloads for identifying text and review Analytics purposes below. No cross-app tracking or ad use was found.
+
+#### SDK and rights checks before publication
+
+- Build 26 included 32 privacy manifests. Google Sign-In declares linked Coarse Location and Phone Number for functionality, Other Usage Data and Device ID for analytics, and User ID and Other Data Types for both purposes. The app configures no extra scopes. [Google](https://developers.google.com/identity/sign-in/ios/app-privacy) documents IP-based location estimation for fraud prevention. Recommend disclosing linked Coarse Location for functionality unless the provider confirms it falls outside [Apple's collection definition](https://developer.apple.com/app-store/app-privacy-details/). Verify phone and usage data with the SDK provider before answering. Manifest entries alone do not prove transmission or retention.
+- Firebase Auth, Firestore, Installations, Remote Config and GoogleDataTransport declare Analytics for Other Diagnostic Data. Messaging declares Analytics for Other Data Types. Check [Firebase disclosures](https://firebase.google.com/docs/ios/app-store-data-collection) against enabled services and include applicable analytics purposes even without Firebase Analytics.
+- Compare the candidate's Xcode privacy report with these findings. Check device identifiers, diagnostic linkage and report text handling. Confirm both stores separately. Set the effective date on all six privacy pages at rollout and follow their material-change notice provision before deployment.
+- Household members license display of their submissions under [the terms](https://housegains.web.app/terms/). Verify rights for the logo and the [Google sign-in mark](https://developers.google.com/identity/branding-guidelines). Geist and Geist Mono packages include matching SIL OFL 1.1 notices in LICENSE_FONT. Ionicons uses the [MIT license](https://github.com/ionic-team/ionicons/blob/main/LICENSE). Confirm that copyright and license notices accompany both distributed apps. No separate notice file was found in the archived iOS app. Hold the [content rights declaration](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/) until these checks pass.
 
 ### Google Play Data safety
 Data collected (all processed by Google Firebase on our behalf):
 - Personal info: Name, Email address, User IDs. Required to sign in. Purposes: account management, app functionality.
-- Device or other IDs: Push token. Optional (only when reminders are on). Purpose: app functionality.
-- App activity: App interactions and other user-generated content (chores, subtasks, completions, feed). Required. Purpose: app functionality.
+- Device or other IDs: Firebase installation identifiers and optional reminder tokens. Check required collection separately from reminder opt-in. Purpose: app functionality.
+- App activity: App interactions and other user-generated content (chores, subtasks, completions, feed, blocks and reports). Required. Purpose: app functionality.
 - App info and performance: Crash logs and diagnostics. Required. Purpose: app functionality.
 
-Shared with third parties: No. Firebase processes data as our service provider, not for its own use. Confirm this reading in the Play form.
+Verify provider roles, SDK data sharing and approximate location separately for Android before confirming Play answers. The iOS manifests do not establish Android behavior.
 Data encrypted in transit: Yes.
 Users can request data deletion: Yes, in the app (Settings, Delete account) and by email.
 Data is not sold. No ads. Not a children's app.
