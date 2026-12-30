@@ -118,6 +118,36 @@ describe('TradeTurn', () => {
     expect(screen.queryByTestId('housegains.tradeTurn.accept')).toBeNull();
   });
 
+  test('allows a different housemate after an early expiry, until the deadline', async () => {
+    const trade: TurnTrade = {
+      id: 'trade-1',
+      instanceId: instance.id,
+      fromUid: 'alice',
+      toUid: 'bea',
+      status: 'expired',
+      expiresAt: instance.dueAt,
+      createdAt: '2026-12-29T00:00:00.000Z',
+    };
+    const view = await renderTrade({ trade });
+    expect(screen.queryByTestId('housegains.tradeTurn.recipient.bea')).toBeNull();
+    await fireEvent.press(screen.getByTestId('housegains.tradeTurn.recipient.cara'));
+    await fireEvent.press(screen.getByTestId('housegains.tradeTurn.request'));
+    expect(view.props.onRequest).toHaveBeenCalledWith(expect.objectContaining({ toUid: 'cara' }));
+    await view.rerender(<TradeTurn {...view.props} now={Date.parse(instance.dueAt)} />);
+    expect(screen.queryByTestId('housegains.tradeTurn.requestForm')).toBeNull();
+  });
+
+  test('clears the selected member when a live block excludes them', async () => {
+    const view = await renderTrade();
+    await fireEvent.press(screen.getByTestId('housegains.tradeTurn.recipient.bea'));
+    await view.rerender(<TradeTurn {...view.props} excludedRecipientIds={['bea']} />);
+    expect(screen.getByTestId('housegains.tradeTurn.request')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('housegains.tradeTurn.request'));
+    expect(view.props.onRequest).not.toHaveBeenCalled();
+    await view.rerender(<TradeTurn {...view.props} />);
+    expect(screen.getByTestId('housegains.tradeTurn.request')).toBeDisabled();
+  });
+
   test('keeps a declined outcome visible while offering a different recipient only', async () => {
     const trade: TurnTrade = {
       id: 'trade-1',
