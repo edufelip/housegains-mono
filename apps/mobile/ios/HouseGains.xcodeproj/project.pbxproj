@@ -11,6 +11,7 @@
 		210CD36FADF95AFC1B69971C /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 286E333C441D56E4FA567720 /* ExpoModulesProvider.swift */; };
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
 		5535CD6D600F4E1EA60CC1FE /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 1470076FA11C4CDFB1E55813 /* InfoPlist.strings */; };
+		614EE6010F05E9DCD105CF12 /* ThirdPartyNotices.txt in Resources */ = {isa = PBXBuildFile; fileRef = EEECFF2ED305FAE5BF868729 /* ThirdPartyNotices.txt */; };
 		DE24FF68C52D3DEC05F2623E /* Pods_HouseGains.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7191B29956F828CE19FD4C7D /* Pods_HouseGains.framework */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 		F1B598BE2F6CB0AE5D7C5660 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AC844DD0CDF90D014958570C /* PrivacyInfo.xcprivacy */; };
@@ -33,6 +34,7 @@
 		B12815E510354CFAABC2A5EA /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = HouseGains/fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		CB574B14A4561CCFB11DA6FF /* Pods-HouseGains.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-HouseGains.release.xcconfig"; path = "Target Support Files/Pods-HouseGains/Pods-HouseGains.release.xcconfig"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		EEECFF2ED305FAE5BF868729 /* ThirdPartyNotices.txt */ = {isa = PBXFileReference; includeInIndex = 1; name = ThirdPartyNotices.txt; path = ../android/app/src/main/assets/ThirdPartyNotices.txt; sourceTree = "<group>"; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = HouseGains/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* HouseGains-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "HouseGains-Bridging-Header.h"; path = "HouseGains/HouseGains-Bridging-Header.h"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -60,6 +62,7 @@
 				1470076FA11C4CDFB1E55813 /* InfoPlist.strings */,
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
 				AC844DD0CDF90D014958570C /* PrivacyInfo.xcprivacy */,
+				EEECFF2ED305FAE5BF868729 /* ThirdPartyNotices.txt */,
 			);
 			name = HouseGains;
 			sourceTree = "<group>";
@@ -212,6 +215,7 @@
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
 				F1B598BE2F6CB0AE5D7C5660 /* PrivacyInfo.xcprivacy in Resources */,
+				614EE6010F05E9DCD105CF12 /* ThirdPartyNotices.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
