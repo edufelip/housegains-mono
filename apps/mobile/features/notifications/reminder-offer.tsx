@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { Modal, View } from 'react-native';
+import { useReduceTravel } from '@/components/housegains/transition';
 import { Button, Card, Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { useHouseGainsTranslation } from '@/localization/housegains';
@@ -15,6 +16,7 @@ const PROMPTED_KEY = 'housegains.notifications.prompted.v1';
  */
 export function ReminderOffer({ requested, onHandled }: { requested: boolean; onHandled(): void }) {
   const { t } = useHouseGainsTranslation();
+  const reduced = useReduceTravel();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function ReminderOffer({ requested, onHandled }: { requested: boolean; on
 
   return (
     <Modal
-      animationType="fade"
+      animationType={reduced ? 'none' : 'fade'}
       onRequestClose={() => setVisible(false)}
       transparent
       visible={visible}

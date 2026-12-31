@@ -38,6 +38,7 @@ import {
   HouseGainsSettingsScreen,
 } from './main-tab-screens';
 import { AdminReportsScreen } from './moderation-screens';
+import { RouteFrame } from './route-frame';
 import {
   resolveInstanceChore,
   totalXpForMember,
@@ -92,7 +93,7 @@ function OfflineRetryScreen({ onRetry }: { onRetry(): Promise<void> }) {
       contentContainerStyle={{ flexGrow: 1, gap: 14, justifyContent: 'center', padding: 24 }}
       testID="housegains.storageError"
     >
-      <Card style={{ gap: 12 }}>
+      <Card change={busy} style={{ gap: 12 }}>
         <Label variant="heading">{t('housegains.screens.common.loadErrorTitle')}</Label>
         <Label>{t('housegains.screens.common.loadErrorBody')}</Label>
         <Button
@@ -121,6 +122,11 @@ export function HouseGainsApp() {
 
 /** The app entry uses providers from the Expo Router root and reads invite paths from route params. */
 function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
+  const model = useScreenModel(onHouseholdReady);
+  return <RouteFrame route={model.screen?.name ?? null}>{renderScreen(model)}</RouteFrame>;
+}
+
+function useScreenModel(onHouseholdReady: () => void) {
   const routeParams = useLocalSearchParams<{
     code?: string | string[];
     inviteDelivery?: string | string[];
@@ -298,6 +304,46 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
   const returnToMain = (destination: 'today' | 'settings') =>
     destination === 'settings' ? { name: 'settings' as const } : { name: 'today' as const };
 
+  return {
+    screen,
+    appearance,
+    data,
+    gamification,
+    go,
+    t,
+    blockingError,
+    perform,
+    onHouseholdReady,
+    afterThemeContinue,
+    navigateTab,
+    returnToMain,
+    actionError,
+    setActionError,
+    completionGeneration,
+    receiptInstance,
+    receiptReady,
+  };
+}
+
+function renderScreen({
+  screen,
+  appearance,
+  data,
+  gamification,
+  go,
+  t,
+  blockingError,
+  perform,
+  onHouseholdReady,
+  afterThemeContinue,
+  navigateTab,
+  returnToMain,
+  actionError,
+  setActionError,
+  completionGeneration,
+  receiptInstance,
+  receiptReady,
+}: ReturnType<typeof useScreenModel>) {
   if (blockingError) return <OfflineRetryScreen onRetry={data.retryHydration} />;
   if (!appearance.hydrated || !data.hydrated || !screen) return <LoadingScreen />;
 

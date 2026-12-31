@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { MotionPressable, StateView } from '@/components/housegains/transition';
 import { Card, Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { palette, lettering } from '@/features/appearance/artwork';
@@ -119,12 +120,13 @@ export function ChoiceChip({
 }) {
   const { tokens } = useAppearance();
   return (
-    <Pressable
+    <MotionPressable
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [
+      pressedOpacity={0.8}
+      style={[
         {
           alignItems: 'center',
           backgroundColor: selected ? tokens.primary : tokens.surface,
@@ -133,17 +135,19 @@ export function ChoiceChip({
           borderWidth: tokens.borderWidth,
           justifyContent: 'center',
           minHeight: 44,
-          opacity: pressed ? 0.8 : 1,
+          opacity: 1,
           paddingHorizontal: 14,
         },
         style,
       ]}
       testID={testID}
     >
-      <Label style={{ color: selected ? tokens.onPrimary : tokens.text, fontWeight: '700' }}>
-        {title}
-      </Label>
-    </Pressable>
+      <StateView change={selected}>
+        <Label style={{ color: selected ? tokens.onPrimary : tokens.text, fontWeight: '700' }}>
+          {title}
+        </Label>
+      </StateView>
+    </MotionPressable>
   );
 }
 
@@ -185,7 +189,7 @@ export function MemberBadge({
     );
   }
   return (
-    <Pressable
+    <MotionPressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={{ selected }}
@@ -196,6 +200,6 @@ export function MemberBadge({
       <Label style={{ color: palette.ink, fontSize: size * 0.3, fontWeight: '800' }}>
         {initials}
       </Label>
-    </Pressable>
+    </MotionPressable>
   );
 }

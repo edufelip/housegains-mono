@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Circle, Svg } from 'react-native-svg';
+import { MotionPressable, TabScrollView } from '@/components/housegains/transition';
 import { Button, Card, Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { palette, lettering } from '@/features/appearance/artwork';
@@ -66,7 +67,7 @@ export function SoftDock({
         const isAdd = tab.id === 'add';
         const selected = tab.id === active;
         return (
-          <Pressable
+          <MotionPressable
             accessibilityLabel={t(`housegains.screens.tabs.${tab.key}`)}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
@@ -109,7 +110,7 @@ export function SoftDock({
                 </Label>
               </>
             )}
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>
@@ -192,7 +193,7 @@ export function SoftDashboard(props: DashboardProps) {
 
   return (
     <View style={{ flex: 1, width: '100%' }}>
-      <ScrollView contentContainerStyle={{ gap: 18, padding: 18, paddingBottom: 14 }}>
+      <TabScrollView contentContainerStyle={{ gap: 18, padding: 18, paddingBottom: 14 }}>
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1, gap: 3 }}>
             <Label variant="caption" style={{ color: tokens.muted, textTransform: 'capitalize' }}>
@@ -352,15 +353,23 @@ export function SoftDashboard(props: DashboardProps) {
             if (!chore) return null;
             const title = choreDisplayName(chore, t);
             return (
-              <Pressable
+              <MotionPressable
                 accessibilityLabel={t('housegains.screens.dashboard.openChore', { name: title })}
                 accessibilityRole="button"
                 key={instance.id}
                 onPress={() => props.onOpenInstance(instance.id)}
-                style={({ pressed }) => ({ opacity: pressed ? 0.82 : 1 })}
+                pressedOpacity={0.82}
+                style={{ opacity: 1 }}
                 testID={`housegains.dashboard.chore.${instance.id}`}
               >
-                <Card style={{ borderColor: 'transparent', borderWidth: 0, gap: 10, padding: 14 }}>
+                <Card
+                  change={[
+                    instance.status,
+                    ...instance.completions.map((item) => item.id),
+                    ...instance.assigneeIds,
+                  ].join(':')}
+                  style={{ borderColor: 'transparent', borderWidth: 0, gap: 10, padding: 14 }}
+                >
                   <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
                     <View
                       style={{
@@ -451,11 +460,11 @@ export function SoftDashboard(props: DashboardProps) {
                     })}
                   </View>
                 </Card>
-              </Pressable>
+              </MotionPressable>
             );
           })
         )}
-      </ScrollView>
+      </TabScrollView>
       <SoftDock active="today" onNavigate={props.onNavigate} />
     </View>
   );

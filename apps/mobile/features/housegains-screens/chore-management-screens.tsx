@@ -2,13 +2,13 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   PanResponder,
-  Pressable,
   TextInput,
   View,
   type PanResponderGestureState,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { MotionPressable, StateView } from '@/components/housegains/transition';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { palette, lettering } from '@/features/appearance/artwork';
@@ -194,6 +194,12 @@ export function ChoreListScreen({
               : t('housegains.screens.common.unassigned');
           return (
             <Card
+              change={[
+                chore.isActive,
+                editingAssignments,
+                editingAssignments && assignmentDraft.join(','),
+                chore.assigneeIds.join(','),
+              ].join(':')}
               key={chore.id}
               style={{
                 backgroundColor: chore.isActive ? tokens.surface : tokens.canvas,
@@ -239,7 +245,7 @@ export function ChoreListScreen({
                   <Label style={{ fontWeight: '700' }}>{assignedNames}</Label>
                 </View>
                 {isCreator ? (
-                  <Pressable
+                  <MotionPressable
                     accessibilityLabel={t('housegains.screens.chores.edit', {
                       name: choreDisplayName(chore, t),
                     })}
@@ -249,7 +255,7 @@ export function ChoreListScreen({
                     style={iconActionStyle(tokens)}
                   >
                     <Label style={{ fontSize: lettering.heading }}>›</Label>
-                  </Pressable>
+                  </MotionPressable>
                 ) : null}
               </View>
 
@@ -268,7 +274,7 @@ export function ChoreListScreen({
                       {members.map((member) => {
                         const selected = assignmentDraft.includes(member.id);
                         return (
-                          <Pressable
+                          <MotionPressable
                             key={member.id}
                             accessibilityLabel={t('housegains.screens.chores.assignmentToggle', {
                               name: member.name,
@@ -305,7 +311,7 @@ export function ChoreListScreen({
                             >
                               {member.name}
                             </Label>
-                          </Pressable>
+                          </MotionPressable>
                         );
                       })}
                     </View>
@@ -366,7 +372,11 @@ export function ChoreListScreen({
       )}
 
       {hasError || assignmentError ? (
-        <Card style={{ borderColor: tokens.danger }} testID="housegains.chores.actionError">
+        <Card
+          change={assignmentError}
+          style={{ borderColor: tokens.danger }}
+          testID="housegains.chores.actionError"
+        >
           <Label style={{ color: tokens.danger, fontWeight: '700' }}>
             {t('housegains.screens.common.actionError')}
           </Label>
@@ -632,13 +642,13 @@ export function BuilderScreen({
         />
       ) : null}
 
-      <View style={{ gap: 9 }}>
+      <StateView change={icon} style={{ gap: 9 }}>
         <Label variant="eyebrow">{t('housegains.screens.builder.icon')}</Label>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {CHORE_ICONS.map((choice, index) => {
             const selected = icon === choice;
             return (
-              <Pressable
+              <MotionPressable
                 key={choice}
                 accessibilityLabel={t('housegains.screens.builder.iconChoice', {
                   number: index + 1,
@@ -646,7 +656,8 @@ export function BuilderScreen({
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 onPress={() => setIcon(choice)}
-                style={({ pressed }) => ({
+                pressedOpacity={0.83}
+                style={{
                   alignItems: 'center',
                   backgroundColor: selected ? tokens.accent : tokens.surface,
                   borderColor: tokens.border,
@@ -654,18 +665,18 @@ export function BuilderScreen({
                   borderWidth: selected ? Math.max(2, tokens.borderWidth) : tokens.borderWidth,
                   height: 50,
                   justifyContent: 'center',
-                  opacity: pressed ? 0.83 : 1,
+                  opacity: 1,
                   width: 50,
                   ...tokenShadowStyle(tokens.shadow),
-                })}
+                }}
                 testID={`housegains.builder.icon.${index}`}
               >
                 <HouseGainsGlyph icon={choice} size={25} />
-              </Pressable>
+              </MotionPressable>
             );
           })}
         </View>
-      </View>
+      </StateView>
 
       <View style={{ gap: 9 }}>
         <Label variant="eyebrow">{t('housegains.screens.builder.category')}</Label>
@@ -682,7 +693,7 @@ export function BuilderScreen({
         </View>
       </View>
 
-      <View style={{ gap: 10 }}>
+      <StateView change={recurrence.kind} style={{ gap: 10 }}>
         <Label variant="eyebrow">{t('housegains.screens.builder.recurrence')}</Label>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {(['daily', 'weekly', 'every'] as const).map((kind) => (
@@ -738,7 +749,7 @@ export function BuilderScreen({
             ) : null}
           </View>
         ) : null}
-      </View>
+      </StateView>
 
       <View style={{ gap: 8 }}>
         <FormField
@@ -758,7 +769,7 @@ export function BuilderScreen({
         ) : null}
       </View>
 
-      <View style={{ gap: 9 }}>
+      <StateView change={subtasks.map((step) => step.id).join(',')} style={{ gap: 9 }}>
         <View
           style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}
         >
@@ -803,7 +814,7 @@ export function BuilderScreen({
           }
           testID="housegains.builder.addSubtask"
         />
-      </View>
+      </StateView>
 
       <Card
         style={{ backgroundColor: tokens.accent, gap: 10, padding: 14 }}
@@ -862,13 +873,13 @@ export function BuilderScreen({
         ) : null}
       </Card>
 
-      <View style={{ gap: 9 }}>
+      <StateView change={assigneeIds.join(',')} style={{ gap: 9 }}>
         <Label variant="eyebrow">{t('housegains.screens.builder.assignees')}</Label>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {members.map((member) => {
             const selected = assigneeIds.includes(member.id);
             return (
-              <Pressable
+              <MotionPressable
                 key={member.id}
                 accessibilityLabel={t('housegains.screens.builder.assigneeToggle', {
                   name: member.name,
@@ -896,12 +907,12 @@ export function BuilderScreen({
                 <Label style={{ color: selected ? palette.ink : tokens.text, fontWeight: '700' }}>
                   {member.name}
                 </Label>
-              </Pressable>
+              </MotionPressable>
             );
           })}
         </View>
         <Label variant="caption">{t('housegains.screens.builder.noAssignees')}</Label>
-      </View>
+      </StateView>
 
       <View
         style={{
@@ -911,13 +922,18 @@ export function BuilderScreen({
           paddingTop: 14,
         }}
       >
-        <Label testID="housegains.builder.maxXp" style={{ fontWeight: '800', textAlign: 'center' }}>
-          {t('housegains.screens.builder.maxXpSummary', {
-            subtasksXp: subtaskXpTotal,
-            bonusXp: Number.isFinite(bonus) ? bonus : 0,
-            xp: totalXp,
-          })}
-        </Label>
+        <StateView change={totalXp}>
+          <Label
+            testID="housegains.builder.maxXp"
+            style={{ fontWeight: '800', textAlign: 'center' }}
+          >
+            {t('housegains.screens.builder.maxXpSummary', {
+              subtasksXp: subtaskXpTotal,
+              bonusXp: Number.isFinite(bonus) ? bonus : 0,
+              xp: totalXp,
+            })}
+          </Label>
+        </StateView>
         {saveFailed ? (
           <FieldError
             testID="housegains.builder.saveError"
@@ -1085,7 +1101,7 @@ export function CatalogDetailScreen({
       </Label>
 
       {copyError ? (
-        <Card testID="housegains.catalogDetail.saveError">
+        <Card change={copyError} testID="housegains.catalogDetail.saveError">
           <Label>{t('housegains.screens.common.actionError')}</Label>
         </Card>
       ) : null}
@@ -1125,11 +1141,12 @@ function ScreenBackBar({
   const { tokens } = useAppearance();
   return (
     <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
-      <Pressable
+      <MotionPressable
         accessibilityLabel={backLabel}
         accessibilityRole="button"
         onPress={onBack}
-        style={({ pressed }) => ({
+        pressedOpacity={0.8}
+        style={{
           alignItems: 'center',
           backgroundColor: tokens.surface,
           borderColor: tokens.border,
@@ -1137,16 +1154,16 @@ function ScreenBackBar({
           borderWidth: tokens.borderWidth,
           height: 48,
           justifyContent: 'center',
-          opacity: pressed ? 0.8 : 1,
+          opacity: 1,
           width: 48,
           ...tokenShadowStyle(tokens.shadow),
-        })}
+        }}
         testID="housegains.screen.back"
       >
         <Label style={{ fontSize: lettering.navigation, lineHeight: 30 }}>
           {close ? '×' : '‹'}
         </Label>
-      </Pressable>
+      </MotionPressable>
       {icon ? <HouseGainsGlyph icon={icon} size={22} /> : null}
       <Label style={{ flex: 1, fontWeight: '800' }}>{title}</Label>
     </View>
@@ -1214,11 +1231,12 @@ function ActionChip({
 }) {
   const { tokens } = useAppearance();
   return (
-    <Pressable
+    <MotionPressable
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => ({
+      pressedOpacity={0.78}
+      style={{
         alignItems: 'center',
         backgroundColor: tokens.surface,
         borderColor: color ?? tokens.border,
@@ -1226,13 +1244,13 @@ function ActionChip({
         borderWidth: tokens.borderWidth,
         justifyContent: 'center',
         minHeight: 42,
-        opacity: pressed ? 0.78 : 1,
+        opacity: 1,
         paddingHorizontal: 12,
-      })}
+      }}
       testID={testID}
     >
       <Label style={{ color: color ?? tokens.text, fontWeight: '700' }}>{title}</Label>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -1251,12 +1269,13 @@ function ChoiceChip({
 }) {
   const { tokens } = useAppearance();
   return (
-    <Pressable
+    <MotionPressable
       accessibilityLabel={title}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [
+      pressedOpacity={0.82}
+      style={[
         {
           alignItems: 'center',
           backgroundColor: selected ? tokens.primary : tokens.surface,
@@ -1265,7 +1284,7 @@ function ChoiceChip({
           borderWidth: tokens.borderWidth,
           justifyContent: 'center',
           minHeight: 44,
-          opacity: pressed ? 0.82 : 1,
+          opacity: 1,
           paddingHorizontal: 13,
         },
         style,
@@ -1275,7 +1294,7 @@ function ChoiceChip({
       <Label style={{ color: selected ? tokens.onPrimary : tokens.text, fontWeight: '700' }}>
         {title}
       </Label>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -1386,7 +1405,7 @@ function SubtaskDraftRow({
           value={name}
         />
         {canRemove ? (
-          <Pressable
+          <MotionPressable
             accessibilityLabel={t('housegains.screens.builder.removeSubtask', {
               number: index + 1,
             })}
@@ -1396,7 +1415,7 @@ function SubtaskDraftRow({
             testID={`housegains.builder.remove.${index}`}
           >
             <Label style={{ color: tokens.danger, fontSize: lettering.heading }}>×</Label>
-          </Pressable>
+          </MotionPressable>
         ) : null}
       </View>
       {nameError ? (
@@ -1478,7 +1497,7 @@ function MoveButton({
 }) {
   const { tokens } = useAppearance();
   return (
-    <Pressable
+    <MotionPressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
@@ -1499,7 +1518,7 @@ function MoveButton({
       testID={testID}
     >
       <Label style={{ fontWeight: '800' }}>{title}</Label>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -1516,7 +1535,7 @@ function StepButton({
 }) {
   const { tokens } = useAppearance();
   return (
-    <Pressable
+    <MotionPressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       onPress={onPress}
@@ -1533,7 +1552,7 @@ function StepButton({
       testID={testID}
     >
       <Label style={{ fontSize: lettering.code, fontWeight: '800' }}>{title}</Label>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -1552,13 +1571,14 @@ function DashedAction({
 }) {
   const { tokens } = useAppearance();
   return (
-    <Pressable
+    <MotionPressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => ({
+      pressedOpacity={0.75}
+      style={{
         alignItems: 'center',
         backgroundColor: 'transparent',
         borderColor: tokens.border,
@@ -1569,22 +1589,24 @@ function DashedAction({
         gap: 8,
         justifyContent: 'center',
         minHeight: 52,
-        opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
-      })}
+        opacity: disabled ? 0.45 : 1,
+      }}
       testID={testID}
     >
       <Label style={{ fontSize: lettering.addIcon, fontWeight: '800' }}>＋</Label>
       <Label style={{ fontWeight: '800' }}>{title}</Label>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
 function FieldError({ text, testID }: { text: string; testID: string }) {
   const { tokens } = useAppearance();
   return (
-    <Label testID={testID} style={{ color: tokens.danger, fontWeight: '700' }}>
-      {text}
-    </Label>
+    <StateView change={text}>
+      <Label testID={testID} style={{ color: tokens.danger, fontWeight: '700' }}>
+        {text}
+      </Label>
+    </StateView>
   );
 }
 

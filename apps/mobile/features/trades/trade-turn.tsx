@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { MotionPressable } from '@/components/housegains/transition';
 import { Button, Card, Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { interpolateTradeCopy, tradeCopy } from './copy';
@@ -232,13 +233,14 @@ export function TradeTurn({
         {recipients.map((member) => {
           const selected = selectedUid === member.id;
           return (
-            <Pressable
+            <MotionPressable
               accessibilityLabel={member.name}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
               key={member.id}
               onPress={() => setSelectedUid(member.id)}
-              style={({ pressed }) => ({
+              pressedOpacity={tokens.stateOpacity.pressed}
+              style={{
                 alignItems: 'center',
                 backgroundColor: selected ? tokens.primary : tokens.surface,
                 borderColor: selected ? tokens.primary : tokens.border,
@@ -247,9 +249,9 @@ export function TradeTurn({
                 minHeight: tokens.touchTarget.min,
                 justifyContent: 'center',
                 maxWidth: '100%',
-                opacity: pressed ? tokens.stateOpacity.pressed : 1,
+                opacity: 1,
                 paddingHorizontal: tokens.spacing.md,
-              })}
+              }}
               testID={`${testID}.recipient.${member.id}`}
             >
               <Label
@@ -257,7 +259,7 @@ export function TradeTurn({
               >
                 {member.name}
               </Label>
-            </Pressable>
+            </MotionPressable>
           );
         })}
       </View>
@@ -271,7 +273,11 @@ export function TradeTurn({
   );
 
   return (
-    <Card style={{ gap: tokens.spacing.md }} testID={testID}>
+    <Card
+      change={[visibleStatus, selectedUid, busy, error, requestAllowed].join(':')}
+      style={{ gap: tokens.spacing.md }}
+      testID={testID}
+    >
       <View style={{ flexDirection: 'row', gap: tokens.spacing.sm, alignItems: 'flex-start' }}>
         <Ionicons
           accessibilityElementsHidden

@@ -43,6 +43,10 @@ Optional `eyebrow`, a `title`, and an optional `description` stacked with consis
 
 ## Actions
 
+### `MotionPressable` and `StateView` *(transition.tsx)*
+
+Use `MotionPressable` for custom controls. It animates press opacity over 85 ms, restores it over 120 ms and forwards the original action immediately. Set `pressedOpacity` for a theme-specific value. The shared `Button` also scales to 0.985. Use `StateView` or `Card change={...}` around the smallest changing region. Choose a stable semantic value so typing or new object identities do not restart a fade. See the [transition map](transitions.md) for navigation, exceptions and accessibility.
+
 ### `Button`
 
 | Prop | Notes |

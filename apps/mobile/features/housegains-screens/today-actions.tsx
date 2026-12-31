@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { MotionPressable, StateView } from '@/components/housegains/transition';
 import { Button, Card, Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { shortEffortMinutesForSubtask } from '@/features/household/catalog';
@@ -66,12 +67,12 @@ export function TodayActions(props: DashboardProps) {
   return (
     <>
       {next && chore ? (
-        <Pressable
+        <MotionPressable
           accessibilityRole="button"
           testID="housegains.today.next"
           onPress={() => props.onOpenInstance(next.instance.id)}
         >
-          <Card style={{ gap: tokens.spacing.xs }}>
+          <Card change={next.step.id} style={{ gap: tokens.spacing.xs }}>
             <Label variant="eyebrow">{t('housegains.screens.dashboard.nextUp')}</Label>
             <Label variant="heading">{subtaskDisplayName(next.step, t)}</Label>
             <Label>{choreDisplayName(chore, t)}</Label>
@@ -93,12 +94,12 @@ export function TodayActions(props: DashboardProps) {
               </Label>
             ) : null}
           </Card>
-        </Pressable>
+        </MotionPressable>
       ) : isTodayComplete(instances) ? (
         <FinishedToday />
       ) : null}
       {quickHelp ? (
-        <Pressable
+        <MotionPressable
           accessibilityHint={t('housegains.screens.dashboard.quickHelpAccessibilityHint')}
           accessibilityLabel={t('housegains.screens.dashboard.quickHelpOpen', {
             step: subtaskDisplayName(quickHelp.step, t),
@@ -107,7 +108,7 @@ export function TodayActions(props: DashboardProps) {
           testID="housegains.today.quickHelp"
           onPress={() => props.onOpenInstance(quickHelp.instance.id)}
         >
-          <Card style={{ gap: tokens.spacing.xs }}>
+          <Card change={quickHelp.step.id} style={{ gap: tokens.spacing.xs }}>
             <Label variant="eyebrow">{t('housegains.screens.dashboard.quickHelp')}</Label>
             <Label variant="heading">{subtaskDisplayName(quickHelp.step, t)}</Label>
             <Label>
@@ -124,10 +125,14 @@ export function TodayActions(props: DashboardProps) {
               {dashboardAssigneeLabel(quickHelp.instance.assigneeIds, currentMember.id, members, t)}
             </Label>
           </Card>
-        </Pressable>
+        </MotionPressable>
       ) : null}
       {creator && soloInvite && !inviteDismissed && props.onInvite ? (
-        <Card style={{ gap: tokens.spacing.xs }} testID="housegains.today.inviteCard">
+        <Card
+          change={inviteDismissed}
+          style={{ gap: tokens.spacing.xs }}
+          testID="housegains.today.inviteCard"
+        >
           <Label variant="heading">{t('housegains.screens.invite.title')}</Label>
           <Label variant="caption">{t('housegains.screens.dashboard.inviteBody')}</Label>
           <View style={{ gap: tokens.spacing.xs }}>
@@ -179,15 +184,17 @@ function FinishedToday() {
   }, []);
   const message = t('housegains.screens.dashboard.finished');
   return (
-    <Label
-      accessibilityLabel={message}
-      accessibilityLiveRegion="polite"
-      accessibilityRole="text"
-      testID="housegains.today.finished"
-      variant="caption"
-    >
-      {showCheck ? '✓ ' : ''}
-      {message}
-    </Label>
+    <StateView change={showCheck}>
+      <Label
+        accessibilityLabel={message}
+        accessibilityLiveRegion="polite"
+        accessibilityRole="text"
+        testID="housegains.today.finished"
+        variant="caption"
+      >
+        {showCheck ? '✓ ' : ''}
+        {message}
+      </Label>
+    </StateView>
   );
 }

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ScrollView, Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { MotionPressable, TabScrollView } from '@/components/housegains/transition';
 import { Button, Card, Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { palette, lettering } from '@/features/appearance/artwork';
@@ -55,7 +56,7 @@ export function ArcadeDock({
         const isAdd = tab.id === 'add';
         const selected = tab.id === active;
         return (
-          <Pressable
+          <MotionPressable
             accessibilityLabel={t(`housegains.screens.tabs.${tab.key}`)}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
@@ -85,7 +86,7 @@ export function ArcadeDock({
                 {t(`housegains.screens.tabs.${tab.key}`)}
               </Label>
             ) : null}
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>
@@ -115,7 +116,7 @@ export function ArcadeDashboard(props: DashboardProps) {
 
   return (
     <View style={{ flex: 1, width: '100%' }}>
-      <ScrollView contentContainerStyle={{ gap: 16, padding: 16, paddingBottom: 12 }}>
+      <TabScrollView contentContainerStyle={{ gap: 16, padding: 16, paddingBottom: 12 }}>
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
           <MemberBadge
             accessibilityLabel={props.currentMember.name}
@@ -294,7 +295,7 @@ export function ArcadeDashboard(props: DashboardProps) {
             const progress = instance.completions.length;
             const title = choreDisplayName(chore, t);
             return (
-              <Pressable
+              <MotionPressable
                 accessibilityLabel={t('housegains.screens.dashboard.openChore', { name: title })}
                 accessibilityRole="button"
                 key={instance.id}
@@ -302,6 +303,11 @@ export function ArcadeDashboard(props: DashboardProps) {
                 testID={`housegains.dashboard.chore.${instance.id}`}
               >
                 <Card
+                  change={[
+                    instance.status,
+                    ...instance.completions.map((item) => item.id),
+                    ...instance.assigneeIds,
+                  ].join(':')}
                   style={{
                     backgroundColor: tokens.surface,
                     borderColor: tokens.border,
@@ -417,11 +423,11 @@ export function ArcadeDashboard(props: DashboardProps) {
                     })}
                   </View>
                 </Card>
-              </Pressable>
+              </MotionPressable>
             );
           })
         )}
-      </ScrollView>
+      </TabScrollView>
       <ArcadeDock active="today" onNavigate={props.onNavigate} />
     </View>
   );

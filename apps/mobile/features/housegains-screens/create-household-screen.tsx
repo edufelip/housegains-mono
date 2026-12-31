@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { MotionPressable } from '@/components/housegains/transition';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { palette } from '@/features/appearance/artwork';
@@ -91,13 +92,13 @@ export function CreateHouseholdScreen({
       testID="housegains.onboarding.createHousehold"
     >
       <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Pressable
+        <MotionPressable
           accessibilityLabel={t('housegains.screens.common.close')}
           accessibilityRole="button"
           onPress={close}
         >
           <Ionicons color={tokens.text} name="close" size={25} />
-        </Pressable>
+        </MotionPressable>
         <Label variant="eyebrow">
           {isEditing
             ? t('housegains.screens.settings.householdProfile')
@@ -149,7 +150,7 @@ export function CreateHouseholdScreen({
 
       {!isReadOnly ? (
         <>
-          <Card style={{ gap: 16 }}>
+          <Card change={[icon, color, saving].join(':')} style={{ gap: 16 }}>
             <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
               <View
                 style={{
@@ -188,7 +189,7 @@ export function CreateHouseholdScreen({
               </View>
               <View style={{ flexDirection: 'row', gap: 10, paddingTop: 2 }}>
                 {HOUSE_COLORS.map((houseColor, index) => (
-                  <Pressable
+                  <MotionPressable
                     accessibilityLabel={t('housegains.screens.onboarding.colorChoice', {
                       number: index + 1,
                     })}
@@ -215,7 +216,7 @@ export function CreateHouseholdScreen({
                         width: 32,
                       }}
                     />
-                  </Pressable>
+                  </MotionPressable>
                 ))}
               </View>
             </View>
@@ -236,7 +237,7 @@ export function CreateHouseholdScreen({
       ) : null}
 
       {hasError ? (
-        <Card style={{ borderColor: tokens.danger }}>
+        <Card change={hasError} style={{ borderColor: tokens.danger }}>
           <Label style={{ color: tokens.danger }}>
             {t('housegains.screens.common.actionError')}
           </Label>

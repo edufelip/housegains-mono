@@ -45,7 +45,7 @@ export function AccountSection({ onDeleteAccount }: { onDeleteAccount(): void })
   };
 
   return (
-    <Card style={{ gap: 10 }} testID="housegains.settings.account">
+    <Card change={error ?? busy} style={{ gap: 10 }} testID="housegains.settings.account">
       <Label variant="heading">{t('housegains.account.section.account')}</Label>
       <Label variant="caption">{t('housegains.account.name')}</Label>
       <Label>{user?.displayName ?? '—'}</Label>
@@ -130,7 +130,11 @@ export function DeleteAccountScreen({
         </Card>
       ) : null}
       {error ? (
-        <Card style={{ borderColor: tokens.danger }} testID="housegains.deleteAccount.error">
+        <Card
+          change={error}
+          style={{ borderColor: tokens.danger }}
+          testID="housegains.deleteAccount.error"
+        >
           <Label>{error}</Label>
         </Card>
       ) : null}
@@ -183,7 +187,10 @@ export function ReminderSection() {
   };
 
   return (
-    <Card style={{ gap: 10 }}>
+    <Card
+      change={[preference.status, preference.enabled, message, busy].join(':')}
+      style={{ gap: 10 }}
+    >
       <Label variant="heading">{t('housegains.account.section.reminders')}</Label>
       <Label variant="caption">{t('housegains.account.reminders.description')}</Label>
       {preference.status === 'unavailable' ? (
@@ -262,7 +269,7 @@ export function AboutSection() {
   };
 
   return (
-    <Card style={{ gap: 10 }} testID="housegains.settings.about">
+    <Card change={message} style={{ gap: 10 }} testID="housegains.settings.about">
       <Label variant="heading">{t('housegains.account.section.about')}</Label>
       {links.map((link) => (
         <Button

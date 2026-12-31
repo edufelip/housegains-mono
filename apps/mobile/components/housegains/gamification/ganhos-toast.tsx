@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MotionPressable } from '@/components/housegains/transition';
 import { Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { MOTION, springed, timed, useCountUp, useMotionReduced } from './motion';
@@ -88,7 +89,7 @@ export function GanhosToast({
       ]}
     >
       <Animated.View style={[styles.toast, { maxWidth: tokens.layout.maxContentWidth }, style]}>
-        <Pressable
+        <MotionPressable
           accessibilityHint={dismissLabel}
           accessibilityLabel={announcement}
           accessibilityLiveRegion="polite"
@@ -146,7 +147,7 @@ export function GanhosToast({
               </Label>
             ) : null}
           </View>
-        </Pressable>
+        </MotionPressable>
       </Animated.View>
     </View>
   );

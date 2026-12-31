@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { StateView } from '@/components/housegains/transition';
 import { Button, Card, Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { ChoiceChip } from '@/features/housegains-screens/screen-elements';
@@ -26,7 +27,7 @@ export function HouseholdPreviews({
   const [open, setOpen] = useState(false);
   const { locale, t } = useHouseGainsTranslation();
   return open ? (
-    <Card style={{ gap: 12 }}>
+    <Card change={open} style={{ gap: 12 }}>
       <Label variant="heading">{previewCopy[locale].title}</Label>
       <Label variant="caption">{previewCopy[locale].notice}</Label>
       <Samples
@@ -65,7 +66,7 @@ function Samples({ people, ledger, timeZone }: { people: Participant[] } & Activ
   );
   const turns = planTurns(people, first, away);
   return (
-    <>
+    <StateView style={{ gap: 12 }} change={JSON.stringify([idea, first, away, sticker, reward])}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {ideas.map((id) => (
           <ChoiceChip
@@ -189,6 +190,6 @@ function Samples({ people, ledger, timeZone }: { people: Participant[] } & Activ
           )}
         </>
       )}
-    </>
+    </StateView>
   );
 }

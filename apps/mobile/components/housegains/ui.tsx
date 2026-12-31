@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,7 +13,14 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  MotionPressable,
+  StateView,
+  useStateFade,
+  type StateKey,
+} from '@/components/housegains/transition';
 import {
   getThemeTokens,
   useAppearance,
@@ -72,13 +78,16 @@ export function Screen({
 }
 
 export type CardProps = ViewProps & {
+  change?: StateKey;
   children: ReactNode;
 };
 
-export function Card({ children, style, ...viewProps }: CardProps) {
+export function Card({ children, style, change, ...viewProps }: CardProps) {
   const { tokens } = useAppearance();
+  const Container = change === undefined ? View : StateView;
   return (
-    <View
+    <Container
+      {...(change === undefined ? {} : { change })}
       {...viewProps}
       style={[
         {
@@ -97,7 +106,7 @@ export function Card({ children, style, ...viewProps }: CardProps) {
       ]}
     >
       {children}
-    </View>
+    </Container>
   );
 }
 
@@ -132,6 +141,8 @@ export function Button({
   const tokens = tokensOverride ?? (themeId ? getThemeTokens(themeId) : appearance.tokens);
   const [focused, setFocused] = useState(false);
   const buttonType = tokens.type.button;
+
+  const feedback = useStateFade(JSON.stringify([title, disabled, variant]));
   const variantStyle: ViewStyle =
     variant === 'primary'
       ? { backgroundColor: tokens.primary, borderColor: tokens.border }
@@ -145,7 +156,7 @@ export function Button({
   const castsShadow = !disabled && (variant === 'primary' || variant === 'secondary');
 
   return (
-    <Pressable
+    <MotionPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled }}
@@ -155,7 +166,9 @@ export function Button({
       onBlur={() => setFocused(false)}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [
+      pressedOpacity={tokens.stateOpacity.pressed}
+      pressScale={0.985}
+      style={[
         styles.button,
         {
           minHeight: tokens.touchTarget.comfortable,
@@ -170,17 +183,17 @@ export function Button({
         },
         variantStyle,
         style,
-        pressed && !disabled
-          ? { opacity: tokens.stateOpacity.pressed, transform: [{ scale: 0.985 }] }
-          : null,
         focused ? { borderColor: tokens.accent } : null,
         disabled ? { opacity: tokens.stateOpacity.disabled } : null,
       ]}
     >
-      <Text allowFontScaling style={[styles.buttonLabel, buttonType, { color: labelColor }]}>
+      <Animated.Text
+        allowFontScaling
+        style={[styles.buttonLabel, buttonType, { color: labelColor }, feedback]}
+      >
         {title}
-      </Text>
-    </Pressable>
+      </Animated.Text>
+    </MotionPressable>
   );
 }
 
@@ -259,6 +272,7 @@ export function StatePanel({
   const iconColor = kind === 'error' ? tokens.danger : tokens.primary;
   return (
     <Card
+      change={kind}
       accessibilityRole={kind === 'error' ? 'alert' : undefined}
       accessibilityLiveRegion={kind === 'loading' ? 'polite' : undefined}
       style={{ alignItems: 'center', gap: tokens.spacing.sm }}
