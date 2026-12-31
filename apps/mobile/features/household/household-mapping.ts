@@ -136,6 +136,7 @@ const snapshot = z.object({
   catalogId: id.optional(),
 });
 const chore = snapshot.extend({
+  recurrenceAnchor: z.string().optional(),
   subtasks: z.array(subtask),
   bonusXp: count,
   assigneeIds: ids,

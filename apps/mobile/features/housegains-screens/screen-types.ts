@@ -23,7 +23,7 @@ export type HouseGainsScreen =
   | { name: 'household-edit' }
   | { name: 'delete-account' }
   | { name: 'chore-list'; returnTo: 'today' | 'settings' }
-  | { name: 'chore-detail'; instanceId: string }
+  | { name: 'chore-detail'; instanceId: string; notice?: 'updated' | 'unconfirmed' }
   | { name: 'celebration'; instanceId: string; completionId: string }
   | {
       name: 'builder';

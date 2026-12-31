@@ -123,8 +123,8 @@ export interface LevelProgress {
   fraction: number;
 }
 
-/** Progress from this level's threshold to the next one, on the peak XP. Never negative. */
-export function levelProgress(level: number, xpPeak: number): LevelProgress {
+/** The ring retains peak progress. Only current XP counts toward unlocking the next level. */
+export function levelProgress(level: number, xpPeak: number, currentXp = xpPeak): LevelProgress {
   const peak = Math.max(0, finiteOrZero(xpPeak));
   const currentThreshold = xpForLevel(level);
   const nextThreshold = xpForLevel(level + 1);
@@ -134,7 +134,7 @@ export function levelProgress(level: number, xpPeak: number): LevelProgress {
     currentThreshold,
     nextThreshold,
     xpIntoLevel,
-    xpToNext: Math.max(0, nextThreshold - peak),
+    xpToNext: Math.max(0, nextThreshold - Math.max(0, finiteOrZero(currentXp))),
     fraction: span > 0 ? Math.min(1, xpIntoLevel / span) : 0,
   };
 }

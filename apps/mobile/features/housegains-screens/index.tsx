@@ -190,6 +190,33 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
     setScreen(next);
   }, []);
 
+  const receipt = screen?.name === 'celebration' ? screen : null;
+  const receiptInstance = receipt
+    ? data.instances.find(({ id }) => id === receipt.instanceId)
+    : undefined;
+  const receiptReady =
+    receiptInstance?.status === 'done' &&
+    receiptInstance.completions.some(({ id }) => id === receipt?.completionId);
+  const displayedReceipt = useRef<typeof receipt>(null);
+  const { consumeCompletionBadges } = gamification;
+  useLayoutEffect(() => {
+    if (!receipt || receiptReady) {
+      displayedReceipt.current = receipt;
+      return;
+    }
+    const returnToDetail = (notice: 'updated' | 'unconfirmed') => {
+      consumeCompletionBadges(receipt.instanceId);
+      go({ name: 'chore-detail', instanceId: receipt.instanceId, notice });
+    };
+    // A receipt already seen and then withdrawn is a reversal, not listener lag.
+    if (displayedReceipt.current === receipt) {
+      returnToDetail('updated');
+      return;
+    }
+    const timer = setTimeout(() => returnToDetail('unconfirmed'), 10_000);
+    return () => clearTimeout(timer);
+  }, [receipt, receiptReady, consumeCompletionBadges, go]);
+
   const openRouteInvite = useCallback(() => {
     if (!routeInviteCode) return false;
     const previous = openedInvite.current;
@@ -868,6 +895,7 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
       return <FallbackScreen onBack={() => go({ name: 'today' })} />;
     return (
       <ChoreDetailScreen
+        notice={screen.notice}
         householdId={data.household.id}
         instance={instance}
         chore={chore}
@@ -907,7 +935,7 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
   }
 
   if (screen.name === 'celebration') {
-    const instance = data.instances.find(({ id }) => id === screen.instanceId);
+    const instance = receiptInstance;
     const chore = instance ? resolveInstanceChore(instance, data.chores) : undefined;
     const backToToday = () => {
       gamification.consumeCompletionBadges(screen.instanceId);
@@ -915,10 +943,7 @@ function HouseGainsScreens({ onHouseholdReady }: { onHouseholdReady(): void }) {
     };
     if (!instance || !chore || !data.household) return <FallbackScreen onBack={backToToday} />;
     // The callable may resolve before the listener publishes the award for this receipt.
-    if (
-      instance.status !== 'done' ||
-      !instance.completions.some((c) => c.id === screen.completionId)
-    ) {
+    if (!receiptReady) {
       return <LoadingScreen onBack={backToToday} />;
     }
     return (

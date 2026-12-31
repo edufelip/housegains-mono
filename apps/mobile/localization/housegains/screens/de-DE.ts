@@ -140,6 +140,10 @@ const houseGainsScreensDeDE: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.choreDetail.doneButton': 'Erledigt · +{xp} XP',
   'housegains.screens.choreDetail.completedByAt': '{member} hat dies um {time} erledigt · +{xp} XP',
   'housegains.screens.choreDetail.assist': 'Mithelfen',
+  'housegains.screens.choreDetail.updated':
+    'Ein Schritt wurde rückgängig gemacht. Sieh dir die aktualisierte Aufgabe an.',
+  'housegains.screens.choreDetail.unconfirmed':
+    'Der Abschluss konnte nicht bestätigt werden. Prüfe die Schritte unten.',
   'housegains.screens.choreDetail.undoButton': 'Erledigung rückgängig machen',
   'housegains.screens.choreDetail.undoRemaining': 'Noch {time} rückgängig zu machen',
   'housegains.screens.choreDetail.undoWindowClosed':

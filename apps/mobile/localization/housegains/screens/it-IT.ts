@@ -141,6 +141,10 @@ const houseGainsScreensItIT: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.choreDetail.doneButton': 'Fatto · +{xp} XP',
   'housegains.screens.choreDetail.completedByAt': '{member} ha completato alle {time} · +{xp} XP',
   'housegains.screens.choreDetail.assist': 'Aiuta',
+  'housegains.screens.choreDetail.updated':
+    'Un passaggio è stato annullato. Controlla la faccenda aggiornata.',
+  'housegains.screens.choreDetail.unconfirmed':
+    'Non è stato possibile confermare il completamento. Controlla i passaggi qui sotto.',
   'housegains.screens.choreDetail.undoButton': 'Annulla completamento',
   'housegains.screens.choreDetail.undoRemaining': 'Puoi annullare per altri {time}',
   'housegains.screens.choreDetail.undoWindowClosed':
