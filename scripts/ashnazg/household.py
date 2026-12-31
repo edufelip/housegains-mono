@@ -99,7 +99,16 @@ def trade_and_block(ui, home):
     ui.dismiss("android:id/button1", "housegains.settings.people")
     eventually(lambda: read(pending)["status"], "expired")
     check(read("users/" + home.actor + "/private/blocks")["uids"], [home.peer])
-    ui.find("housegains.members.unblock." + home.peer)
+    # Unblock is in the blocked list below the member rows, not in Block's place.
+    unblock = "housegains.members.unblock." + home.peer
+    try:
+        try:
+            ui.find(unblock, timeout=3)
+        except TimeoutError:
+            ui.scroll(unblock)
+    except (RuntimeError, TimeoutError):
+        ui.capture("unblock-not-found")
+        raise
     ui.capture("blocked")
     try:
         home.peer_action("requestTurnTrade", home.chore("Denied turn", assigned=True), toUid=home.actor)
