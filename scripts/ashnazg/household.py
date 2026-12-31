@@ -71,9 +71,13 @@ def complete(ui, home):
     home.xp(instance, "partial", [10, 0])
     ui.find("housegains.choreDetail.done.wipe")
     ui.capture("undo")
-    ui.scroll("housegains.choreDetail.back", "up")
-    ui.tap("housegains.choreDetail.back")
-    check(ui.find("housegains.dashboard.weeklyPoints", contains="0")["text"], "0")
+    try:
+        ui.scroll("housegains.choreDetail.back", "up")
+        ui.find("housegains.choreDetail.back", action="tap", blocked_by="housegains.gamification.toast")
+        check(ui.find("housegains.dashboard.weeklyPoints", contains="0")["text"], "0")
+    except (AssertionError, RuntimeError, TimeoutError):
+        ui.capture("undo-navigation-failed")
+        raise
 
 
 def trade_and_block(ui, home):
