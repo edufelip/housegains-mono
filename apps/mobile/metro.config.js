@@ -24,4 +24,21 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return (resolveRequest ?? context.resolveRequest)(context, moduleName, platform);
 };
 
+// The simulator requests dev=true even when Expo starts with --no-dev.
+// React Native's LogBox window intercepts XCTest taps in this demo session.
+if (
+  process.env.HOUSEGAINS_ASHNAZG_IOS === '1' &&
+  process.env.APP_VARIANT === 'dev' &&
+  process.env.EXPO_PUBLIC_ENV === 'dev' &&
+  process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS === '1'
+) {
+  const rewrite = config.server.rewriteRequestUrl;
+  config.server.rewriteRequestUrl = (url) => {
+    const request = rewrite(url);
+    return /[?&]platform=ios(&|$)/.test(request)
+      ? request.replace(/([?&])dev=true(?=&|$)/, '$1dev=false')
+      : request;
+  };
+}
+
 module.exports = config;

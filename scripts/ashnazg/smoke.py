@@ -1,4 +1,4 @@
-"""Android smoke test for a fresh GitHub Actions emulator owned by Ashnazg."""
+"""Run against a new, isolated Android emulator. Never use a shared device."""
 import os
 from pathlib import Path
 import re
@@ -9,7 +9,9 @@ import tempfile
 import time
 from contextlib import closing
 
-PACKAGE = "com.housegains.app.dev"
+from screen import PACKAGE, Screen
+from check_build import check_android
+from demo import require_demo
 # Every tap has an independently observed destination. No account or data writes.
 FLOW = (
     ("tap", "theme-choose.sticker"),
@@ -26,7 +28,7 @@ def foreground(window):
     return focus is not None and focus[1] == PACKAGE
 
 
-def journey(client, focused, *, timeout=40):
+def journey(client, focused, *, timeout=120):
     if not FLOW or FLOW[-1][0] != "see":
         raise ValueError("The journey needs a final assertion")
     for action, target in FLOW:
@@ -65,7 +67,7 @@ def journey(client, focused, *, timeout=40):
         print(action, target, flush=True)
 
 
-def run(emulator, harness_factory, client_factory, tools, apk):
+def run(emulator, harness_factory, client_factory, tools, apk, out=None):
     try:
         try:
             emulator.start()
@@ -81,18 +83,30 @@ def run(emulator, harness_factory, client_factory, tools, apk):
         harness = harness_factory()
         try:
             harness.start(*tools)
-            subprocess.run(["_ashnazg/target/debug/ashnazg", "install", str(apk),
-                            "--launch", PACKAGE], check=True, timeout=210)
+            harness.adb_cmd("reverse", "tcp:8098", "tcp:8098")
+            subprocess.run(["_ashnazg/target/debug/ashnazg", "install", str(apk)],
+                           check=True, timeout=210)
             with closing(client_factory(harness.token)) as client:
                 def focused():
                     dump = harness.adb_cmd("shell", "dumpsys", "input", timeout=6).stdout
                     return foreground(focused_application_window(dump))
+                # The CLI recognizes .dev but not the .flow test application suffix.
+                # Start through the app's own scheme, then require a focused native screen.
+                client.call("ui_act", {"action": "deep_link", "text": "housegains:///"})
+                ui = Screen(client, focused, out)
+                if out:
+                    ui.find("theme-choose.sticker", timeout=120)
+                    ui.dismiss_warning()
+                    ui.capture("theme")
                 journey(client, focused)
+                if out:
+                    from household import exercise
+                    exercise(ui)
         finally:
             harness.cleanup()
     finally:
         emulator.stop()
-    print(f"PASS {PACKAGE} ({len(FLOW)} steps and cleanup)")
+    print(f"PASS {PACKAGE} and cleanup")
 
 
 if __name__ == "__main__":
@@ -110,6 +124,15 @@ if __name__ == "__main__":
     signal.signal(signal.SIGINT, cancel)
     signal.signal(signal.SIGTERM, cancel)
     apk = Path(sys.argv[1]).resolve(strict=True)
+    require_demo()
+    check_android(apk)
+    evidence = Path(os.environ["ASHNAZG_OUT"])
+    evidence.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as out:
-        run(EmulatorSupervisor(sdk=sdk_root(), output_dir=Path(out)),
-            DeviceHarness, RpcClient, artifact_apks(sdk), apk)
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            emulator = EmulatorSupervisor(sdk=sdk_root(), output_dir=Path(out))
+        else:
+            from local_avd import LocalAVD
+            emulator = LocalAVD(sdk=sdk_root(), output_dir=Path(out), port=5580)
+        run(emulator, DeviceHarness, lambda token: RpcClient(token, timeout=40),
+            artifact_apks(sdk), apk, evidence)

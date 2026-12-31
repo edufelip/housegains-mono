@@ -93,9 +93,19 @@ jobs:
           echo "play_status=$status" >> "$GITHUB_OUTPUT"
           echo "Candidate $GITHUB_SHA build $BUILD_NUMBER ($APP_VARIANT, $PLATFORM)" >> "$GITHUB_STEP_SUMMARY"
 
-  android:
+  # Use the exact candidate source with isolated Firebase services before
+  # either production upload. No signing credentials enter the called workflow.
+  regression:
     needs: validate
-    if: inputs.platform == 'both' || inputs.platform == 'android'
+    if: inputs.variant == 'prod' && inputs.upload
+    uses: ./.github/workflows/ashnazg-android.yml
+
+  android:
+    needs: [validate, regression]
+    if: >-
+      !cancelled() && needs.validate.result == 'success' &&
+      (inputs.variant != 'prod' || !inputs.upload || needs.regression.result == 'success') &&
+      (inputs.platform == 'both' || inputs.platform == 'android')
     name: Build signed Android bundle
     env:
       FLAVOR: ${{ needs.validate.outputs.flavor }}
@@ -171,8 +181,11 @@ jobs:
         run: rm -f "$RUNNER_TEMP/upload.jks" android/keystore.properties
 
   ios:
-    needs: validate
-    if: inputs.platform == 'both' || inputs.platform == 'ios'
+    needs: [validate, regression]
+    if: >-
+      !cancelled() && needs.validate.result == 'success' &&
+      (inputs.variant != 'prod' || !inputs.upload || needs.regression.result == 'success') &&
+      (inputs.platform == 'both' || inputs.platform == 'ios')
     name: Archive signed iOS app
     runs-on: macos-15
     timeout-minutes: 90
