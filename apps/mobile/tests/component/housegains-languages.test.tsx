@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@/features/appearance';
 import { BuilderScreen } from '@/features/housegains-screens/chore-management-screens';
 import { CATALOG, type Chore } from '@/features/household';
+import { mapChore } from '@/features/household/household-mapping';
 import ThemePickerScreen from '@/features/onboarding/theme-picker-screen';
 import { HOUSEGAINS_DICTIONARIES } from '@/localization/housegains/catalog';
 import { LocaleProvider, useLocale } from '@/localization/locale-context';
@@ -112,13 +113,19 @@ jest.mock('@expo/vector-icons', () => {
   return { Ionicons: Icon, MaterialIcons: Icon };
 });
 const template = CATALOG.find((chore) => chore.id === 'catalog-kitchen-blitz')!;
-function ReadyBuilder({ onSave }: { onSave: (chore: Chore) => Promise<void> }) {
+function ReadyBuilder({
+  onSave,
+  initialChore = null,
+}: {
+  initialChore?: Chore | null;
+  onSave: (chore: Chore) => Promise<void>;
+}) {
   const { diagnostic } = useLocale();
   if (diagnostic.hydration === 'pending') return null;
   return (
     <BuilderScreen
-      initialChore={null}
-      template={template}
+      initialChore={initialChore}
+      template={initialChore ? null : template}
       members={[]}
       onSave={onSave}
       onCancel={jest.fn()}
@@ -162,3 +169,72 @@ test.each([false, true])(
     );
   },
 );
+
+test.each([
+  ['FREQ=WEEKLY;INTERVAL=1;BYDAY=SU,WE', 'weekly', false],
+  ['rrule:freq=daily;interval=14', 'every', false],
+  ['FREQ=WEEKLY;BYDAY=TU,FR', 'weekly', false],
+  ['FREQ=WEEKLY;INTERVAL=1;BYDAY=SU,WE', 'weekly', true],
+  ['weekly', 'weekly', false],
+] as const)('edits %s as %s (change schedule %s)', async (recurrence, kind, change) => {
+  const save = jest.fn(async (_chore: Chore) => undefined);
+  const view = await render(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <LocaleProvider>
+        <ThemeProvider>
+          <ReadyBuilder
+            initialChore={mapChore('existing', {
+              ...template,
+              recurrence,
+              recurrenceAnchor: '2026-12-27',
+            })}
+            onSave={save}
+          />
+        </ThemeProvider>
+      </LocaleProvider>
+    </SafeAreaProvider>,
+  );
+  const selected = await view.findByTestId('housegains.builder.recurrence.' + kind);
+  expect(selected.props.accessibilityState.selected).toBe(true);
+  if (recurrence === 'weekly') {
+    expect(view.getByTestId('housegains.builder.weekday.0').props.accessibilityState.selected).toBe(
+      true,
+    );
+  }
+  if (recurrence.includes('SU,WE')) {
+    for (const day of [0, 3])
+      expect(
+        view.getByTestId('housegains.builder.weekday.' + day).props.accessibilityState.selected,
+      ).toBe(true);
+  }
+  if (kind === 'every')
+    expect(view.getByTestId('housegains.builder.interval')).toHaveDisplayValue('14');
+  if (change) await fireEvent.press(view.getByTestId('housegains.builder.weekday.0'));
+  await fireEvent.press(view.getByTestId('housegains.builder.save'));
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({ recurrence: change ? 'FREQ=WEEKLY;BYDAY=WE' : recurrence }),
+  );
+});
+
+test('a name edit leaves a schedule received while the editor was open intact', async () => {
+  const save = jest.fn(async (_chore: Chore) => undefined);
+  const editor = (recurrence: string) => (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <LocaleProvider>
+        <ThemeProvider>
+          <ReadyBuilder initialChore={{ ...template, id: 'existing', recurrence }} onSave={save} />
+        </ThemeProvider>
+      </LocaleProvider>
+    </SafeAreaProvider>
+  );
+  const view = await render(editor('daily'));
+  await fireEvent.changeText(
+    await view.findByTestId('housegains.builder.name'),
+    'Kitchen counters',
+  );
+  await view.rerender(editor('weekly:1,5'));
+  await fireEvent.press(view.getByTestId('housegains.builder.save'));
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({ name: 'Kitchen counters', recurrence: 'weekly:1,5' }),
+  );
+});

@@ -243,7 +243,7 @@ export function WalletScreen({
   }
 
   const progression = deriveProgression(totalXp, member);
-  const progress = levelProgress(progression.level, Math.max(member.xpPeak ?? 0, totalXp));
+  const progress = levelProgress(progression.level, Math.max(member.xpPeak ?? 0, totalXp), totalXp);
   const percent = Math.round(progress.fraction * 100);
   const achievements = wallet?.achievements ?? {};
   const memberTiles = ACHIEVEMENTS.filter(({ track }) => track === 'member').map(({ id }) => id);

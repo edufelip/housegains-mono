@@ -142,6 +142,10 @@ const houseGainsScreensEsES: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.choreDetail.doneButton': 'Hecho · +{xp} XP',
   'housegains.screens.choreDetail.completedByAt': '{member} lo completó a las {time} · +{xp} XP',
   'housegains.screens.choreDetail.assist': 'Apoyo',
+  'housegains.screens.choreDetail.updated':
+    'Se deshizo un paso. Revisa la tarea actualizada a continuación.',
+  'housegains.screens.choreDetail.unconfirmed':
+    'No se pudo confirmar que se completara la tarea. Revisa los pasos.',
   'housegains.screens.choreDetail.undoButton': 'Deshacer finalización',
   'housegains.screens.choreDetail.undoRemaining': 'Puedes deshacerlo durante {time}',
   'housegains.screens.choreDetail.undoWindowClosed':

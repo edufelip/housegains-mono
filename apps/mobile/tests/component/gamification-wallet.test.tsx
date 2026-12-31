@@ -140,6 +140,24 @@ describe('WalletScreen data', () => {
     expect(screen.getByLabelText(/Level 5, 0% of the way to level 6/)).toBeTruthy();
   });
 
+  test.each([
+    [45, 195, 1, 2, 255, 48],
+    [150, 195, 1, 2, 150, 48],
+    [300, 300, 1, 3, 300, 0],
+    [45, 195, 4, 4, 955, 0],
+  ])(
+    'uses current XP %i with peak %i and floor %i for the remaining gap',
+    async (xp, xpPeak, levelFloor, level, gap, percent) => {
+      await renderWallet({ member: { ...me, xp, xpPeak, levelFloor }, totalXp: xp });
+      expect(screen.getByTestId('housegains.wallet.level.progress')).toHaveTextContent(
+        `${gap} XP to level ${level + 1}`,
+      );
+      expect(
+        screen.getByLabelText(`Level ${level}, ${percent}% of the way to level ${level + 1}`),
+      ).toBeTruthy();
+    },
+  );
+
   test('achievements show tiers as text, locked tiles, and active/paused pills', async () => {
     await renderWallet();
     expect(screen.getByTestId('housegains.wallet.achievements')).toHaveTextContent(/4 unlocked/);

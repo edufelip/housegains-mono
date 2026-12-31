@@ -40,6 +40,8 @@ export interface Chore {
   bonusXp: number;
   assigneeIds: string[];
   recurrence: string;
+  /** Household calendar date used by legacy weekly chores. Read-only. */
+  recurrenceAnchor?: string;
   dueTime: string;
   isActive: boolean;
 }

@@ -12,6 +12,7 @@ import {
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { palette, lettering } from '@/features/appearance/artwork';
+import { parseRecurrence } from '@/features/household/household-rules';
 import { useHouseGainsTranslation } from '@/localization/housegains';
 import { FormField, HouseGainsGlyph, tokenShadowStyle } from './screen-elements';
 import { choreDisplayName, subtaskDisplayName } from './screen-model';
@@ -27,9 +28,6 @@ const WEEKDAY_CODES: Record<number, string> = {
   5: 'FR',
   6: 'SA',
 };
-const CODE_WEEKDAYS = Object.fromEntries(
-  Object.entries(WEEKDAY_CODES).map(([day, code]) => [code, Number(day)]),
-) as Record<string, number>;
 const CHORE_ICONS = ['🐾', '🍽️', '🧼', '🛋️', '👕', '🗑️', '🍃', '🏠'] as const;
 const CATEGORIES = [
   'household',
@@ -431,9 +429,10 @@ export function BuilderScreen({
   const [name, setName] = useState(() => (source ? choreDisplayName(source, t) : ''));
   const [icon, setIcon] = useState(() => source?.icon ?? CHORE_ICONS[0]);
   const [category, setCategory] = useState(() => source?.category ?? 'household');
-  const [recurrence, setRecurrence] = useState<RecurrenceDraft>(() =>
-    source ? readRecurrence(source.recurrence) : { kind: 'daily', weekdays: [], interval: '2' },
+  const [originalSchedule] = useState(() =>
+    readRecurrence(source?.recurrence ?? 'daily', source?.recurrenceAnchor),
   );
+  const [recurrence, setRecurrence] = useState(originalSchedule);
   const [dueTime, setDueTime] = useState(() => source?.dueTime ?? '20:00');
   const [subtasks, setSubtasks] = useState<DraftSubtask[]>(() =>
     source
@@ -546,6 +545,7 @@ export function BuilderScreen({
     )
       return;
 
+    const schedule = serializeRecurrence(recurrence);
     const chore: Chore = {
       id: draftId,
       name: source && name.trim() === choreDisplayName(source, t) ? source.name : name.trim(),
@@ -569,7 +569,10 @@ export function BuilderScreen({
       }),
       bonusXp: bonus,
       assigneeIds: [...assigneeIds],
-      recurrence: serializeRecurrence(recurrence),
+      recurrence:
+        initialChore && schedule === serializeRecurrence(originalSchedule)
+          ? initialChore.recurrence
+          : schedule,
       dueTime,
       isActive: initialChore?.isActive ?? true,
     };
@@ -1648,41 +1651,20 @@ function recurrenceLabel(
     : t('housegains.screens.common.weekly');
 }
 
-function readRecurrence(value: string): RecurrenceDraft {
-  if (value === 'daily' || value === 'FREQ=DAILY;INTERVAL=1')
-    return { kind: 'daily', weekdays: [], interval: '2' };
-  if (value === 'weekly') return { kind: 'weekly', weekdays: [new Date().getDay()], interval: '2' };
-  if (value.startsWith('weekly:')) {
-    const weekdays = value
-      .slice('weekly:'.length)
-      .split(',')
-      .map(Number)
-      .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6);
-    return { kind: 'weekly', weekdays: [...new Set(weekdays)], interval: '2' };
-  }
-  const dailyRule = /^FREQ=DAILY;INTERVAL=(\d+)$/.exec(value);
-  if (dailyRule)
-    return {
-      kind: Number(dailyRule[1]) === 1 ? 'daily' : 'every',
-      weekdays: [],
-      interval: dailyRule[1],
-    };
-  const everyRule = /^every:(\d+)$/.exec(value);
-  if (everyRule) return { kind: 'every', weekdays: [], interval: everyRule[1] };
-  const weeklyRule = /^FREQ=WEEKLY;BYDAY=([A-Z,]+)$/.exec(value);
-  if (weeklyRule) {
-    return {
-      kind: 'weekly',
-      weekdays: [
-        ...new Set(
-          weeklyRule[1]
-            .split(',')
-            .map((code) => CODE_WEEKDAYS[code])
-            .filter((day) => day !== undefined),
-        ),
-      ],
-      interval: '2',
-    };
+function readRecurrence(value: string, anchorKey?: string): RecurrenceDraft {
+  try {
+    // Parse the stored date as a local calendar day, not a UTC instant.
+    const anchor = anchorKey ? new Date(`${anchorKey}T12:00:00`) : undefined;
+    const rule = parseRecurrence(
+      value,
+      anchor && Number.isFinite(anchor.getTime()) ? anchor : undefined,
+    );
+    if (rule.kind === 'weekly') return { kind: 'weekly', weekdays: rule.weekdays, interval: '2' };
+    if (rule.kind === 'every')
+      return { kind: 'every', weekdays: [], interval: String(rule.intervalDays) };
+  } catch {
+    // Keep the list readable for malformed legacy data. An untouched edit
+    // still sends the original value for server validation.
   }
   return { kind: 'daily', weekdays: [], interval: '2' };
 }

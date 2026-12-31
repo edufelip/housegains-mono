@@ -33,6 +33,7 @@ const UNDO_WINDOW_MS = 5 * 60 * 1000;
 const MAX_TIMEOUT_MS = 2_000_000_000;
 
 type ChoreDetailScreenProps = {
+  notice?: 'updated' | 'unconfirmed';
   householdId: string;
   instance: Instance;
   chore: Chore;
@@ -262,6 +263,7 @@ function getAssigneeLabel(
 }
 
 export function ChoreDetailScreen({
+  notice,
   householdId,
   instance,
   chore,
@@ -419,6 +421,12 @@ export function ChoreDetailScreen({
           ) : null}
         </View>
       </View>
+
+      {notice ? (
+        <Label accessibilityLiveRegion="polite" testID={`housegains.choreDetail.${notice}`}>
+          {t(`housegains.screens.choreDetail.${notice}`)}
+        </Label>
+      ) : null}
 
       <View style={{ gap: 4 }}>
         <Label accessibilityRole="header" variant={needsMoreTitleRoom ? 'heading' : 'title'}>

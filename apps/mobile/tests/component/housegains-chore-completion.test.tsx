@@ -148,6 +148,9 @@ describe('HouseGains chore completion screens', () => {
               currentMember={member}
               hasError={false}
               instance={liveInstance}
+              notice={
+                liveInstance !== instance && member.id !== currentMember.id ? 'updated' : undefined
+              }
               members={members}
               onBack={jest.fn()}
               onComplete={jest.fn()}
@@ -223,6 +226,12 @@ describe('HouseGains chore completion screens', () => {
         expect(undo).toHaveBeenCalledTimes(1);
         expect(undo).toHaveBeenCalledWith(instance.id, 'feed');
         expect(observerUndo).not.toHaveBeenCalled();
+        const notice = observer.getByTestId('housegains.choreDetail.updated');
+        expect(notice).toHaveTextContent(
+          'Uma etapa foi desfeita. Veja a tarefa atualizada abaixo.',
+        );
+        expect(notice).toHaveProp('allowFontScaling', true);
+        expect(notice).toHaveProp('accessibilityLiveRegion', 'polite');
 
         for (const [index, client] of clients.entries()) {
           expect(client.getByRole('progressbar', { name: '0 de 2 etapas concluídas' })).toHaveProp(

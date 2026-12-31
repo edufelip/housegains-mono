@@ -142,6 +142,10 @@ const houseGainsScreensPtBR: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.choreDetail.doneButton': 'Concluir · +{xp} XP',
   'housegains.screens.choreDetail.completedByAt': '{member} concluiu às {time} · +{xp} XP',
   'housegains.screens.choreDetail.assist': 'Ajuda',
+  'housegains.screens.choreDetail.updated':
+    'Uma etapa foi desfeita. Veja a tarefa atualizada abaixo.',
+  'housegains.screens.choreDetail.unconfirmed':
+    'Não foi possível confirmar a conclusão. Confira as etapas abaixo.',
   'housegains.screens.choreDetail.undoButton': 'Desfazer conclusão',
   'housegains.screens.choreDetail.undoRemaining': 'Você pode desfazer por mais {time}',
   'housegains.screens.choreDetail.undoWindowClosed': 'O prazo de 5 minutos para desfazer terminou.',

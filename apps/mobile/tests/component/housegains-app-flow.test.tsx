@@ -811,6 +811,22 @@ describe('completion navigation follows the committed status', () => {
     },
   );
 
+  test('returns to live detail if the completion snapshot never arrives', async () => {
+    jest.useFakeTimers({ now: new Date(NOW) });
+    const model = fakeModel({
+      completeSubtask: async () => ({ completionId: 'missing', status: 'done', celebrations: [] }),
+    });
+    const view = await renderApp(model);
+    await fireEvent.press(await findByTestId(view, 'housegains.dashboard.chore.' + instance.id));
+    await fireEvent.press(
+      await findByTestId(view, 'housegains.choreDetail.done.' + instance.subtasks[0].id),
+    );
+    expect(view.getByTestId('housegains.celebration.pendingBack')).toBeTruthy();
+    await act(() => jest.advanceTimersByTimeAsync(10000));
+    expect(view.getByTestId('housegains.choreDetail.unconfirmed')).toBeTruthy();
+    expect(view.queryByTestId('housegains.loading')).toBeNull();
+  });
+
   test.each([
     [1, 'done'],
     [2, 'partial'],
@@ -892,9 +908,20 @@ describe('completion navigation follows the committed status', () => {
     expect(view.getByTestId('housegains.celebration.contributor.other.bonus')).toHaveTextContent(
       /\+2\b/,
     );
-    // A concurrent reversal may leave the receipt absent indefinitely.
-    await view.rerender(appTree(model));
-    await fireEvent.press(view.getByTestId('housegains.celebration.pendingBack'));
+    // A peer undoes their step while my own receipt is still present.
+    const reopened: Instance = {
+      ...completed,
+      status: 'partial',
+      completions: completed.completions.slice(0, 1),
+      bonusAwards: {},
+    };
+    await view.rerender(appTree({ ...model, instances: [reopened] }));
+    expect(view.getByTestId('housegains.choreDetail.updated')).toBeTruthy();
+    expect(view.getByTestId('housegains.choreDetail.done.' + subtasks[1].id)).toBeTruthy();
+    expect(view.queryByTestId('housegains.celebration.pendingBack')).toBeNull();
+    await view.rerender(appTree({ ...model, instances: [completed] }));
+    expect(view.getByTestId('housegains.choreDetail')).toBeTruthy();
+    await fireEvent.press(view.getByTestId('housegains.choreDetail.back'));
     expect(view.getByTestId('housegains.dashboard.chore.' + shown.id)).toBeTruthy();
   });
 });

@@ -136,6 +136,9 @@ const houseGainsScreensEnUS = {
   'housegains.screens.choreDetail.doneButton': 'Done · +{xp} XP',
   'housegains.screens.choreDetail.completedByAt': '{member} completed this at {time} · +{xp} XP',
   'housegains.screens.choreDetail.assist': 'Assist',
+  'housegains.screens.choreDetail.updated': 'A step was undone. Check the updated chore below.',
+  'housegains.screens.choreDetail.unconfirmed':
+    'We couldn’t confirm the completion. Check the steps below.',
   'housegains.screens.choreDetail.undoButton': 'Undo completion',
   'housegains.screens.choreDetail.undoRemaining': 'Undo available for {time}',
   'housegains.screens.choreDetail.undoWindowClosed': 'The 5-minute undo window has ended.',

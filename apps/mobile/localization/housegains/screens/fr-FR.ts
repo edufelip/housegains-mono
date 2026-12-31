@@ -141,6 +141,10 @@ const houseGainsScreensFrFR: Record<keyof typeof houseGainsScreensEnUS, string> 
   'housegains.screens.choreDetail.completedByAt':
     '{member} a terminé cette étape à {time} · +{xp} XP',
   'housegains.screens.choreDetail.assist': 'Aider',
+  'housegains.screens.choreDetail.updated':
+    'La validation d’une étape a été annulée. Consultez la tâche mise à jour.',
+  'housegains.screens.choreDetail.unconfirmed':
+    'Impossible de confirmer la fin de la tâche. Vérifiez les étapes ci-dessous.',
   'housegains.screens.choreDetail.undoButton': 'Annuler la validation',
   'housegains.screens.choreDetail.undoRemaining': 'Annulation possible pendant {time}',
   'housegains.screens.choreDetail.undoWindowClosed':
