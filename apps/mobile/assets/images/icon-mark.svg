@@ -1,1 +1,65 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><g transform="translate(-13.0 -26.0) scale(1.0)"><g transform="translate(26 26)" fill="#111111" stroke="#111111" stroke-width="44" stroke-linejoin="round"><path d="M232 486 L512 236 L792 486 L792 800 L232 800 Z"/><rect x="297" y="604" width="110" height="140" rx="22" /><rect x="457" y="474" width="110" height="270" rx="22" /><rect x="617" y="250" width="110" height="494" rx="22" /></g><path d="M232 486 L512 236 L792 486 L792 800 L232 800 Z" fill="#FFFDF0" stroke="#111111" stroke-width="44" stroke-linejoin="round"/><rect x="297" y="604" width="110" height="140" rx="22" fill="#FDE68A" stroke="#111111" stroke-width="30" stroke-linejoin="round"/><rect x="457" y="474" width="110" height="270" rx="22" fill="#FBBF24" stroke="#111111" stroke-width="30" stroke-linejoin="round"/><rect x="617" y="250" width="110" height="494" rx="22" fill="#F97316" stroke="#111111" stroke-width="30" stroke-linejoin="round"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0.22" y2="1">
+      <stop offset="0" stop-color="#fffef7"/>
+      <stop offset="0.5" stop-color="#fffbe9"/>
+      <stop offset="1" stop-color="#ffe8ae"/>
+    </linearGradient>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.4"/>
+    </filter>
+    <clipPath id="mask">
+      <path d="M15 51Q15 44 21 39L41 22Q49 15 57 21L78 39Q85 45 85 52V68Q85 82 71 82H29Q15 82 15 68Z" fill="white" stroke-linejoin="round" stroke-linecap="round"/>
+    </clipPath>
+    <linearGradient id="paint0" x1="0" y1="0" x2="0.18" y2="1">
+      <stop offset="0" stop-color="#fffdd8"/>
+      <stop offset="0.5" stop-color="#ffdf85"/>
+      <stop offset="1" stop-color="#ffa929"/>
+    </linearGradient>
+    <linearGradient id="paint1" x1="0" y1="0" x2="0.18" y2="1">
+      <stop offset="0" stop-color="#fff59b"/>
+      <stop offset="0.5" stop-color="#ffc629"/>
+      <stop offset="1" stop-color="#ff8b18"/>
+    </linearGradient>
+    <linearGradient id="paint2" x1="0" y1="0" x2="0.18" y2="1">
+      <stop offset="0" stop-color="#ffbe80"/>
+      <stop offset="0.5" stop-color="#ff7c3a"/>
+      <stop offset="1" stop-color="#fd4c29"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 5)" opacity="0.32">
+    <g filter="url(#shadow)">
+      <path d="M15 51Q15 44 21 39L41 22Q49 15 57 21L78 39Q85 45 85 52V68Q85 82 71 82H29Q15 82 15 68Z" fill="#020a39" stroke="#020a39" stroke-width="4.3" stroke-linejoin="round" stroke-linecap="round"/>
+      <rect x="25.8" y="53" width="13.4" height="19.3" rx="6.7" fill="#10245c" stroke="#10245c" stroke-width="3.2"/>
+      <rect x="43.3" y="39" width="13.4" height="33.3" rx="6.7" fill="#10245c" stroke="#10245c" stroke-width="3.2"/>
+      <rect x="60.8" y="22" width="13.4" height="50.3" rx="6.7" fill="#10245c" stroke="#10245c" stroke-width="3.2"/>
+    </g>
+  </g>
+  <g transform="translate(0 3.5)">
+    <path d="M15 51Q15 44 21 39L41 22Q49 15 57 21L78 39Q85 45 85 52V68Q85 82 71 82H29Q15 82 15 68Z" fill="#10245c" stroke="#10245c" stroke-width="4.3" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="25.8" y="53" width="13.4" height="19.3" rx="6.7" fill="#10245c" stroke="#10245c" stroke-width="3.2"/>
+    <rect x="43.3" y="39" width="13.4" height="33.3" rx="6.7" fill="#10245c" stroke="#10245c" stroke-width="3.2"/>
+    <rect x="60.8" y="22" width="13.4" height="50.3" rx="6.7" fill="#10245c" stroke="#10245c" stroke-width="3.2"/>
+  </g>
+  <path d="M15 51Q15 44 21 39L41 22Q49 15 57 21L78 39Q85 45 85 52V68Q85 82 71 82H29Q15 82 15 68Z" fill="#ffc570" stroke="#10245c" stroke-width="4.3" stroke-linejoin="round" stroke-linecap="round"/>
+  <g clip-path="url(#mask)">
+    <g transform="translate(0 -5.7)">
+      <path d="M15 51Q15 44 21 39L41 22Q49 15 57 21L78 39Q85 45 85 52V68Q85 82 71 82H29Q15 82 15 68Z" fill="url(#face)" stroke-linejoin="round" stroke-linecap="round"/>
+    </g>
+    <path d="M11 54Q49 57 89 31L79 9H9Z" fill="white" stroke-linejoin="round" stroke-linecap="round" opacity="0.32"/>
+  </g>
+  <path d="M15 51Q15 44 21 39L41 22Q49 15 57 21L78 39Q85 45 85 52V68Q85 82 71 82H29Q15 82 15 68Z" fill="none" stroke="#10245c" stroke-width="4.3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M20 52Q20 46 25 42L44 26Q49 22 54 25" fill="none" stroke="#fff" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.91"/>
+  <rect x="25.8" y="53" width="13.4" height="19.3" rx="6.7" fill="url(#paint0)" stroke="#10245c" stroke-width="3.2"/>
+  <rect x="27.62" y="54.82" width="9.76" height="13.18" rx="5" fill="#ffdf85" opacity="0.31"/>
+  <path d="M29.4 61v-1.6q0-3.2 3-3.2h.6" fill="none" stroke="#fffbd3" stroke-width="2.05" stroke-linejoin="round" stroke-linecap="round" opacity="0.96"/>
+  <rect x="28.66" y="62.6" width="1.48" height="1.55" rx="0.74" fill="#fffef4" opacity="0.86"/>
+  <rect x="43.3" y="39" width="13.4" height="33.3" rx="6.7" fill="url(#paint1)" stroke="#10245c" stroke-width="3.2"/>
+  <rect x="45.12" y="40.82" width="9.76" height="27.18" rx="5" fill="#ffc629" opacity="0.31"/>
+  <path d="M46.9 47v-1.6q0-3.2 3-3.2h.6" fill="none" stroke="#fffbd3" stroke-width="2.05" stroke-linejoin="round" stroke-linecap="round" opacity="0.96"/>
+  <rect x="46.16" y="48.6" width="1.48" height="1.55" rx="0.74" fill="#fffef4" opacity="0.86"/>
+  <rect x="60.8" y="22" width="13.4" height="50.3" rx="6.7" fill="url(#paint2)" stroke="#10245c" stroke-width="3.2"/>
+  <rect x="62.62" y="23.82" width="9.76" height="44.18" rx="5" fill="#ff7c3a" opacity="0.31"/>
+  <path d="M64.4 30v-1.6q0-3.2 3-3.2h.6" fill="none" stroke="#fffbd3" stroke-width="2.05" stroke-linejoin="round" stroke-linecap="round" opacity="0.96"/>
+  <rect x="63.66" y="31.6" width="1.48" height="1.55" rx="0.74" fill="#fffef4" opacity="0.86"/>
+</svg>
