@@ -1,1 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="black"/><g transform="translate(-13.0 -26.0) scale(1.0)"><path d="M232 486 L512 236 L792 486 L792 800 L232 800 Z" fill="white" stroke="white" stroke-width="44" stroke-linejoin="round"/><rect x="297" y="604" width="110" height="140" rx="22" fill="black" stroke="white" stroke-width="30" stroke-linejoin="round"/><rect x="457" y="474" width="110" height="270" rx="22" fill="black" stroke="white" stroke-width="30" stroke-linejoin="round"/><rect x="617" y="250" width="110" height="494" rx="22" fill="black" stroke="white" stroke-width="30" stroke-linejoin="round"/></g></mask></defs><rect width="1024" height="1024" fill="#000" mask="url(#m)"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <defs>
+    <mask id="house" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <path d="M15 51Q15 44 21 39L41 22Q49 15 57 21L78 39Q85 45 85 52V68Q85 82 71 82H29Q15 82 15 68Z" fill="white" stroke="white" stroke-width="4.3"/>
+      <rect x="60.8" y="22" width="13.4" height="50.3" rx="6.7" fill="white" stroke="white" stroke-width="3.2"/>
+      <g fill="black">
+        <rect x="27" y="54" width="11" height="17.3" rx="5.5"/>
+        <rect x="44.5" y="40" width="11" height="31.3" rx="5.5"/>
+        <rect x="62" y="23" width="11" height="48.3" rx="5.5"/>
+      </g>
+    </mask>
+  </defs>
+  <rect width="100" height="100" mask="url(#house)"/>
+</svg>
