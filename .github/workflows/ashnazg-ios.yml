@@ -1,11 +1,16 @@
 name: iOS automated tests
 run-name: >-
   iOS ${{ github.repository == 'edufelip/housegains-mono' && github.ref == 'refs/heads/main' &&
-  github.actor == 'edufelip' && github.triggering_actor == 'edufelip' && 'build and UI smoke' || 'build only' }}
-  on ${{ github.ref_name }}
+  github.actor == 'edufelip' && github.triggering_actor == 'edufelip' && 'build and UI smoke' || 'build' }}
+  on ${{ github.ref_name }}${{ inputs.household && ' + local Firebase household' || '' }}
 
 on:
   workflow_dispatch:
+    inputs:
+      household:
+        description: Exercise the simulator with disposable Firebase accounts
+        type: boolean
+        default: false
 
 permissions:
   statuses: read
@@ -48,13 +53,15 @@ jobs:
     name: iOS simulator build
     permissions:
       contents: read
-    runs-on: macos-15
-    timeout-minutes: 60
+    runs-on: ${{ inputs.household && 'macos-26' || 'macos-15' }}
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Select Xcode 26
         shell: bash
@@ -82,22 +89,73 @@ jobs:
         working-directory: apps/mobile/ios
         run: pod install
 
-      # Unsigned simulator build: proves the native project compiles without Apple credentials.
+      # Simulator authentication uses local ad hoc signing for keychain access.
+      # Neither mode needs distribution credentials.
       - name: Build
+        id: compile
         shell: bash
         run: |
           set -euo pipefail
+          signing=CODE_SIGNING_ALLOWED=NO
+          if [[ "${{ inputs.household }}" == true ]]; then signing=CODE_SIGN_IDENTITY=-; fi
           xcodebuild -workspace ios/HouseGains.xcworkspace -scheme HouseGains \
             -configuration Debug -sdk iphonesimulator \
             -destination "generic/platform=iOS Simulator" \
             -derivedDataPath "$RUNNER_TEMP/derived" \
             ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
-            CODE_SIGNING_ALLOWED=NO APP_VARIANT=dev EXPO_PUBLIC_USE_FIREBASE_EMULATORS=1 \
+            "$signing" APP_VARIANT=dev EXPO_PUBLIC_USE_FIREBASE_EMULATORS=1 \
             build | tee "$RUNNER_TEMP/xcodebuild.log"
           grep -q "\*\* BUILD SUCCEEDED \*\*" "$RUNNER_TEMP/xcodebuild.log"
 
+      - name: Check simulator bundle identity and disabled Firebase collection
+        run: python3 ../../scripts/ashnazg/check_build.py "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/HouseGains.app"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: inputs.household
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        if: inputs.household
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: inputs.household
+        with:
+          repository: edufelip/ashnazg
+          ref: 09ab031715e2914296898947c8bd4d3246951583
+          path: _ashnazg
+          persist-credentials: false
+      - name: Prepare local functions and external-app simulator tools
+        if: inputs.household
+        working-directory: .
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          set -euo pipefail
+          command -v xcodegen || brew install xcodegen
+          npm --prefix apps/firebase/functions ci --no-audit --no-fund
+          npm --prefix apps/firebase/functions run build
+          (cd _ashnazg && cargo build --locked --bin ashnazg)
+      - name: Verify household and XP on an isolated iOS simulator
+        if: inputs.household
+        working-directory: .
+        timeout-minutes: 25
+        run: |
+          scripts/ashnazg/run-ios.sh \
+            "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/HouseGains.app" \
+            "$GITHUB_WORKSPACE/_ashnazg"
+      - name: Retain simulator screenshots
+        if: always() && inputs.household
+        uses: actions/upload-artifact@v4
+        with:
+          name: housegains-ios-${{ github.sha }}-${{ github.run_attempt }}
+          path: .qa/ios-ashnazg.*/*.png
+          include-hidden-files: true
+          retention-days: 7
+
       - name: Upload build log
-        if: failure()
+        if: failure() && steps.compile.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
           name: xcodebuild-log

@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly HouseGains Android regression
+
+[Timer]
+OnCalendar=*-*-* 02:15:00 America/Sao_Paulo
+RandomizedDelaySec=10min
+Persistent=false
+Unit=housegains-ashnazg.service
+
+[Install]
+WantedBy=timers.target

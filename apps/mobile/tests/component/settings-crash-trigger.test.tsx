@@ -19,7 +19,10 @@ jest.mock('@react-native-firebase/crashlytics', () => {
   return { default: () => ({ crash: mockCrash }) };
 });
 jest.mock('expo/metro-config', () => ({
-  getDefaultConfig: () => ({ resolver: {} }),
+  getDefaultConfig: () => ({
+    resolver: {},
+    server: { rewriteRequestUrl: (url: string) => url.replace('virtual', 'resolved') },
+  }),
 }));
 
 it('leaves the default household label inert without loading Crashlytics', async () => {
@@ -121,6 +124,40 @@ it.each([
         if (env[key] === undefined) delete process.env[key];
         else process.env[key] = env[key];
       }
+    }
+  },
+);
+
+it.each([
+  ['dev', 'dev', '1', '1', 'ios', true],
+  ['dev', 'dev', '1', '1', 'android', false],
+  ['dev', 'dev', '1', '0', 'ios', false],
+  ['dev', 'dev', '0', '1', 'ios', false],
+  ['dev', 'prod', '1', '1', 'ios', false],
+  ['prod', 'dev', '1', '1', 'ios', false],
+] as const)(
+  'limits the Metro dev flag override to the iOS test session (%s/%s/%s/%s/%s)',
+  (variant, environment, emulators, runner, platform, active) => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      APP_VARIANT: variant,
+      EXPO_PUBLIC_ENV: environment,
+      EXPO_PUBLIC_USE_FIREBASE_EMULATORS: emulators,
+      HOUSEGAINS_ASHNAZG_IOS: runner,
+    });
+    try {
+      jest.isolateModules(() => {
+        const config = require('../../metro.config');
+        const rewrite = config.server.rewriteRequestUrl;
+        expect(rewrite(`/virtual.bundle?dev=true&platform=${platform}`)).toBe(
+          `/resolved.bundle?dev=${!active}&platform=${platform}`,
+        );
+        expect(rewrite('/asset?platform=ios&otherdev=true')).toBe(
+          '/asset?platform=ios&otherdev=true',
+        );
+      });
+    } finally {
+      env.restore();
     }
   },
 );

@@ -18,8 +18,9 @@ test('only the five manual workflows are available', () => {
     'firebase-app-distribution.yml',
     'production-candidate.yml',
   ]);
-  for (const workflow of Object.values(workflows)) {
-    expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch']);
+  for (const [name, workflow] of Object.entries(workflows)) {
+    const triggers = name === 'ashnazg-android.yml' ? ['workflow_call', 'workflow_dispatch'] : ['workflow_dispatch'];
+    expect(Object.keys(workflow.on).sort()).toEqual(triggers);
   }
 });
 
@@ -33,7 +34,9 @@ test('store releases require a build number and explicit upload', () => {
   expect(upload.default).toBe(false);
   for (const target of ['android', 'ios']) {
     const job = jobs[target];
-    expect(job.needs).toBe('validate');
+    expect(job.needs).toEqual(['validate', 'regression']);
+    expect(job.if).toContain("needs.validate.result == 'success'");
+    expect(job.if).toContain("inputs.variant != 'prod' || !inputs.upload || needs.regression.result == 'success'");
     expect(job.if).toContain("inputs.platform == 'both'");
     expect(job.if).toContain(`inputs.platform == '${target}'`);
     const publish = job.steps.find((step) =>
@@ -43,6 +46,33 @@ test('store releases require a build number and explicit upload', () => {
     );
     expect(publish.if).toBe('inputs.upload');
   }
+});
+
+test('manual production uploads test the same source without inheriting secrets', () => {
+  const regression = workflows['production-candidate.yml'].jobs.regression;
+  expect(regression).toEqual({
+    needs: 'validate',
+    if: "inputs.variant == 'prod' && inputs.upload",
+    uses: './.github/workflows/ashnazg-android.yml',
+  });
+  const { steps } = workflows['ashnazg-android.yml'].jobs.smoke;
+  expect(steps.some((step) => step.run?.includes('scripts/ashnazg/build.sh'))).toBe(true);
+  expect(steps.some((step) => step.run?.includes('scripts/ashnazg/run.sh'))).toBe(true);
+  expect(steps.find((step) => step.uses?.startsWith('actions/upload-artifact@')).with.path).toEndWith('/*.png');
+});
+
+test('iOS household testing is opt-in and shares only its simulator screenshots', () => {
+  const ios = workflows['ashnazg-ios.yml'];
+  expect(ios.on.workflow_dispatch.inputs.household.default).toBe(false);
+  const { steps } = ios.jobs.build;
+  const bundle = steps.findIndex((step) => step.run?.includes('scripts/ashnazg/check_build.py'));
+  const journey = steps.findIndex((step) => step.run?.includes('scripts/ashnazg/run-ios.sh'));
+  expect(bundle).toBeGreaterThan(0);
+  expect(journey).toBeGreaterThan(bundle);
+  expect(steps[journey].if).toBe('inputs.household');
+  const evidence = steps.find((step) => step.with?.name?.startsWith('housegains-ios-'));
+  expect(evidence.if).toBe('always() && inputs.household');
+  expect(evidence.with.path).toBe('.qa/ios-ashnazg.*/*.png');
 });
 
 // Exercise only the input validation step, without credentials or native builds.
