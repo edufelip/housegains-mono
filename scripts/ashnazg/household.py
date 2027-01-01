@@ -93,10 +93,18 @@ def trade_and_block(ui, home):
     check(read(home.path + "instances/" + turn)["assigneeIds"], [home.actor])
     ui.capture("accepted")
     pending = home.trade(home.chore("Pending turn", assigned=True))
+    # Let the new trade reach Today before navigating. A settled tap can
+    # precede the Settings mount, so confirm its creator control before scrolling.
+    ui.find("housegains.tradeTurn.accept")
     ui.tap("housegains.dock.sticker.me")
-    ui.capture("settings")
     block = "housegains.members.block." + home.peer
-    ui.scroll(block)
+    try:
+        ui.find("housegains.settings.invite")
+        ui.capture("settings")
+        ui.scroll(block)
+    except (RuntimeError, TimeoutError):
+        ui.capture("block-navigation-failed")
+        raise
     ui.tap(block)
     ui.find("com.housegains.app.flow:id/alert_title", contains="Block · Alex")
     ui.find("android:id/button1", contains="BLOCK")
