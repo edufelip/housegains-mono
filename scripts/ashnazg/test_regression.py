@@ -11,6 +11,20 @@ from screen import Screen
 
 
 class IsolationTest(unittest.TestCase):
+    @patch("screen.time.sleep")
+    def test_back_waits_for_toast_and_uses_the_uncovered_snapshot(self, sleep):
+        client = Mock()
+        back = dict(id=1, testId="back", rect=[1, 1, 40, 40], enabled=True, clickable=True)
+        client.call.side_effect = [
+            dict(snapshotId=1, truncated=False, nodes=[back, {"testId": "toast"}]),
+            dict(snapshotId=2, truncated=False, nodes=[back, {"testId": "com.housegains.app.flow:id/toast"}]),
+            dict(snapshotId=3, truncated=False, nodes=[dict(back, id=2)]),
+            {"settled": True},
+        ]
+        Screen(client, lambda: True, None).find("back", action="tap", blocked_by="toast")
+        client.call.assert_called_with("ui_act", {"action": "tap", "target": {"id": 2, "snapshotId": 3}})
+        self.assertEqual(client.call.call_count, 4)
+
     def test_no_live_or_missing_services(self):
         valid = {"GCLOUD_PROJECT": "demo-housegains", "FIRESTORE_EMULATOR_HOST": "127.0.0.1:8080",
                  "FIREBASE_AUTH_EMULATOR_HOST": "127.0.0.1:9099", "EXPO_PUBLIC_USE_FIREBASE_EMULATORS": "1"}

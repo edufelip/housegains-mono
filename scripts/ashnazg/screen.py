@@ -39,7 +39,7 @@ class Screen:
         if result.get("settled") is not True:
             raise RuntimeError("Unsettled " + action)
 
-    def find(self, name, *, action=None, timeout=25, contains=None, **params):
+    def find(self, name, *, action=None, timeout=25, contains=None, blocked_by=None, **params):
         deadline = time.monotonic() + timeout
         rejected = 0
         while True:
@@ -50,6 +50,11 @@ class Screen:
                 raise RuntimeError("Ambiguous test ID " + name)
             if time.monotonic() >= deadline:
                 raise TimeoutError(f"Timed out waiting for {name} ({len(matches)} matches)")
+            # Check the overlay in the same snapshot used for the action.
+            if blocked_by and any(node.get("testId") in (blocked_by, PACKAGE + ":id/" + blocked_by)
+                                  for node in snap["nodes"]):
+                time.sleep(.25)
+                continue
             if matches:
                 node = matches[0]
                 left, top, right, bottom = node["rect"]

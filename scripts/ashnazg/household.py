@@ -71,9 +71,13 @@ def complete(ui, home):
     home.xp(instance, "partial", [10, 0])
     ui.find("housegains.choreDetail.done.wipe")
     ui.capture("undo")
-    ui.scroll("housegains.choreDetail.back", "up")
-    ui.tap("housegains.choreDetail.back")
-    check(ui.find("housegains.dashboard.weeklyPoints", contains="0")["text"], "0")
+    try:
+        ui.scroll("housegains.choreDetail.back", "up")
+        ui.find("housegains.choreDetail.back", action="tap", blocked_by="housegains.gamification.toast")
+        check(ui.find("housegains.dashboard.weeklyPoints", contains="0")["text"], "0")
+    except (AssertionError, RuntimeError, TimeoutError):
+        ui.capture("undo-navigation-failed")
+        raise
 
 
 def trade_and_block(ui, home):
@@ -89,17 +93,34 @@ def trade_and_block(ui, home):
     check(read(home.path + "instances/" + turn)["assigneeIds"], [home.actor])
     ui.capture("accepted")
     pending = home.trade(home.chore("Pending turn", assigned=True))
+    # Let the new trade reach Today before navigating. A settled tap can
+    # precede the Settings mount, so confirm its creator control before scrolling.
+    ui.find("housegains.tradeTurn.accept")
     ui.tap("housegains.dock.sticker.me")
-    ui.capture("settings")
     block = "housegains.members.block." + home.peer
-    ui.scroll(block)
+    try:
+        ui.find("housegains.settings.invite")
+        ui.capture("settings")
+        ui.scroll(block)
+    except (RuntimeError, TimeoutError):
+        ui.capture("block-navigation-failed")
+        raise
     ui.tap(block)
     ui.find("com.housegains.app.flow:id/alert_title", contains="Block · Alex")
     ui.find("android:id/button1", contains="BLOCK")
     ui.dismiss("android:id/button1", "housegains.settings.people")
     eventually(lambda: read(pending)["status"], "expired")
     check(read("users/" + home.actor + "/private/blocks")["uids"], [home.peer])
-    ui.find("housegains.members.unblock." + home.peer)
+    # Unblock is in the blocked list below the member rows, not in Block's place.
+    unblock = "housegains.members.unblock." + home.peer
+    try:
+        try:
+            ui.find(unblock, timeout=3)
+        except TimeoutError:
+            ui.scroll(unblock)
+    except (RuntimeError, TimeoutError):
+        ui.capture("unblock-not-found")
+        raise
     ui.capture("blocked")
     try:
         home.peer_action("requestTurnTrade", home.chore("Denied turn", assigned=True), toUid=home.actor)
