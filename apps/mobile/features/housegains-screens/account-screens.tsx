@@ -81,7 +81,7 @@ export function DeleteAccountScreen({
   onCancel: () => void;
 }) {
   const { tokens } = useAppearance();
-  const { t } = useHouseGainsTranslation();
+  const { t, locale } = useHouseGainsTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isLastMember = household?.members.length === 1;
@@ -90,13 +90,24 @@ export function DeleteAccountScreen({
       ? tokens.text
       : tokens.onPrimary;
 
+  const openDeletionHelp = async () => {
+    const extra = (Constants.expoConfig?.extra ?? {}) as ExtraConfig;
+    try {
+      await Linking.openURL(legalUrl('delete-account', locale, extra.deleteAccountUrl));
+    } catch {
+      setError('housegains.account.about.openError');
+    }
+  };
+
   const confirm = async () => {
     setBusy(true);
     setError(null);
     try {
-      await deleteAccount();
+      await deleteAccount(currentMember.id);
     } catch (cause) {
-      setError(errorText(t, cause));
+      if ((cause as { code?: string } | null)?.code !== 'ERR_REQUEST_CANCELED') {
+        setError(accountErrorKey(cause));
+      }
       setBusy(false);
     }
   };
@@ -135,7 +146,15 @@ export function DeleteAccountScreen({
           style={{ borderColor: tokens.danger }}
           testID="housegains.deleteAccount.error"
         >
-          <Label>{error}</Label>
+          <Label>{t(error)}</Label>
+          {error === 'housegains.account.error.appleDeletion' ? (
+            <Button
+              onPress={() => void openDeletionHelp()}
+              testID="housegains.deleteAccount.help"
+              title={t('housegains.account.about.deleteAccountHelp')}
+              variant="outline"
+            />
+          ) : null}
         </Card>
       ) : null}
       <View style={{ gap: 10, marginTop: 'auto' }}>

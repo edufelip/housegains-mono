@@ -245,6 +245,12 @@ call takes `householdId` and fails `permission-denied` unless the caller is in `
 | `reportContent` | `{householdId, kind, targetId, reason}` | Any member. Writes `reports/{id}`. |
 | `deleteAccount` | `{}` | Runs `leaveHousehold` logic if in a household, deletes `wallets/{uid}` with its ledger and `users/{uid}/inbox` (Zelo rows stay), deletes `users/{uid}`, then deletes the Auth user. Ledger and completion rows keep the uid; the tombstone gives them the name "Former member". |
 
+For an Apple-linked account, the mobile client confirms the linked Apple identity,
+reauthenticates the same Firebase user and awaits Apple token revocation before
+calling `deleteAccount`. The callable still receives `{}`. Apple credentials must
+never be sent in its payload or recorded in logs. This is a client-side sequence.
+The callable cannot attest to revocation by older clients.
+
 ### Admin callables (gamification back office, contract C10)
 
 Code in `functions/src/admin-gamification/`. Every one requires `request.auth.token.admin === true`

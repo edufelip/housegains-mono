@@ -47,6 +47,7 @@ jest.mock('expo-apple-authentication', () => ({
   },
   AppleAuthenticationButtonStyle: { WHITE: 0, BLACK: 1 },
   AppleAuthenticationButtonType: { SIGN_IN: 0 },
+  isAvailableAsync: jest.fn(async () => true),
   AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
   signInAsync: jest.fn(async () => ({})),
 }));
@@ -105,6 +106,7 @@ jest.mock('@react-native-firebase/app', () => ({
 }));
 
 jest.mock('@react-native-firebase/auth', () => {
+  const revokeToken = jest.fn(async (_code: string) => undefined);
   const signInWithCredential = jest.fn(async () => ({ user: mockFirebase.currentUser }));
   const auth = () => ({
     get currentUser() {
@@ -122,6 +124,7 @@ jest.mock('@react-native-firebase/auth', () => {
     },
     signInWithEmailAndPassword: async () => ({ user: mockFirebase.currentUser }),
     signInWithCredential,
+    revokeToken,
     createUserWithEmailAndPassword: async () => ({ user: mockFirebase.currentUser }),
     useEmulator: (url: string) => {
       mockFirebase.emulatorRoutes.push(['auth', url]);

@@ -2,6 +2,9 @@
 import auth from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
 import messaging from '@react-native-firebase/messaging';
+import { isAvailableAsync as appleSignInAvailable } from 'expo-apple-authentication';
+import { Platform } from 'react-native';
+import { requestAppleCredential } from '@/features/auth/apple-credential';
 import { callFunction } from '@/features/firebase';
 import { firebaseEmulatorsEnabled } from '@/features/firebase/emulator-mode';
 import { reportReasonText } from './account-rules';
@@ -30,10 +33,38 @@ export function reportContent(input: {
   });
 }
 
-/** Server deletes the profile and Auth user; the local session is then cleared. */
-export async function deleteAccount(): Promise<void> {
+function requireCurrentUser(uid: string) {
+  const user = auth().currentUser;
+  if (!user || user.uid !== uid) {
+    throw Object.assign(new Error('Account changed during deletion.'), { code: 'unauthenticated' });
+  }
+  return user;
+}
+
+function appleDeletionError() {
+  return Object.assign(new Error('Confirm deletion with the linked Apple account.'), {
+    code: 'apple-deletion',
+  });
+}
+
+/** Keep Apple's single-use code on the device. Never switch users to confirm deletion. */
+export async function deleteAccount(uid: string): Promise<void> {
+  const user = requireCurrentUser(uid);
+  const linked = user.providerData.find((provider) => provider.providerId === 'apple.com');
+  if (linked) {
+    if (Platform.OS !== 'ios' || !(await appleSignInAvailable())) throw appleDeletionError();
+    const { apple, credential } = await requestAppleCredential([]);
+    if (!apple.authorizationCode || !linked.uid || apple.user !== linked.uid) {
+      throw appleDeletionError();
+    }
+    const result = await requireCurrentUser(uid).reauthenticateWithCredential(credential);
+    if (result.user.uid !== uid) throw appleDeletionError();
+    requireCurrentUser(uid);
+    await auth().revokeToken(apple.authorizationCode);
+  }
+  requireCurrentUser(uid);
   await callFunction('deleteAccount', {});
-  await auth().signOut();
+  if (auth().currentUser?.uid === uid) await auth().signOut();
 }
 
 /** Drops this device's push token first (best effort), then signs out. */

@@ -86,6 +86,8 @@ export const accountDeDE: Record<string, string> = {
   'housegains.account.about.deleteAccountHelp': 'Hilfe zur Kontolöschung',
   'housegains.account.about.version': 'Version {version}',
   'housegains.account.about.openError': 'Dieser Link konnte nicht geöffnet werden.',
+  'housegains.account.error.appleDeletion':
+    'Bestätige auf einem iPhone mit dem Apple Account, der mit HouseGains verknüpft ist. Du kannst die Löschung auch per E-Mail beantragen.',
   'housegains.account.error.generic': 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
   'housegains.account.error.unauthenticated': 'Melde dich erneut an, um fortzufahren.',
   'housegains.account.error.permissionDenied': 'Dafür fehlt dir die Berechtigung.',

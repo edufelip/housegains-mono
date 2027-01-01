@@ -24,6 +24,7 @@ export function legalUrl(
 }
 
 export type AccountErrorKey =
+  | 'housegains.account.error.appleDeletion'
   | 'housegains.account.error.unauthenticated'
   | 'housegains.account.error.permissionDenied'
   | 'housegains.account.error.notFound'
@@ -34,6 +35,7 @@ export type AccountErrorKey =
   | 'housegains.account.error.generic';
 
 const ERROR_KEYS: Record<string, AccountErrorKey> = {
+  'apple-deletion': 'housegains.account.error.appleDeletion',
   unauthenticated: 'housegains.account.error.unauthenticated',
   'auth/requires-recent-login': 'housegains.account.error.unauthenticated',
   'auth/user-token-expired': 'housegains.account.error.unauthenticated',

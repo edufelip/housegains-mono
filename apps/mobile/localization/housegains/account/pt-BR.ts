@@ -86,6 +86,8 @@ export const accountPtBR: Record<string, string> = {
   'housegains.account.about.deleteAccountHelp': 'Ajuda para excluir a conta',
   'housegains.account.about.version': 'Versão {version}',
   'housegains.account.about.openError': 'Não foi possível abrir este link.',
+  'housegains.account.error.appleDeletion':
+    'Confirme em um iPhone com a Conta Apple vinculada ao HouseGains. Você também pode solicitar a exclusão por e-mail.',
   'housegains.account.error.generic': 'Algo deu errado. Tente novamente.',
   'housegains.account.error.unauthenticated': 'Entre na conta novamente para continuar.',
   'housegains.account.error.permissionDenied': 'Você não tem permissão para isso.',
