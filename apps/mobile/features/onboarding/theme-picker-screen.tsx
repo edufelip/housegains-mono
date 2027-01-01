@@ -11,12 +11,12 @@ import {
   type NativeSyntheticEvent,
   type TextStyle,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { LanguagePicker } from '@/components/housegains/language-picker';
 import { PHONE_ASPECT, PhonePreview } from '@/components/housegains/phone-preview';
 import { MotionPressable, StateView } from '@/components/housegains/transition';
-import { Button, Label } from '@/components/housegains/ui';
+import { Button, Label, PageSafeArea } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { palette, lettering } from '@/features/appearance/artwork';
 import {
@@ -219,7 +219,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
     );
 
     return (
-      <SafeAreaView
+      <PageSafeArea
         key={style.id}
         edges={['top', 'bottom']}
         testID={`theme-page.${style.id}`}
@@ -472,7 +472,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
             disabled={!hydrated || busy}
           />
         </View>
-      </SafeAreaView>
+      </PageSafeArea>
     );
   };
 

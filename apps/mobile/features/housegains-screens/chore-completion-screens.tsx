@@ -1029,6 +1029,15 @@ export function CelebrationScreen({
   const postPending = useRef(false);
   const sticker = themeId === 'sticker';
   const soft = themeId === 'soft';
+  const { width } = useWindowDimensions();
+  const pagePadding = 20;
+  const badgeInset = tokens.spacing.lg + Math.max(1, tokens.borderWidth);
+  // Native auto-fit can shrink a self-sizing percentage to a few pixels on iOS.
+  // Reserve 3.5 em for the widest localized "100 %" at large text sizes.
+  const percentScaleLimit = Math.max(
+    1,
+    (width - 2 * (pagePadding + badgeInset)) / (3.5 * tokens.type.display.fontSize),
+  );
   const xpColor = themeId === 'arcade' ? tokens.muted : tokens.text;
   const breakdown = deriveContributorBreakdown(instance, members);
   const allocatedBonus = instance.bonusAwards[currentMember.id] ?? 0;
@@ -1055,7 +1064,7 @@ export function CelebrationScreen({
         flexGrow: 1,
         gap: 16,
         justifyContent: 'center',
-        padding: 20,
+        padding: pagePadding,
         paddingBottom: 28,
       }}
       style={{ backgroundColor: sticker ? tokens.primary : tokens.canvas }}
@@ -1091,9 +1100,10 @@ export function CelebrationScreen({
           testID="housegains.celebration.disc"
         >
           <Label
-            adjustsFontSizeToFit
+            maxFontSizeMultiplier={percentScaleLimit}
             numberOfLines={1}
             style={{
+              flexShrink: 0,
               color: sticker ? tokens.text : tokens.onPrimary,
               textAlign: 'center',
               transform: sticker ? [{ rotate: '-8deg' }] : undefined,

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { PageSafeArea, Screen } from '@/components/housegains/ui';
 import { ArcadeDock, SoftDock, StickerDock } from '@/components/housegains/variants';
 import { contrastRatio } from '@/features/appearance/picker-config';
 import { THEME_IDS, type ThemeId } from '@/features/appearance/types';
@@ -186,4 +188,24 @@ describe('bottom docks', () => {
       expect(onNavigate).toHaveBeenCalledWith('feed');
     },
   );
+});
+
+test('Android pages reserve system bars on the first render and respect opted-out edges', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const insets = { top: 48, bottom: 32, left: 3, right: 5 };
+  await render(
+    <SafeAreaInsetsContext.Provider value={insets}>
+      <Screen testID="tab" scrollable={false}>
+        {null}
+      </Screen>
+      <PageSafeArea testID="scanner" edges={['left', 'bottom', 'right']} />
+    </SafeAreaInsetsContext.Provider>,
+  );
+  expect(screen.getByTestId('tab')).toHaveStyle({
+    paddingTop: 48,
+    paddingBottom: 32,
+    paddingLeft: 3,
+    paddingRight: 5,
+  });
+  expect(screen.getByTestId('scanner')).toHaveStyle({ paddingTop: 0, paddingBottom: 32 });
 });

@@ -60,4 +60,5 @@ Text entry, selection cursors, countdown ticks, drag tracking and scrolling foll
 2. Edit a builder, switch recurrence, use an XP stepper, correct validation, and cancel. Check input, scroll and focus remain stable until navigation.
 3. Exercise initial loading, empty data, retry, late completion and peer undo. Check state text updates immediately and no outgoing control remains interactive.
 4. Deliver an invite twice with an edit and Back between deliveries. Check scanner cancellation and denied camera permission.
-5. Repeat with Reduce Motion, long translations and large text. Check that actions, labels and final state are identical with no travel.
+5. On completion, check that the full percentage stays on one line at display size in each theme. With larger system text, the badge should grow with the number and leave the translated word and bonus readable.
+6. Repeat with Reduce Motion, long translations and large text. Check that actions, labels and final state are identical with no travel.

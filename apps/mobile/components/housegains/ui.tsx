@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,7 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, SafeAreaView } from 'react-native-safe-area-context';
 import {
   MotionPressable,
   StateView,
@@ -31,6 +32,28 @@ import {
 import type { ComponentProps, ReactNode } from 'react';
 
 type SafeAreaEdge = 'top' | 'right' | 'bottom' | 'left';
+
+// On Android a newly mounted native SafeAreaView can apply padding a frame
+// after the slide starts. The root provider already has the current insets.
+export function PageSafeArea({ edges, style, ...props }: ViewProps & { edges: SafeAreaEdge[] }) {
+  const insets = useContext(SafeAreaInsetsContext);
+  if (Platform.OS !== 'android' || !insets)
+    return <SafeAreaView {...props} edges={edges} style={style} />;
+  return (
+    <View
+      {...props}
+      style={[
+        style,
+        {
+          paddingTop: edges.includes('top') ? insets.top : 0,
+          paddingBottom: edges.includes('bottom') ? insets.bottom : 0,
+          paddingLeft: edges.includes('left') ? insets.left : 0,
+          paddingRight: edges.includes('right') ? insets.right : 0,
+        },
+      ]}
+    />
+  );
+}
 
 export type ScreenProps = {
   children: ReactNode;
@@ -52,7 +75,7 @@ export function Screen({
 }: ScreenProps) {
   const { tokens } = useAppearance();
   return (
-    <SafeAreaView
+    <PageSafeArea
       edges={edges}
       style={[styles.screen, { backgroundColor: tokens.canvas }, style]}
       testID={testID}
@@ -73,7 +96,7 @@ export function Screen({
       ) : (
         <View style={[styles.fill, contentContainerStyle]}>{children}</View>
       )}
-    </SafeAreaView>
+    </PageSafeArea>
   );
 }
 

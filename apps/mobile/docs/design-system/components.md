@@ -18,6 +18,9 @@ The root of every screen.
 
 Provides the `canvas` background, safe areas, keyboard tap handling, and the max content width. Does **not** add padding.
 
+### `PageSafeArea`
+`Screen` and the theme pager use this wrapper to reserve space for the requested system edges. Android reads the root provider’s insets on the first render so the heading and dock stay aligned during a slide. Keep content padding inside this wrapper.
+
 ### `Card`
 A raised `surface` container with the theme's border, radius, and shadow. Padding is `spacing.md`. Accepts all `View` props, including `accessibilityRole`. Use for any grouped content or list row. Do not nest cards; separate inner groups with spacing or a divider (`border` hairline).
 
