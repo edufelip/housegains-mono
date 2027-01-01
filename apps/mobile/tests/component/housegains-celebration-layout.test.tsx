@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import { getThemeTokens } from '@/features/appearance/tokens';
 import { THEME_IDS, type ThemeId } from '@/features/appearance/types';
 import { CelebrationScreen } from '@/features/housegains-screens/chore-completion-screens';
@@ -126,9 +126,11 @@ describe('S3 completion disc', () => {
       const word = within(disc).getByTestId('housegains.celebration.percentWord');
       expect(value).toHaveTextContent('100%');
       expect(word).toHaveTextContent('complete');
-      // The big number is one line that shrinks to fit rather than spilling out, in the display type role.
+      // A self-sizing display number must never be scaled down by native auto-fit.
       expect(value.props.numberOfLines).toBe(1);
-      expect(value.props.adjustsFontSizeToFit).toBe(true);
+      expect(value.props.adjustsFontSizeToFit).toBeFalsy();
+      expect(value.props.maxFontSizeMultiplier).toBeGreaterThanOrEqual(1);
+      expect(StyleSheet.flatten(value.props.style).flexShrink).toBe(0);
       expect(StyleSheet.flatten(value.props.style).fontSize).toBe(tokens.type.display.fontSize);
       expect(word.props.numberOfLines).toBe(1);
       expect(word.props.adjustsFontSizeToFit).toBe(true);
@@ -140,6 +142,28 @@ describe('S3 completion disc', () => {
       expect(screen.getByTestId('housegains.celebration.bonus')).toHaveTextContent(
         'You earned +15 bonus XP',
       );
+    },
+  );
+
+  test.each([320, 430])(
+    'at %i dp the number supports large text within the badge',
+    async (width) => {
+      mockTheme = 'sticker';
+      mockLocale = 'fr-FR';
+      const size = { ...Dimensions.get('window'), width, fontScale: 3.2 };
+      jest.spyOn(Dimensions, 'get').mockReturnValue(size);
+      await renderCelebration();
+      const value = screen.getByTestId('housegains.celebration.percentValue');
+      const scale = value.props.maxFontSizeMultiplier;
+      const { fontSize } = StyleSheet.flatten(value.props.style);
+      const badge = StyleSheet.flatten(
+        screen.getByTestId('housegains.celebration.disc').props.style,
+      );
+      expect(scale).toBeGreaterThanOrEqual(width === 320 ? 2 : 3);
+      expect(
+        3.5 * fontSize * scale + 2 * (badge.paddingHorizontal + badge.borderWidth),
+      ).toBeLessThanOrEqual(width - 40);
+      expect(value.props.allowFontScaling).toBe(true);
     },
   );
 

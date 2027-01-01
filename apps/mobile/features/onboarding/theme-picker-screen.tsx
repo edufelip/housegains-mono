@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,11 +11,12 @@ import {
   type NativeSyntheticEvent,
   type TextStyle,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { LanguagePicker } from '@/components/housegains/language-picker';
 import { PHONE_ASPECT, PhonePreview } from '@/components/housegains/phone-preview';
-import { Button, Label } from '@/components/housegains/ui';
+import { MotionPressable, StateView } from '@/components/housegains/transition';
+import { Button, Label, PageSafeArea } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { palette, lettering } from '@/features/appearance/artwork';
 import {
@@ -219,7 +219,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
     );
 
     return (
-      <SafeAreaView
+      <PageSafeArea
         key={style.id}
         edges={['top', 'bottom']}
         testID={`theme-page.${style.id}`}
@@ -243,7 +243,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
             >
               {t('housegains.appearance.title')}
             </Label>
-            <Pressable
+            <MotionPressable
               accessibilityRole="button"
               accessibilityLabel={t('housegains.appearance.language_button', {
                 language: languageName,
@@ -272,7 +272,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
               >
                 {languageName}
               </Label>
-            </Pressable>
+            </MotionPressable>
           </View>
 
           {style.nameTreatment === 'sticker' ? (
@@ -304,7 +304,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
             }
           >
             <View style={pickerStyles.sampleRow}>
-              <Pressable
+              <MotionPressable
                 accessibilityRole="button"
                 accessibilityLabel={
                   previousName
@@ -326,7 +326,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
                 ]}
               >
                 <Text style={[pickerStyles.arrowGlyph, { color: k.text }]}>‹</Text>
-              </Pressable>
+              </MotionPressable>
 
               <View>
                 <PhonePreview
@@ -338,7 +338,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
                 />
               </View>
 
-              <Pressable
+              <MotionPressable
                 accessibilityRole="button"
                 accessibilityLabel={
                   nextName
@@ -360,7 +360,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
                 ]}
               >
                 <Text style={[pickerStyles.arrowGlyph, { color: k.text }]}>›</Text>
-              </Pressable>
+              </MotionPressable>
             </View>
           </View>
 
@@ -404,7 +404,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
             </Label>
 
             {loadError ? (
-              <View
+              <StateView
                 testID="theme-picker.load-error"
                 style={[
                   pickerStyles.banner,
@@ -434,11 +434,11 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
                   disabled={busy}
                   testID="theme-picker.retry-load"
                 />
-              </View>
+              </StateView>
             ) : null}
 
             {showSaveError ? (
-              <View
+              <StateView
                 testID="theme-picker.save-error"
                 style={[
                   pickerStyles.banner,
@@ -460,7 +460,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
                     {t('housegains.appearance.error.save')}
                   </Label>
                 </View>
-              </View>
+              </StateView>
             ) : null}
           </ScrollView>
 
@@ -472,7 +472,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
             disabled={!hydrated || busy}
           />
         </View>
-      </SafeAreaView>
+      </PageSafeArea>
     );
   };
 
@@ -500,7 +500,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
         onRequestClose={closeSheet}
       >
         <View style={pickerStyles.sheetRoot}>
-          <Pressable
+          <MotionPressable
             accessibilityRole="button"
             accessibilityLabel={t('housegains.appearance.language_done')}
             onPress={closeSheet}
@@ -524,7 +524,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
               <Label tokens={sheetStyle.tokens} variant="heading">
                 {t('housegains.screens.settings.language')}
               </Label>
-              <Pressable
+              <MotionPressable
                 accessibilityRole="button"
                 accessibilityLabel={t('housegains.appearance.language_done')}
                 onPress={closeSheet}
@@ -538,7 +538,7 @@ export default function ThemePickerScreen({ onContinue }: ThemePickerScreenProps
                 >
                   {t('housegains.appearance.language_done')}
                 </Label>
-              </Pressable>
+              </MotionPressable>
             </View>
             <LanguagePicker
               layout="list"

@@ -120,7 +120,7 @@ export function RatingBanner({ now = Date.now }: { now?: () => number }) {
 
   if (visibility === 'hidden') return null;
   return (
-    <Card style={{ gap: tokens.spacing.sm }} testID="housegains.rating.banner">
+    <Card change={visibility} style={{ gap: tokens.spacing.sm }} testID="housegains.rating.banner">
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: tokens.spacing.sm }}>
         <Ionicons
           accessibilityElementsHidden

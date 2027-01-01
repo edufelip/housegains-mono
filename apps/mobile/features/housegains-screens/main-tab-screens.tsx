@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { LanguagePicker } from '@/components/housegains/language-picker';
+import { MotionPressable, TabScrollView } from '@/components/housegains/transition';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { ArcadeDock, SoftDock, StickerDock } from '@/components/housegains/variants';
 import { resolvePickerCopy, useAppearance, type StyleId } from '@/features/appearance';
@@ -44,11 +45,11 @@ function MainTabShell({
   return (
     <Screen scrollable={false} testID={`housegains.tab.${active}`}>
       <View style={{ flex: 1, width: '100%' }}>
-        <ScrollView
+        <TabScrollView
           contentContainerStyle={{ flexGrow: 1, gap: 16, padding: 18, paddingBottom: 12 }}
         >
           {children}
-        </ScrollView>
+        </TabScrollView>
         {dock}
       </View>
     </Screen>
@@ -97,7 +98,7 @@ export function HouseholdFeedScreen({
       {detailState}
       {feedState}
       {posts.length === 0 && !feedUnavailable ? (
-        <Card style={{ gap: 8, padding: 18 }}>
+        <Card change={true} style={{ gap: 8, padding: 18 }}>
           <Label variant="heading">{t('housegains.screens.feed.emptyTitle')}</Label>
           <Label>{t('housegains.screens.feed.emptyBody')}</Label>
         </Card>
@@ -115,6 +116,7 @@ export function HouseholdFeedScreen({
           }).format(new Date(post.createdAt));
           return (
             <Card
+              change={[post.id, name, member?.name, instance?.status].join(':')}
               key={post.id}
               style={{ gap: 11, padding: 15 }}
               testID={`housegains.feed.post.${post.id}`}
@@ -219,7 +221,7 @@ export function HouseholdRanksScreen({
       {syncError}
       {scoreState}
       {!scoreUnavailable && !hasPoints ? (
-        <Card style={{ gap: 7 }}>
+        <Card change={true} style={{ gap: 7 }}>
           <Label variant="heading">{t('housegains.screens.ranks.emptyTitle')}</Label>
           <Label>{t('housegains.screens.ranks.emptyBody')}</Label>
         </Card>
@@ -227,7 +229,11 @@ export function HouseholdRanksScreen({
       {lastWeekState}
       {weeklySummary}
       {!lastWeekUnavailable && (
-        <Card style={{ gap: 12 }} testID="housegains.ranks.lastWeek">
+        <Card
+          change={JSON.stringify(lastWeek)}
+          style={{ gap: 12 }}
+          testID="housegains.ranks.lastWeek"
+        >
           <Label variant="heading">{t('housegains.screens.ranks.lastWeekTitle')}</Label>
           {lastWeek === null ? (
             <Label variant="caption" testID="housegains.ranks.lastWeek.empty">
@@ -291,6 +297,7 @@ export function HouseholdRanksScreen({
         const isCurrent = member.id === currentMember.id;
         return (
           <Card
+            change={points}
             key={member.id}
             style={{
               alignItems: 'center',
@@ -418,7 +425,11 @@ export function HouseGainsSettingsScreen({
       </View>
       {syncError}
       {hasError || saveError ? (
-        <Card style={{ borderColor: tokens.danger }} testID="housegains.settings.error">
+        <Card
+          change={hasError}
+          style={{ borderColor: tokens.danger }}
+          testID="housegains.settings.error"
+        >
           <Label style={{ color: tokens.danger }}>
             {t('housegains.screens.common.actionError')}
           </Label>
@@ -432,7 +443,10 @@ export function HouseGainsSettingsScreen({
           ) : null}
         </Card>
       ) : null}
-      <Card style={{ gap: 10 }}>
+      <Card
+        change={[household.name, household.icon, household.color, openDisputeCount].join(':')}
+        style={{ gap: 10 }}
+      >
         <Label variant="heading">{t('housegains.screens.settings.household')}</Label>
         <Label>
           {t('housegains.screens.settings.profileSummary', {
@@ -488,7 +502,7 @@ export function HouseGainsSettingsScreen({
         ) : null}
       </Card>
 
-      <Card style={{ gap: 12 }}>
+      <Card change={[styleId, themeBusy, saveError].join(':')} style={{ gap: 12 }}>
         <Label variant="heading">{t('housegains.screens.settings.appearance')}</Label>
         <Label variant="caption">{t('housegains.screens.settings.appearanceDescription')}</Label>
         {styles.map((style) => {
@@ -497,7 +511,7 @@ export function HouseGainsSettingsScreen({
           const description = resolvePickerCopy(style.copy.description, locale, t);
           const selected = styleId === style.id;
           return (
-            <Pressable
+            <MotionPressable
               accessibilityLabel={t('housegains.screens.settings.selectTheme', {
                 theme: name,
               })}
@@ -541,12 +555,15 @@ export function HouseGainsSettingsScreen({
                 name={selected ? 'checkmark-circle' : 'ellipse-outline'}
                 size={22}
               />
-            </Pressable>
+            </MotionPressable>
           );
         })}
       </Card>
 
-      <Card style={{ gap: 10 }}>
+      <Card
+        change={[household.name, household.icon, household.color, openDisputeCount].join(':')}
+        style={{ gap: 10 }}
+      >
         <LanguagePicker testIDPrefix="housegains.settings.language" />
       </Card>
 

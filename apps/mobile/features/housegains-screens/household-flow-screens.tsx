@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, Share, TextInput, View } from 'react-native';
+import { Modal, Share, TextInput, View } from 'react-native';
+import { MotionPressable, StateView, useReduceTravel } from '@/components/housegains/transition';
 import { Button, Card, Label, Screen, StatePanel } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { lettering } from '@/features/appearance/artwork';
@@ -122,19 +123,23 @@ export function InviteHousematesScreen({
       testID="housegains.onboarding.invite"
     >
       <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Pressable
+        <MotionPressable
           accessibilityLabel={t('housegains.screens.common.back')}
           accessibilityRole="button"
           onPress={onBack}
         >
           <Ionicons color={tokens.text} name="chevron-back" size={28} />
-        </Pressable>
+        </MotionPressable>
         {returnTo === 'setup' ? (
           <>
             <Label variant="eyebrow">
               {t('housegains.screens.onboarding.stepCount', { step: 3, total: 4 })}
             </Label>
-            <Pressable accessibilityRole="button" onPress={onSkip} testID="housegains.invite.skip">
+            <MotionPressable
+              accessibilityRole="button"
+              onPress={onSkip}
+              testID="housegains.invite.skip"
+            >
               <Label
                 style={{
                   color: tokens.primary,
@@ -144,7 +149,7 @@ export function InviteHousematesScreen({
               >
                 {t('housegains.screens.common.skip')}
               </Label>
-            </Pressable>
+            </MotionPressable>
           </>
         ) : (
           <View style={{ width: 28 }} />
@@ -157,7 +162,10 @@ export function InviteHousematesScreen({
 
       {usable ? (
         <>
-          <Card style={{ backgroundColor: tokens.primary, gap: 12, padding: 16 }}>
+          <Card
+            change={[busy, copied, inviteState, usable, usesLeft].join(':')}
+            style={{ backgroundColor: tokens.primary, gap: 12, padding: 16 }}
+          >
             <Label style={{ color: tokens.onPrimary, fontWeight: '800' }}>
               {t('housegains.screens.invite.codeLabel')}
             </Label>
@@ -206,7 +214,7 @@ export function InviteHousematesScreen({
                   uses: usesLeft,
                 })}
               </Label>
-              <Pressable
+              <MotionPressable
                 accessibilityLabel={t(
                   copied === 'code'
                     ? 'housegains.screens.invite.codeCopied'
@@ -242,9 +250,9 @@ export function InviteHousematesScreen({
                       : 'housegains.screens.invite.copy',
                   )}
                 </Label>
-              </Pressable>
+              </MotionPressable>
               {currentMember.role === 'creator' ? (
-                <Pressable
+                <MotionPressable
                   accessibilityLabel={t('housegains.screens.invite.regenerate')}
                   accessibilityRole="button"
                   disabled={busy}
@@ -263,7 +271,7 @@ export function InviteHousematesScreen({
                   testID="housegains.invite.regenerate"
                 >
                   <Ionicons color={tokens.text} name="refresh" size={20} />
-                </Pressable>
+                </MotionPressable>
               ) : null}
             </View>
           </Card>
@@ -346,7 +354,7 @@ export function InviteHousematesScreen({
       </Card>
 
       {hasError ? (
-        <Card style={{ borderColor: tokens.danger }}>
+        <Card change={hasError} style={{ borderColor: tokens.danger }}>
           <Label style={{ color: themeId === 'arcade' ? tokens.danger : tokens.text }}>
             {t('housegains.screens.common.actionError')}
           </Label>
@@ -451,14 +459,14 @@ export function AssignChoresScreen({
       testID="housegains.onboarding.assignments"
     >
       <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Pressable
+        <MotionPressable
           accessibilityLabel={t('housegains.screens.common.back')}
           accessibilityRole="button"
           onPress={onBack}
           testID="housegains.assignments.back"
         >
           <Ionicons color={tokens.text} name="chevron-back" size={28} />
-        </Pressable>
+        </MotionPressable>
         <Label variant="eyebrow">
           {t('housegains.screens.onboarding.stepCount', { step: 4, total: 4 })}
         </Label>
@@ -470,7 +478,7 @@ export function AssignChoresScreen({
       />
 
       {chores.length === 0 ? (
-        <Card style={{ gap: 6 }}>
+        <Card change={true} style={{ gap: 6 }}>
           <Label variant="heading">{t('housegains.screens.assignments.emptyTitle')}</Label>
           <Label>{t('housegains.screens.assignments.emptyBody')}</Label>
         </Card>
@@ -478,7 +486,11 @@ export function AssignChoresScreen({
         chores.map((chore) => {
           const name = choreDisplayName(chore, t);
           return (
-            <Card key={chore.id} style={{ gap: 12, padding: 14 }}>
+            <Card
+              change={[pendingChores.has(chore.id), ...chore.assigneeIds].join(':')}
+              key={chore.id}
+              style={{ gap: 12, padding: 14 }}
+            >
               <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
                 <HouseGainsGlyph color={tokens.text} icon={chore.icon} size={21} />
                 <Label style={{ flex: 1, fontWeight: '800' }}>{name}</Label>
@@ -529,7 +541,7 @@ export function AssignChoresScreen({
         })
       )}
 
-      <Card style={{ backgroundColor: tokens.accent, gap: 5 }}>
+      <Card change={unassignedCount} style={{ backgroundColor: tokens.accent, gap: 5 }}>
         <Label
           style={{
             color: accentText,
@@ -543,7 +555,7 @@ export function AssignChoresScreen({
         </Label>
       </Card>
       {hasError ? (
-        <Card style={{ borderColor: tokens.danger }}>
+        <Card change={hasError} style={{ borderColor: tokens.danger }}>
           <Label style={{ color: themeId === 'arcade' ? tokens.danger : tokens.text }}>
             {t('housegains.screens.common.actionError')}
           </Label>
@@ -582,6 +594,7 @@ export function JoinHouseholdScreen({
   const [code, setCode] = useState(validIncoming ? incoming : '');
   const [badLink, setBadLink] = useState(Boolean(initialCode) && !validIncoming);
   const [permission, requestPermission] = useCameraPermissions();
+  const reduced = useReduceTravel();
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerError, setScannerError] = useState(false);
   const [joining, setJoining] = useState(false);
@@ -652,7 +665,11 @@ export function JoinHouseholdScreen({
   };
 
   const scanner = scannerOpen ? (
-    <Modal animationType="slide" onRequestClose={() => setScannerOpen(false)} visible>
+    <Modal
+      animationType={reduced ? 'none' : 'slide'}
+      onRequestClose={() => setScannerOpen(false)}
+      visible
+    >
       <Screen
         edges={['bottom', 'left', 'right']}
         testID="housegains.join.scanner"
@@ -669,7 +686,11 @@ export function JoinHouseholdScreen({
           <View style={{ gap: 12, padding: 18 }}>
             <Label style={{ color: tokens.text }}>{t('housegains.screens.join.scanFrame')}</Label>
             {scannerError ? (
-              <Label style={{ color: errorColor }}>{t('housegains.screens.join.scanError')}</Label>
+              <StateView>
+                <Label style={{ color: errorColor }}>
+                  {t('housegains.screens.join.scanError')}
+                </Label>
+              </StateView>
             ) : null}
             <Button
               onPress={() => setScannerOpen(false)}
@@ -689,21 +710,21 @@ export function JoinHouseholdScreen({
         contentContainerStyle={{ flexGrow: 1, gap: 17, padding: 18, paddingBottom: 24 }}
         testID="housegains.join"
       >
-        <Pressable
+        <MotionPressable
           accessibilityLabel={t('housegains.screens.common.back')}
           accessibilityRole="button"
           onPress={onBack}
           testID="housegains.join.back"
         >
           <Ionicons color={tokens.text} name="chevron-back" size={28} />
-        </Pressable>
+        </MotionPressable>
         <ScreenTitle
           title={t('housegains.screens.join.title')}
           description={t('housegains.screens.join.description')}
         />
 
         {localPreview ? (
-          <Card style={{ alignItems: 'center', gap: 11, padding: 18 }}>
+          <Card change={localPreview.name} style={{ alignItems: 'center', gap: 11, padding: 18 }}>
             <View
               style={{
                 alignItems: 'center',
@@ -737,10 +758,15 @@ export function JoinHouseholdScreen({
             </View>
           </Card>
         ) : codeIsValid ? (
-          <Label variant="caption">{t('housegains.screens.join.previewAfterJoining')}</Label>
+          <StateView>
+            <Label variant="caption">{t('housegains.screens.join.previewAfterJoining')}</Label>
+          </StateView>
         ) : null}
 
-        <View style={{ gap: 9 }}>
+        <StateView
+          change={[inviteDelivery, incoming, codeIsValid, joining].join(':')}
+          style={{ gap: 9 }}
+        >
           <Label variant="eyebrow">{t('housegains.screens.join.codeLabel')}</Label>
           <View style={{ height: 58, position: 'relative' }}>
             {/* The opaque row covers native glyphs while the input stays focusable underneath. */}
@@ -811,10 +837,11 @@ export function JoinHouseholdScreen({
               value={code}
             />
           </View>
-        </View>
+        </StateView>
 
         {badLink || joinError ? (
           <Card
+            change={joinError ?? badLink}
             accessibilityRole="alert"
             style={{ borderColor: tokens.danger }}
             testID="housegains.join.error"
@@ -825,9 +852,11 @@ export function JoinHouseholdScreen({
           </Card>
         ) : null}
         {scannerError ? (
-          <Label style={{ color: errorColor }}>
-            {t('housegains.screens.join.scanUnavailable')}
-          </Label>
+          <StateView>
+            <Label style={{ color: errorColor }}>
+              {t('housegains.screens.join.scanUnavailable')}
+            </Label>
+          </StateView>
         ) : null}
 
         <Button

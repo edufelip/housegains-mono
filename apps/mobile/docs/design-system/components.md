@@ -18,6 +18,9 @@ The root of every screen.
 
 Provides the `canvas` background, safe areas, keyboard tap handling, and the max content width. Does **not** add padding.
 
+### `PageSafeArea`
+`Screen` and the theme pager use this wrapper to reserve space for the requested system edges. Android reads the root provider’s insets on the first render so the heading and dock stay aligned during a slide. Keep content padding inside this wrapper.
+
 ### `Card`
 A raised `surface` container with the theme's border, radius, and shadow. Padding is `spacing.md`. Accepts all `View` props, including `accessibilityRole`. Use for any grouped content or list row. Do not nest cards; separate inner groups with spacing or a divider (`border` hairline).
 
@@ -42,6 +45,10 @@ All text goes through `Label`. Never use a bare `Text` with ad-hoc styles.
 Optional `eyebrow`, a `title`, and an optional `description` stacked with consistent spacing. Use at the top of every screen.
 
 ## Actions
+
+### `MotionPressable` and `StateView` *(transition.tsx)*
+
+Use `MotionPressable` for custom controls. It animates press opacity over 85 ms, restores it over 120 ms and forwards the original action immediately. Set `pressedOpacity` for a theme-specific value. The shared `Button` also scales to 0.985. Use `StateView` or `Card change={...}` around the smallest changing region. Choose a stable semantic value so typing or new object identities do not restart a fade. See the [transition map](transitions.md) for navigation, exceptions and accessibility.
 
 ### `Button`
 

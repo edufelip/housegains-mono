@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,7 +14,14 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import Animated from 'react-native-reanimated';
+import { SafeAreaInsetsContext, SafeAreaView } from 'react-native-safe-area-context';
+import {
+  MotionPressable,
+  StateView,
+  useStateFade,
+  type StateKey,
+} from '@/components/housegains/transition';
 import {
   getThemeTokens,
   useAppearance,
@@ -25,6 +32,28 @@ import {
 import type { ComponentProps, ReactNode } from 'react';
 
 type SafeAreaEdge = 'top' | 'right' | 'bottom' | 'left';
+
+// On Android a newly mounted native SafeAreaView can apply padding a frame
+// after the slide starts. The root provider already has the current insets.
+export function PageSafeArea({ edges, style, ...props }: ViewProps & { edges: SafeAreaEdge[] }) {
+  const insets = useContext(SafeAreaInsetsContext);
+  if (Platform.OS !== 'android' || !insets)
+    return <SafeAreaView {...props} edges={edges} style={style} />;
+  return (
+    <View
+      {...props}
+      style={[
+        style,
+        {
+          paddingTop: edges.includes('top') ? insets.top : 0,
+          paddingBottom: edges.includes('bottom') ? insets.bottom : 0,
+          paddingLeft: edges.includes('left') ? insets.left : 0,
+          paddingRight: edges.includes('right') ? insets.right : 0,
+        },
+      ]}
+    />
+  );
+}
 
 export type ScreenProps = {
   children: ReactNode;
@@ -46,7 +75,7 @@ export function Screen({
 }: ScreenProps) {
   const { tokens } = useAppearance();
   return (
-    <SafeAreaView
+    <PageSafeArea
       edges={edges}
       style={[styles.screen, { backgroundColor: tokens.canvas }, style]}
       testID={testID}
@@ -67,18 +96,21 @@ export function Screen({
       ) : (
         <View style={[styles.fill, contentContainerStyle]}>{children}</View>
       )}
-    </SafeAreaView>
+    </PageSafeArea>
   );
 }
 
 export type CardProps = ViewProps & {
+  change?: StateKey;
   children: ReactNode;
 };
 
-export function Card({ children, style, ...viewProps }: CardProps) {
+export function Card({ children, style, change, ...viewProps }: CardProps) {
   const { tokens } = useAppearance();
+  const Container = change === undefined ? View : StateView;
   return (
-    <View
+    <Container
+      {...(change === undefined ? {} : { change })}
       {...viewProps}
       style={[
         {
@@ -97,7 +129,7 @@ export function Card({ children, style, ...viewProps }: CardProps) {
       ]}
     >
       {children}
-    </View>
+    </Container>
   );
 }
 
@@ -132,6 +164,8 @@ export function Button({
   const tokens = tokensOverride ?? (themeId ? getThemeTokens(themeId) : appearance.tokens);
   const [focused, setFocused] = useState(false);
   const buttonType = tokens.type.button;
+
+  const feedback = useStateFade(JSON.stringify([title, disabled, variant]));
   const variantStyle: ViewStyle =
     variant === 'primary'
       ? { backgroundColor: tokens.primary, borderColor: tokens.border }
@@ -145,7 +179,7 @@ export function Button({
   const castsShadow = !disabled && (variant === 'primary' || variant === 'secondary');
 
   return (
-    <Pressable
+    <MotionPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled }}
@@ -155,7 +189,9 @@ export function Button({
       onBlur={() => setFocused(false)}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [
+      pressedOpacity={tokens.stateOpacity.pressed}
+      pressScale={0.985}
+      style={[
         styles.button,
         {
           minHeight: tokens.touchTarget.comfortable,
@@ -170,17 +206,17 @@ export function Button({
         },
         variantStyle,
         style,
-        pressed && !disabled
-          ? { opacity: tokens.stateOpacity.pressed, transform: [{ scale: 0.985 }] }
-          : null,
         focused ? { borderColor: tokens.accent } : null,
         disabled ? { opacity: tokens.stateOpacity.disabled } : null,
       ]}
     >
-      <Text allowFontScaling style={[styles.buttonLabel, buttonType, { color: labelColor }]}>
+      <Animated.Text
+        allowFontScaling
+        style={[styles.buttonLabel, buttonType, { color: labelColor }, feedback]}
+      >
         {title}
-      </Text>
-    </Pressable>
+      </Animated.Text>
+    </MotionPressable>
   );
 }
 
@@ -259,6 +295,7 @@ export function StatePanel({
   const iconColor = kind === 'error' ? tokens.danger : tokens.primary;
   return (
     <Card
+      change={kind}
       accessibilityRole={kind === 'error' ? 'alert' : undefined}
       accessibilityLiveRegion={kind === 'loading' ? 'polite' : undefined}
       style={{ alignItems: 'center', gap: tokens.spacing.sm }}

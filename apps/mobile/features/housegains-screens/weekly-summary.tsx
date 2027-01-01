@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
+import { StateView } from '@/components/housegains/transition';
 import { Label } from '@/components/housegains/ui';
 import { WeeklyHouseholdRecap } from '@/features/weekly';
 import { useHouseGainsTranslation } from '@/localization/housegains';
@@ -47,7 +48,7 @@ export function WeeklySummary({
   }
   if (hidden === undefined) return null;
   return (
-    <>
+    <StateView change={[hidden, failed].join(':')}>
       <WeeklyHouseholdRecap
         week={week}
         members={household.members}
@@ -60,6 +61,6 @@ export function WeeklySummary({
       {failed ? (
         <Label accessibilityRole="alert">{t('housegains.screens.common.actionError')}</Label>
       ) : null}
-    </>
+    </StateView>
   );
 }

@@ -265,6 +265,22 @@ beforeEach(() => {
 
 afterEach(() => jest.useRealTimers());
 
+it.each(['arcade', 'soft', 'sticker'])(
+  'keeps one active dock during repeated %s tab changes',
+  async (theme) => {
+    mockThemeId = theme;
+    const view = await renderApp(fakeModel());
+    for (const tab of ['feed', 'ranks', 'me', 'me', 'today', 'ranks', 'feed', 'today']) {
+      await fireEvent.press(await findByTestId(view, 'housegains.dock.' + theme + '.' + tab));
+      expect(view.getByTestId('housegains.tab.' + tab)).toBeTruthy();
+      expect(view.getAllByRole('tab', { selected: true })).toHaveLength(1);
+    }
+    await fireEvent.press(view.getByTestId('housegains.dock.' + theme + '.add'));
+    expect(view.getByTestId('housegains.chores')).toBeTruthy();
+    expect(view.queryByRole('tab')).toBeNull();
+  },
+);
+
 describe('Household participation', () => {
   const other: Member = { ...me, id: 'other', name: 'Jo', role: 'member' };
   const pair = { ...household, members: [me, other] };

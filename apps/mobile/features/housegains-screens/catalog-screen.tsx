@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { MotionPressable } from '@/components/housegains/transition';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { CATALOG, type Chore } from '@/features/household';
@@ -83,13 +84,13 @@ export function CatalogScreen({
       testID="housegains.onboarding.catalog"
     >
       <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Pressable
+        <MotionPressable
           accessibilityLabel={t('housegains.screens.common.back')}
           accessibilityRole="button"
           onPress={onBack}
         >
           <Ionicons color={tokens.text} name="chevron-back" size={28} />
-        </Pressable>
+        </MotionPressable>
         {mode === 'setup' ? (
           <>
             <Label variant="eyebrow">
@@ -139,11 +140,12 @@ export function CatalogScreen({
           chore.subtasks.reduce((sum, subtask) => sum + subtask.xp, 0) + chore.bonusXp;
         return (
           <Card
+            change={[category, selected, pendingIds.has(chore.id)].join(':')}
             key={chore.id}
             style={{ gap: 10, padding: 13 }}
             testID={`housegains.catalog.item.${chore.id}`}
           >
-            <Pressable
+            <MotionPressable
               accessibilityLabel={t('housegains.screens.catalog.openDetails', { name })}
               accessibilityRole="button"
               onPress={() => onOpenChore(chore.id)}
@@ -184,7 +186,7 @@ export function CatalogScreen({
               >
                 {t('housegains.screens.common.xp', { xp: choreXp })}
               </Label>
-            </Pressable>
+            </MotionPressable>
             <View
               style={{
                 alignItems: 'center',
@@ -197,7 +199,7 @@ export function CatalogScreen({
                   .map((subtask) => t(`housegains.catalog.subtask.${subtask.id}`))
                   .join(' · ')}
               </Label>
-              <Pressable
+              <MotionPressable
                 accessibilityLabel={t(
                   selected ? 'housegains.screens.catalog.remove' : 'housegains.screens.catalog.add',
                   { name },
@@ -223,7 +225,7 @@ export function CatalogScreen({
                   name={selected ? 'checkmark' : 'add'}
                   size={23}
                 />
-              </Pressable>
+              </MotionPressable>
             </View>
           </Card>
         );
@@ -235,7 +237,7 @@ export function CatalogScreen({
         variant="outline"
       />
       {hasError ? (
-        <Card style={{ borderColor: tokens.danger }}>
+        <Card change={hasError} style={{ borderColor: tokens.danger }}>
           <Label accessibilityRole="alert" style={{ color: arcade ? tokens.danger : tokens.text }}>
             {t('housegains.screens.common.actionError')}
           </Label>

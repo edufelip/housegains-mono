@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -14,6 +14,7 @@ import {
   useCountUp,
   useMotionReduced,
 } from '@/components/housegains/gamification/motion';
+import { MotionPressable } from '@/components/housegains/transition';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { ScreenTitle } from '@/features/housegains-screens/screen-elements';
@@ -422,7 +423,11 @@ export function WeeklyStreakScreen({
         })}
       </Card>
 
-      <Card style={{ gap: tokens.spacing.sm }} testID="housegains.streak.away">
+      <Card
+        change={[saveState, errors.length, ...selected].join(':')}
+        style={{ gap: tokens.spacing.sm }}
+        testID="housegains.streak.away"
+      >
         <Label accessibilityRole="header" variant="heading">
           {t('housegains.gamification.away.title')}
         </Label>
@@ -439,7 +444,7 @@ export function WeeklyStreakScreen({
           {choices.map((week) => {
             const on = selected.includes(week);
             return (
-              <Pressable
+              <MotionPressable
                 accessibilityLabel={t('housegains.gamification.away.week', {
                   date: formatWeek(week, locale),
                 })}
@@ -468,7 +473,7 @@ export function WeeklyStreakScreen({
                 <Label style={{ color: on ? tokens.onPrimary : tokens.text }}>
                   {formatWeek(week, locale)}
                 </Label>
-              </Pressable>
+              </MotionPressable>
             );
           })}
         </View>

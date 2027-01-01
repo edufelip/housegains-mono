@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { MotionPressable, StateView } from '@/components/housegains/transition';
 import {
   getThemeTokens,
   useAppearance,
@@ -46,7 +47,7 @@ export function LanguagePicker({
   };
   const isList = layout === 'list';
   return (
-    <View style={{ gap: 10 }}>
+    <StateView change={[locale, busy, retryLocale].join(':')} style={{ gap: 10 }}>
       {isList ? null : (
         <Label tokens={tokensOverride} themeId={themeId} variant="heading">
           {t('housegains.screens.settings.language')}
@@ -58,7 +59,7 @@ export function LanguagePicker({
             const selected = locale === id;
             const borderWidth = selected ? 2.5 : Math.max(1, tokens.borderWidth);
             return (
-              <Pressable
+              <MotionPressable
                 key={id}
                 testID={`${testIDPrefix}.${id}`}
                 accessibilityRole="radio"
@@ -110,14 +111,14 @@ export function LanguagePicker({
                     </Label>
                   ) : null}
                 </View>
-              </Pressable>
+              </MotionPressable>
             );
           })}
         </View>
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {SUPPORTED_LOCALES.map((id) => (
-            <Pressable
+            <MotionPressable
               key={id}
               testID={`${testIDPrefix}.${id}`}
               accessibilityRole="radio"
@@ -145,7 +146,7 @@ export function LanguagePicker({
               >
                 {LANGUAGE_NAMES[id]}
               </Label>
-            </Pressable>
+            </MotionPressable>
           ))}
         </View>
       )}
@@ -169,6 +170,6 @@ export function LanguagePicker({
           />
         </View>
       ) : null}
-    </View>
+    </StateView>
   );
 }

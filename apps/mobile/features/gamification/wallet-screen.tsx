@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { AchievementMedal } from '@/components/housegains/gamification/achievement-medal';
 import { MOTION, useCountUp } from '@/components/housegains/gamification/motion';
 import { ProgressRing } from '@/components/housegains/gamification/progress-ring';
+import { MotionPressable } from '@/components/housegains/transition';
 import { Button, Card, Label, Screen, StatePanel } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { ScreenTitle } from '@/features/housegains-screens/screen-elements';
@@ -262,6 +263,7 @@ export function WalletScreen({
       {header}
 
       <Card
+        change={[balance, pending].join(':')}
         accessible
         accessibilityLabel={`${t('housegains.gamification.wallet.balanceLabel')}: ${t(totalKey('ganhos'), { amount: balance })}`}
         style={{ gap: tokens.spacing.xs }}
@@ -338,7 +340,7 @@ export function WalletScreen({
         </View>
       </Card>
 
-      <Pressable
+      <MotionPressable
         accessibilityLabel={t('housegains.gamification.wallet.streakCtaA11y')}
         accessibilityRole="button"
         onPress={onOpenStreak}
@@ -357,7 +359,7 @@ export function WalletScreen({
           </View>
           <Ionicons color={tokens.muted} name="chevron-forward" size={tokens.iconSize.md} />
         </Card>
-      </Pressable>
+      </MotionPressable>
 
       <Card style={{ gap: tokens.spacing.sm }} testID="housegains.wallet.achievements">
         <Label accessibilityRole="header" variant="heading">

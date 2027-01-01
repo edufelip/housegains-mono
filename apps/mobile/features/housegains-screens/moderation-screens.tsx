@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Modal, ScrollView, TextInput, View } from 'react-native';
+import { MotionPressable, useReduceTravel } from '@/components/housegains/transition';
 import { Button, Card, Label, Screen, StatePanel } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import {
@@ -32,18 +33,26 @@ export type ModerationStep = {
 };
 
 type SheetProps = {
+  change: string;
   visible: boolean;
   onClose(): void;
   testID: string;
   children: ReactNode;
 };
 
-function SheetShell({ visible, onClose, testID, children }: SheetProps) {
+function SheetShell({ change, visible, onClose, testID, children }: SheetProps) {
   const { tokens } = useAppearance();
+  const reduced = useReduceTravel();
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+    <Modal
+      animationType={reduced ? 'none' : 'slide'}
+      onRequestClose={onClose}
+      transparent
+      visible={visible}
+    >
       <View style={{ backgroundColor: tokens.scrim, flex: 1, justifyContent: 'flex-end' }}>
         <Card
+          change={change}
           style={{
             borderBottomLeftRadius: 0,
             borderBottomRightRadius: 0,
@@ -106,7 +115,12 @@ export function ConfirmSheet({
   };
 
   return (
-    <SheetShell visible={request !== null} onClose={onClose} testID={testID}>
+    <SheetShell
+      change={[busy, message].join(':')}
+      visible={request !== null}
+      onClose={onClose}
+      testID={testID}
+    >
       {request ? (
         <>
           <Label variant="heading">{request.title}</Label>
@@ -149,7 +163,7 @@ function StepRow({
 }) {
   const { tokens } = useAppearance();
   return (
-    <Pressable
+    <MotionPressable
       accessibilityLabel={step.completer ? `${step.label}, ${step.completer}` : step.label}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
@@ -175,7 +189,7 @@ function StepRow({
         <Label style={{ fontWeight: '700' }}>{step.label}</Label>
         {step.completer ? <Label variant="caption">{step.completer}</Label> : null}
       </View>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -243,7 +257,12 @@ export function PartialPickerSheet({
   };
 
   return (
-    <SheetShell visible={visible} onClose={onClose} testID={testID}>
+    <SheetShell
+      change={[busy, message, ...selected].join(':')}
+      visible={visible}
+      onClose={onClose}
+      testID={testID}
+    >
       <Label variant="heading">{title}</Label>
       <Label variant="caption">{t('housegains.screens.moderation.pickHint')}</Label>
       {steps.map((step) => (
@@ -333,7 +352,12 @@ export function ReportCompletionSheet({
   };
 
   return (
-    <SheetShell visible={visible} onClose={onClose} testID={testID}>
+    <SheetShell
+      change={[status, message, ...selected].join(':')}
+      visible={visible}
+      onClose={onClose}
+      testID={testID}
+    >
       <Label variant="heading">{t('housegains.screens.choreDetail.reportSheetTitle')}</Label>
       <Label variant="caption">{t('housegains.screens.choreDetail.reportSheetBody')}</Label>
       {steps.map((step) => (
@@ -607,7 +631,7 @@ export function AdminReportsScreen({
       testID="housegains.reports"
     >
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: 14 }}>
-        <Pressable
+        <MotionPressable
           accessibilityLabel={t('housegains.screens.choreDetail.back')}
           accessibilityRole="button"
           onPress={onBack}
@@ -630,7 +654,7 @@ export function AdminReportsScreen({
             name="chevron-back"
             size={tokens.iconSize.lg}
           />
-        </Pressable>
+        </MotionPressable>
         <View style={{ flex: 1, gap: 2 }}>
           <Label variant="title">{t('housegains.screens.reports.title')}</Label>
           <Label variant="caption">{t('housegains.screens.reports.description')}</Label>

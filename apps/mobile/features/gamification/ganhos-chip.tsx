@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable } from 'react-native';
+import { MotionPressable } from '@/components/housegains/transition';
 import { Label } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { useHouseGainsTranslation } from '@/localization/housegains';
@@ -9,7 +9,7 @@ export function GanhosChip({ balance, onPress }: { balance: number; onPress: () 
   const { tokens } = useAppearance();
   const { t } = useHouseGainsTranslation();
   return (
-    <Pressable
+    <MotionPressable
       accessibilityLabel={t('housegains.gamification.chip.a11y', {
         amount: t('housegains.gamification.total.ganhos', { amount: balance }),
       })}
@@ -33,6 +33,6 @@ export function GanhosChip({ balance, onPress }: { balance: number; onPress: () 
       <Label testID="housegains.ganhosChip.label">
         {t('housegains.gamification.chip.label', { amount: balance })}
       </Label>
-    </Pressable>
+    </MotionPressable>
   );
 }

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
+import { MotionPressable } from '@/components/housegains/transition';
 import { Button, Card, Label, Screen } from '@/components/housegains/ui';
 import { useAppearance } from '@/features/appearance';
 import { CompletionBadges } from '@/features/gamification/completion-badges';
@@ -384,7 +385,7 @@ export function ChoreDetailScreen({
       testID="housegains.choreDetail"
     >
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: 14 }}>
-        <Pressable
+        <MotionPressable
           accessibilityLabel={t('housegains.screens.choreDetail.back')}
           accessibilityRole="button"
           onPress={onBack}
@@ -407,7 +408,7 @@ export function ChoreDetailScreen({
             name="chevron-back"
             size={tokens.iconSize.lg}
           />
-        </Pressable>
+        </MotionPressable>
         <View style={{ flex: 1, gap: 2 }}>
           <Label variant="caption">
             {t('housegains.screens.choreDetail.dueAt', {
@@ -437,7 +438,7 @@ export function ChoreDetailScreen({
         <Label variant="body">{getAssigneeLabel(instance, members, t)}</Label>
       </View>
 
-      <Card style={{ backgroundColor: tokens.primary, gap: 12 }}>
+      <Card change={completedCount} style={{ backgroundColor: tokens.primary, gap: 12 }}>
         <View
           style={{
             alignItems: needsMoreTitleRoom ? 'stretch' : 'flex-end',
@@ -545,6 +546,14 @@ export function ChoreDetailScreen({
 
           return (
             <Card
+              change={[
+                completion?.id,
+                isCompleteBusy,
+                isUndoBusy,
+                canUndo,
+                completeAction?.status,
+                undoAction?.status,
+              ].join(':')}
               key={subtask.id}
               style={{ gap: tokens.spacing.sm }}
               testID={`housegains.choreDetail.subtask.${subtask.id}`}
@@ -680,7 +689,7 @@ export function ChoreDetailScreen({
                   />
                 ) : null
               ) : retired ? null : (
-                <Pressable
+                <MotionPressable
                   accessibilityLabel={t(
                     isCompleteBusy
                       ? 'housegains.screens.choreDetail.savingStep'
@@ -701,7 +710,8 @@ export function ChoreDetailScreen({
                       onComplete(instance.id, subtask.id),
                     )
                   }
-                  style={({ pressed }) => ({
+                  pressedOpacity={0.88}
+                  style={{
                     alignItems: 'center',
                     backgroundColor: sticker ? tokens.accent : tokens.primary,
                     borderColor: tokens.border,
@@ -713,12 +723,7 @@ export function ChoreDetailScreen({
                         : tokens.shadow.elevation,
                     justifyContent: 'center',
                     minHeight: 48,
-                    opacity:
-                      isClosed || instance.status === 'done' || isCompleteBusy
-                        ? 0.52
-                        : pressed
-                          ? 0.88
-                          : 1,
+                    opacity: isClosed || instance.status === 'done' || isCompleteBusy ? 0.52 : 1,
                     paddingHorizontal: 12,
                     paddingVertical: 9,
                     shadowColor: tokens.shadow.color,
@@ -728,7 +733,7 @@ export function ChoreDetailScreen({
                         ? 0
                         : tokens.shadow.opacity,
                     shadowRadius: tokens.shadow.radius,
-                  })}
+                  }}
                   testID={`housegains.choreDetail.done.${subtask.id}`}
                 >
                   <Label
@@ -740,7 +745,7 @@ export function ChoreDetailScreen({
                   >
                     {isCompleteBusy ? t('housegains.screens.choreDetail.saving') : doneLabel}
                   </Label>
-                </Pressable>
+                </MotionPressable>
               )}
             </Card>
           );
@@ -784,7 +789,7 @@ export function ChoreDetailScreen({
         ) : null
       ) : null}
       {instance.disputeStatus === 'open' ? (
-        <Card style={{ gap: 8 }} testID="housegains.choreDetail.underReview">
+        <Card change={true} style={{ gap: 8 }} testID="housegains.choreDetail.underReview">
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
             <Ionicons
               accessibilityElementsHidden
@@ -800,7 +805,7 @@ export function ChoreDetailScreen({
       ) : null}
 
       {instance.revocations && instance.revocations.length > 0 ? (
-        <Card style={{ gap: 8 }} testID="housegains.choreDetail.revocations">
+        <Card change={true} style={{ gap: 8 }} testID="housegains.choreDetail.revocations">
           <Label variant="heading">{t('housegains.screens.choreDetail.revocationsTitle')}</Label>
           {instance.revocations.map((revocation) => {
             const subtask = instance.subtasks.find(({ id }) => id === revocation.subtaskId);
@@ -825,7 +830,7 @@ export function ChoreDetailScreen({
       ) : null}
 
       {canModerate && conflicted ? (
-        <Card style={{ gap: 8 }} testID="housegains.choreDetail.conflict">
+        <Card change={true} style={{ gap: 8 }} testID="housegains.choreDetail.conflict">
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
             <Ionicons
               accessibilityElementsHidden
@@ -1024,6 +1029,15 @@ export function CelebrationScreen({
   const postPending = useRef(false);
   const sticker = themeId === 'sticker';
   const soft = themeId === 'soft';
+  const { width } = useWindowDimensions();
+  const pagePadding = 20;
+  const badgeInset = tokens.spacing.lg + Math.max(1, tokens.borderWidth);
+  // Native auto-fit can shrink a self-sizing percentage to a few pixels on iOS.
+  // Reserve 3.5 em for the widest localized "100 %" at large text sizes.
+  const percentScaleLimit = Math.max(
+    1,
+    (width - 2 * (pagePadding + badgeInset)) / (3.5 * tokens.type.display.fontSize),
+  );
   const xpColor = themeId === 'arcade' ? tokens.muted : tokens.text;
   const breakdown = deriveContributorBreakdown(instance, members);
   const allocatedBonus = instance.bonusAwards[currentMember.id] ?? 0;
@@ -1050,7 +1064,7 @@ export function CelebrationScreen({
         flexGrow: 1,
         gap: 16,
         justifyContent: 'center',
-        padding: 20,
+        padding: pagePadding,
         paddingBottom: 28,
       }}
       style={{ backgroundColor: sticker ? tokens.primary : tokens.canvas }}
@@ -1086,9 +1100,10 @@ export function CelebrationScreen({
           testID="housegains.celebration.disc"
         >
           <Label
-            adjustsFontSizeToFit
+            maxFontSizeMultiplier={percentScaleLimit}
             numberOfLines={1}
             style={{
+              flexShrink: 0,
               color: sticker ? tokens.text : tokens.onPrimary,
               textAlign: 'center',
               transform: sticker ? [{ rotate: '-8deg' }] : undefined,
@@ -1152,6 +1167,7 @@ export function CelebrationScreen({
       <CompletionBadges badges={badges} />
 
       <Card
+        change={postState}
         style={{ gap: 0, paddingHorizontal: 16, paddingVertical: 8 }}
         testID="housegains.celebration.breakdown"
       >
@@ -1265,7 +1281,7 @@ export function CelebrationScreen({
             </Label>
           </View>
         ) : (
-          <Pressable
+          <MotionPressable
             accessibilityLabel={t(
               postState === 'pending'
                 ? 'housegains.screens.celebration.posting'
@@ -1275,7 +1291,8 @@ export function CelebrationScreen({
             accessibilityState={{ disabled: postState === 'pending' }}
             disabled={postState === 'pending'}
             onPress={() => void post()}
-            style={({ pressed }) => ({
+            pressedOpacity={0.86}
+            style={{
               alignItems: 'center',
               backgroundColor: sticker ? tokens.accent : tokens.primary,
               borderColor: tokens.border,
@@ -1283,7 +1300,7 @@ export function CelebrationScreen({
               borderWidth: tokens.borderWidth,
               justifyContent: 'center',
               minHeight: 54,
-              opacity: postState === 'pending' ? 0.6 : pressed ? 0.86 : 1,
+              opacity: postState === 'pending' ? 0.6 : 1,
               paddingHorizontal: 18,
               paddingVertical: 12,
               shadowColor: tokens.shadow.color,
@@ -1291,7 +1308,7 @@ export function CelebrationScreen({
               shadowOpacity: postState === 'pending' ? 0 : tokens.shadow.opacity,
               shadowRadius: tokens.shadow.radius,
               elevation: postState === 'pending' ? 0 : tokens.shadow.elevation,
-            })}
+            }}
             testID="housegains.celebration.postToFeed"
           >
             <Label
@@ -1307,9 +1324,9 @@ export function CelebrationScreen({
                   : 'housegains.screens.celebration.postToFeed',
               )}
             </Label>
-          </Pressable>
+          </MotionPressable>
         )}
-        <Pressable
+        <MotionPressable
           accessibilityLabel={t('housegains.screens.celebration.backToToday')}
           accessibilityRole="button"
           onPress={onBack}
@@ -1325,7 +1342,7 @@ export function CelebrationScreen({
           >
             {t('housegains.screens.celebration.backToToday')}
           </Label>
-        </Pressable>
+        </MotionPressable>
       </View>
     </Screen>
   );

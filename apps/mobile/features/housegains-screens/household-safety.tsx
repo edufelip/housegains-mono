@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert, Modal, ScrollView, TextInput, View } from 'react-native';
+import { MotionPressable, useReduceTravel } from '@/components/housegains/transition';
 import { Button, Card, Label } from '@/components/housegains/ui';
 import { leaveHousehold, removeMember, reportContent } from '@/features/account/account-api';
 import {
@@ -135,7 +136,11 @@ export function HouseholdPeopleSection({
   };
 
   return (
-    <Card style={{ gap: 12 }} testID="housegains.settings.people">
+    <Card
+      change={[busy, error, blocks.ids?.join(','), household.members.length].join(':')}
+      style={{ gap: 12 }}
+      testID="housegains.settings.people"
+    >
       <Label variant="heading">{t('housegains.account.section.household')}</Label>
       <Label variant="caption">{t('housegains.account.members.title')}</Label>
       {household.members.map((member) => {
@@ -278,6 +283,7 @@ export function ReportSheet({
   const [note, setNote] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
+  const reduced = useReduceTravel();
   const visible = target !== null;
 
   useEffect(() => {
@@ -314,9 +320,15 @@ export function ReportSheet({
   };
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+    <Modal
+      animationType={reduced ? 'none' : 'slide'}
+      onRequestClose={onClose}
+      transparent
+      visible={visible}
+    >
       <View style={{ backgroundColor: tokens.scrim, flex: 1, justifyContent: 'flex-end' }}>
         <Card
+          change={[status, reason, message].join(':')}
           style={{
             borderBottomLeftRadius: 0,
             borderBottomRightRadius: 0,
@@ -333,7 +345,7 @@ export function ReportSheet({
             {REPORT_REASONS.map((value) => {
               const selected = reason === value;
               return (
-                <Pressable
+                <MotionPressable
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
                   key={value}
@@ -355,7 +367,7 @@ export function ReportSheet({
                   <Label style={{ color: tokens.primary, fontWeight: '800' }}>
                     {selected ? '●' : '○'}
                   </Label>
-                </Pressable>
+                </MotionPressable>
               );
             })}
             <Label variant="caption">{t('housegains.account.report.noteLabel')}</Label>

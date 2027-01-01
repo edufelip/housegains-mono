@@ -49,4 +49,4 @@ Copy into the PR description and tick each line, or note why a line does not app
 | Form, chip, member badge, screen title, glyph | Implemented, but live in `features/housegains-screens/screen-elements.tsx`; promoting them to `components/housegains/` is deferred |
 | Lint rule | Raw colors, font families and font sizes fail CI in every screen and component ([enforcement.md](enforcement.md)) |
 | Known contrast gaps | Recorded, not fixed ([accessibility.md](accessibility.md)) |
-| Motion primitives | Implemented for the Ganhos & Zelo moments in `components/housegains/gamification/` ([motion-and-haptics.md](motion-and-haptics.md)); haptics are out of scope |
+| Motion primitives | [Navigation and state changes](transitions.md) and the Ganhos & Zelo moments in `components/housegains/gamification/` ([motion-and-haptics.md](motion-and-haptics.md)); haptics are out of scope |

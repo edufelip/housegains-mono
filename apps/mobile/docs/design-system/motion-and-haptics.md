@@ -1,6 +1,6 @@
 # Motion, sound, and haptics
 
-> **State today:** `react-native-reanimated` drives the Ganhos & Zelo moments (toast, achievement unlock, level-up, streak, wallet, organizer card) through `components/housegains/gamification/motion.ts`; the rest of the app uses only the `Button` pressed state. Haptics are out of scope: no haptics package is installed and none is used.
+> The [transition map](transitions.md) covers page travel, tab presses, sheets and in-place fades. Reanimated also drives the Ganhos and Zelo moments. Haptics remain out of scope.
 
 ## Principles
 

@@ -5,13 +5,13 @@ import {
   Image,
   Linking,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
   type TextInputProps,
 } from 'react-native';
+import { MotionPressable, StateView } from '@/components/housegains/transition';
 import { Button, Label, Screen } from '@/components/housegains/ui';
 import { getThemeTokens, isDarkColor, useAppearance } from '@/features/appearance';
 import { lettering } from '@/features/appearance/artwork';
@@ -118,7 +118,7 @@ export function SignInScreen() {
       contentContainerStyle={styles.content}
       testID="housegains.auth.signIn"
     >
-      <View style={styles.stack}>
+      <StateView change={[mode, resetSent, shownKey].join(':')} style={styles.stack}>
         <View style={styles.header}>
           <Label accessibilityRole="header" testID="housegains.auth.title" variant="title">
             {title}
@@ -243,16 +243,16 @@ export function SignInScreen() {
               />
             ) : null}
             {googleEnabled ? (
-              <Pressable
+              <MotionPressable
                 accessibilityRole="button"
                 accessibilityState={{ disabled: busy }}
                 disabled={busy}
                 onPress={() => void run(() => auth.signInWithGoogle())}
-                style={({ pressed }) => [
+                pressedOpacity={tokens.stateOpacity.pressed}
+                style={[
                   styles.google,
                   googleSurface,
                   busy && { opacity: tokens.stateOpacity.disabled },
-                  pressed && { opacity: tokens.stateOpacity.pressed },
                 ]}
                 testID="housegains.auth.google"
               >
@@ -270,7 +270,7 @@ export function SignInScreen() {
                 >
                   {t('housegains.auth.google.button')}
                 </Text>
-              </Pressable>
+              </MotionPressable>
             ) : null}
           </View>
         ) : null}
@@ -296,7 +296,7 @@ export function SignInScreen() {
           </Text>
           {t('housegains.auth.legal.end')}
         </Label>
-      </View>
+      </StateView>
     </Screen>
   );
 }
@@ -330,7 +330,7 @@ function Field({ label, ...input }: TextInputProps & { label: string }) {
 function TextLink({ label, onPress, testID }: { label: string; onPress(): void; testID: string }) {
   const { tokens } = useAppearance();
   return (
-    <Pressable
+    <MotionPressable
       accessibilityRole="link"
       hitSlop={8}
       onPress={onPress}
@@ -340,7 +340,7 @@ function TextLink({ label, onPress, testID }: { label: string; onPress(): void; 
       <Label variant="body" style={{ color: tokens.primary, fontFamily: tokens.typography.medium }}>
         {label}
       </Label>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
