@@ -24,7 +24,17 @@
       "cleanUrls": true,
       "rewrites": [
         { "source": "/j/**", "destination": "/j/index.html" },
-        { "source": "/join/**", "destination": "/j/index.html" }
+        { "source": "/join/**", "destination": "/j/index.html" },
+        { "source": "/pt-BR/j/**", "destination": "/pt-BR/j/index.html" },
+        { "source": "/pt-BR/join/**", "destination": "/pt-BR/j/index.html" },
+        { "source": "/es-ES/j/**", "destination": "/es-ES/j/index.html" },
+        { "source": "/es-ES/join/**", "destination": "/es-ES/j/index.html" },
+        { "source": "/fr-FR/j/**", "destination": "/fr-FR/j/index.html" },
+        { "source": "/fr-FR/join/**", "destination": "/fr-FR/j/index.html" },
+        { "source": "/de-DE/j/**", "destination": "/de-DE/j/index.html" },
+        { "source": "/de-DE/join/**", "destination": "/de-DE/j/index.html" },
+        { "source": "/it-IT/j/**", "destination": "/it-IT/j/index.html" },
+        { "source": "/it-IT/join/**", "destination": "/it-IT/j/index.html" }
       ],
       "headers": [
         {

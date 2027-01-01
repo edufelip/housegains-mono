@@ -52,6 +52,9 @@
   var code = "";
   try { code = m ? decodeURIComponent(m[1]).trim().toUpperCase() : ""; } catch (e) { code = ""; }
   if (/^[A-HJ-NP-Z2-9]{6}$/.test(code)) {
+    document.querySelectorAll(".langs a[hreflang]").forEach(function (link) {
+      link.setAttribute("href", link.getAttribute("href") + code);
+    });
     document.getElementById("code").textContent = code;
     document.getElementById("open-app").setAttribute("href", "housegains://join/" + code);
     document.getElementById("code-box").hidden = false;
