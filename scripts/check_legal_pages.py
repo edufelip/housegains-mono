@@ -67,6 +67,7 @@ class LegalPage(HTMLParser):
         self.main_text = []
         self.script = []
         self.links = []
+        self.language_links = []
         self.store_links = []
         self.ids = []
 
@@ -83,6 +84,8 @@ class LegalPage(HTMLParser):
         if tag == "a":
             href = attrs.get("href") or ""
             self.links.append((attrs.get("id"), href))
+            if "hreflang" in attrs:
+                self.language_links.append((attrs["hreflang"], href))
             if "badge" in (attrs.get("class") or "").split() or any(
                 host in href.lower() for host in ("apps.apple.com", "play.google.com")
             ):
@@ -179,6 +182,15 @@ def check_invite_page(page):
         re.fullmatch(code_pattern[1], code) for code in ("ABCD01", "ABCDE", "ABCDE23", "ABCDIO")
     ):
         raise ValueError("expected six-character invite code validation")
+    # The switcher appends private codes. Only the six local invite paths are valid targets.
+    expected = [(prefix[1:] or "en-US", prefix + "/j/") for prefix in LOCALE_PREFIXES]
+    if sorted(page.language_links) != sorted(expected):
+        raise ValueError("expected local invite language links")
+    if not all(fragment in script for fragment in (
+        'document.querySelectorAll(".langs a[hreflang]")',
+        'link.setAttribute("href", link.getAttribute("href") + code)',
+    )):
+        raise ValueError("expected invite language links to preserve the code")
     if not all(fragment in script for fragment in (
         'decodeURIComponent(m[1]).trim().toUpperCase()',
         'getElementById("code").textContent = code',
@@ -208,6 +220,12 @@ def check_hosting(config):
     rewrites = [{"source": path + "**", "destination": "/j/index.html"} for path in INVITE_PATHS]
     if site["rewrites"][:len(rewrites)] != rewrites:
         raise ValueError("expected /j/** and /join/** to rewrite to /j/index.html")
+    for prefix in LOCALE_PREFIXES[1:]:
+        for path in INVITE_PATHS:
+            source = prefix + path + "**"
+            destination = prefix + "/j/index.html"
+            if {"source": source, "destination": destination} not in site["rewrites"]:
+                raise ValueError(f"expected {source} to rewrite to {destination}")
     if {
         "source": "/.well-known/apple-app-site-association",
         "headers": [{"key": "Content-Type", "value": "application/json"}],
