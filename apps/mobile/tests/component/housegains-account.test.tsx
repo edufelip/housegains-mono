@@ -1,5 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import auth from '@react-native-firebase/auth';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import * as Apple from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
 import {
   Alert,
   Linking,
@@ -45,7 +48,12 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 type FirebaseFake = {
-  currentUser: null | { uid: string; email: string | null; displayName: string | null };
+  currentUser: null | {
+    uid: string;
+    email: string | null;
+    displayName: string | null;
+    providerData: { providerId: string; uid: string }[];
+  };
   docs: Record<string, Record<string, unknown>>;
   updates: { path: string; data: Record<string, unknown> }[];
   reads: string[];
@@ -166,7 +174,12 @@ function lastAlert(spy: jest.SpyInstance) {
 beforeEach(() => {
   for (const key of Object.keys(mockStorage)) delete mockStorage[key];
   mockStorage['app.language.override'] = 'en-US';
-  fake.currentUser = { uid: 'me-uid', email: 'ana@example.com', displayName: 'Ana' };
+  fake.currentUser = {
+    uid: 'me-uid',
+    email: 'ana@example.com',
+    displayName: 'Ana',
+    providerData: [{ providerId: 'password', uid: 'ana@example.com' }],
+  };
   fake.docs = { 'users/me-uid': { fcmTokens: [], remindersEnabled: true } };
   fake.updates = [];
   fake.reads = [];
@@ -230,6 +243,190 @@ describe('account deletion', () => {
       expect(contrastRatio(color, backgroundColor)).toBeGreaterThanOrEqual(4.5);
     },
   );
+
+  describe('Apple-linked deletion', () => {
+    const appleResponse = {
+      user: 'apple-user',
+      identityToken: 'identity',
+      authorizationCode: 'fresh-code',
+      realUserStatus: 1,
+      email: null,
+      fullName: null,
+      state: null,
+    };
+    const revoke = jest.mocked(auth().revokeToken);
+    const reauth = jest.fn();
+    const sheet = jest.mocked(Apple.signInAsync);
+    const open = () =>
+      renderAccount(
+        <DeleteAccountScreen household={null} currentMember={ANA} onCancel={jest.fn()} />,
+      );
+
+    beforeEach(() => {
+      jest.replaceProperty(Platform, 'OS', 'ios');
+      // Apple need not be the primary sign-in provider.
+      fake.currentUser!.providerData.push({ providerId: 'apple.com', uid: 'apple-user' });
+      Object.assign(fake.currentUser!, { reauthenticateWithCredential: reauth });
+      reauth.mockResolvedValue({ user: { uid: ANA.id } });
+      revoke.mockResolvedValue(undefined);
+      sheet.mockResolvedValue(appleResponse);
+      jest.mocked(Crypto.randomUUID).mockReturnValue('12345678-1234-4234-8234-1234567890ab');
+      jest.mocked(Crypto.digestStringAsync).mockResolvedValue('hashed');
+    });
+
+    it('reauthenticates the linked user and waits for Apple revocation before deleting', async () => {
+      const view = await open();
+      expect(sheet).not.toHaveBeenCalled();
+      let release!: () => void;
+      revoke.mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            release = resolve;
+          }),
+      );
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
+      await waitFor(() => expect(revoke).toHaveBeenCalledWith('fresh-code'));
+      expect(sheet).toHaveBeenCalledWith({ nonce: 'hashed', requestedScopes: [] });
+      expect(Crypto.digestStringAsync).toHaveBeenCalledWith(
+        'SHA-256',
+        '123456781234423482341234567890ab',
+      );
+      expect(reauth).toHaveBeenCalledWith({
+        identityToken: 'identity',
+        rawNonce: '123456781234423482341234567890ab',
+      });
+      expect(auth().signInWithCredential).not.toHaveBeenCalled();
+      expect(fake.calls).toEqual([]);
+      expect(fake.signOuts).toBe(0);
+      expect(
+        view.getByTestId('housegains.deleteAccount.confirm').props.accessibilityState.disabled,
+      ).toBe(true);
+      await act(async () => release());
+      await waitFor(() => expect(fake.signOuts).toBe(1));
+      expect(fake.calls).toEqual([{ name: 'deleteAccount', data: {} }]);
+    });
+
+    it('cancels without deleting or showing an error and permits a new confirmation', async () => {
+      sheet.mockRejectedValueOnce({ code: 'ERR_REQUEST_CANCELED' });
+      const view = await open();
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
+      await waitFor(() =>
+        expect(
+          view.getByTestId('housegains.deleteAccount.confirm').props.accessibilityState.disabled,
+        ).toBe(false),
+      );
+      expect(view.queryByTestId('housegains.deleteAccount.error')).toBeNull();
+      expect(fake.calls).toEqual([]);
+      expect(revoke).not.toHaveBeenCalled();
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
+      await waitFor(() => expect(fake.signOuts).toBe(1));
+      expect(sheet).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ['wrong Apple account', { user: 'another-apple-user' }],
+      ['missing identity token', { identityToken: null }],
+      ['missing authorization code', { authorizationCode: null }],
+    ] as const)('does not revoke or delete on %s', async (_, overrides) => {
+      sheet.mockResolvedValueOnce({ ...appleResponse, ...overrides });
+      const view = await open();
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
+      expect(await view.findByTestId('housegains.deleteAccount.error')).toBeTruthy();
+      expect(reauth).not.toHaveBeenCalled();
+      expect(revoke).not.toHaveBeenCalled();
+      expect(fake.calls).toEqual([]);
+      expect(fake.signOuts).toBe(0);
+    });
+
+    it.each(['reauth', 'different Firebase user', 'revoke', 'session changed'] as const)(
+      'stops deletion on %s',
+      async (stage) => {
+        if (stage === 'reauth') reauth.mockRejectedValueOnce({ code: 'auth/user-mismatch' });
+        if (stage === 'different Firebase user')
+          reauth.mockResolvedValueOnce({ user: { uid: 'other' } });
+        if (stage === 'revoke')
+          revoke.mockRejectedValueOnce({ code: 'auth/network-request-failed' });
+        if (stage === 'session changed')
+          revoke.mockImplementationOnce(async () => {
+            fake.currentUser = { ...fake.currentUser!, uid: 'other' };
+          });
+        const view = await open();
+        await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
+        expect(await view.findByTestId('housegains.deleteAccount.error')).toBeTruthy();
+        if (stage === 'reauth' || stage === 'different Firebase user')
+          expect(revoke).not.toHaveBeenCalled();
+        expect(fake.calls).toEqual([]);
+        expect(fake.signOuts).toBe(0);
+      },
+    );
+
+    it('does not start an Apple request from a stale deletion screen', async () => {
+      const view = await open();
+      fake.currentUser = { ...fake.currentUser!, uid: 'changed' };
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
+      expect(await view.findByText(en('housegains.account.error.unauthenticated'))).toBeTruthy();
+      expect(sheet).not.toHaveBeenCalled();
+      expect(fake.calls).toEqual([]);
+    });
+
+    it('does not reauthenticate a replacement session after the sheet returns', async () => {
+      sheet.mockImplementationOnce(async () => {
+        fake.currentUser = { ...fake.currentUser!, uid: 'other' };
+        return appleResponse;
+      });
+      const view = await open();
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
+      expect(await view.findByText(en('housegains.account.error.unauthenticated'))).toBeTruthy();
+      expect(reauth).not.toHaveBeenCalled();
+      expect(revoke).not.toHaveBeenCalled();
+      expect(fake.calls).toEqual([]);
+    });
+
+    it('requests a new code after a failed deletion instead of reusing a revoked one', async () => {
+      fake.failures.deleteAccount = { code: 'functions/unavailable' };
+      sheet
+        .mockResolvedValueOnce(appleResponse)
+        .mockResolvedValueOnce({ ...appleResponse, authorizationCode: 'retry-code' });
+      const view = await open();
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
+      expect(await view.findByTestId('housegains.deleteAccount.error')).toBeTruthy();
+      expect(fake.signOuts).toBe(0);
+      delete fake.failures.deleteAccount;
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
+      await waitFor(() => expect(fake.signOuts).toBe(1));
+      expect(revoke.mock.calls).toEqual([['fresh-code'], ['retry-code']]);
+    });
+
+    it('offers localized deletion help when Apple confirmation is unavailable', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android');
+      const link = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+      mockStorage['app.language.override'] = 'pt-BR';
+      const view = await open();
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
+      await fireEvent.press(await view.findByTestId('housegains.deleteAccount.help'));
+      expect(link).toHaveBeenCalledWith('https://housegains.web.app/pt-BR/delete-account/');
+      expect(fake.calls).toEqual([]);
+    });
+
+    it('keeps deletion help available when iOS cannot offer Sign in with Apple', async () => {
+      jest.mocked(Apple.isAvailableAsync).mockResolvedValueOnce(false);
+      const view = await open();
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
+      expect(await view.findByTestId('housegains.deleteAccount.help')).toBeTruthy();
+      expect(sheet).not.toHaveBeenCalled();
+      expect(fake.calls).toEqual([]);
+    });
+
+    it('never bypasses revocation on an unsupported platform', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android');
+      const view = await open();
+      await fireEvent.press(view.getByTestId('housegains.deleteAccount.confirm'));
+      expect(await view.findByText(en('housegains.account.error.appleDeletion'))).toBeTruthy();
+      expect(sheet).not.toHaveBeenCalled();
+      expect(fake.calls).toEqual([]);
+      expect(fake.signOuts).toBe(0);
+    });
+  });
 
   it('confirm calls deleteAccount and then signs out', async () => {
     const onCancel = jest.fn();

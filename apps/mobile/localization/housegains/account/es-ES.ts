@@ -86,6 +86,8 @@ export const accountEsES: Record<string, string> = {
   'housegains.account.about.deleteAccountHelp': 'Ayuda para eliminar la cuenta',
   'housegains.account.about.version': 'Versión {version}',
   'housegains.account.about.openError': 'No pudimos abrir ese enlace.',
+  'housegains.account.error.appleDeletion':
+    'Confirma en un iPhone con la cuenta de Apple vinculada a HouseGains. También puedes solicitar la eliminación por correo electrónico.',
   'housegains.account.error.generic': 'Algo salió mal. Inténtalo de nuevo.',
   'housegains.account.error.unauthenticated': 'Vuelve a iniciar sesión para continuar.',
   'housegains.account.error.permissionDenied': 'No tienes permiso para hacer eso.',

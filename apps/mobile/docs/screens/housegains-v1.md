@@ -102,3 +102,11 @@ report Jo and work on shared chores. Today omits Jo from Alex's picker. Blocked 
 Alex's own choices with Unblock, including former members identified by a short suffix.
 Show loading, retry or the empty message as applicable. Unblocking leaves Jo's own choices
 intact and never reopens a previous request.
+
+### Settings · Delete account (ET-573)
+
+- Only the final confirmation starts deletion. Email and Google accounts without an Apple link use the existing flow.
+- On iOS, confirm the linked Apple Account even when another sign-in provider is also linked. Canceling the Apple sheet keeps the account and restores both controls without an error.
+- If the Apple identity differs or the device cannot present the Apple sheet, keep the account and offer the localized account deletion help page. Never switch Firebase accounts to complete the request.
+- If reauthentication or revocation fails, keep the user signed in and allow retry. A new confirmation needs a new authorization code, including after a server error.
+- Successful revocation precedes the deletion request. Only the same signed-in user may continue. On successful deletion return to sign-in.

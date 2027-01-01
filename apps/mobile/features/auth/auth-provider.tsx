@@ -2,7 +2,6 @@ import auth, { type FirebaseAuthTypes } from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import * as Crypto from 'expo-crypto';
 import {
   createContext,
   useCallback,
@@ -15,8 +14,8 @@ import {
 import { useAppearance } from '@/features/appearance';
 import { callFunction } from '@/features/firebase';
 import { useLocale } from '@/localization/locale-context';
+import { requestAppleCredential } from './apple-credential';
 import { authErrorKey, SIGN_IN_CANCELLED_CODE } from './auth-errors';
-import { createRawNonce, hashNonce } from './nonce';
 import { googleWebClientId } from './providers';
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
@@ -39,8 +38,6 @@ export interface AuthValue {
 export const AuthContext = createContext<AuthValue | undefined>(undefined);
 
 const FALLBACK_NAME = 'Member';
-const sha256Hex = (value: string) =>
-  Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, value);
 
 /** Firebase auth state, plus the sign-in methods. Every sign-in ensures the user's profile. */
 export function AuthProvider({ children }: PropsWithChildren): React.JSX.Element {
@@ -122,22 +119,15 @@ export function AuthProvider({ children }: PropsWithChildren): React.JSX.Element
 
   const signInWithApple = async () => {
     setSignInProblem(null);
-    const rawNonce = createRawNonce(Crypto.randomUUID());
-    const apple = await AppleAuthentication.signInAsync({
-      requestedScopes: [
-        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-        AppleAuthentication.AppleAuthenticationScope.EMAIL,
-      ],
-      nonce: await hashNonce(rawNonce, sha256Hex),
-    });
-    if (!apple.identityToken) throw new Error('Apple sign-in returned no identity token.');
+    const { apple, credential } = await requestAppleCredential([
+      AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+      AppleAuthentication.AppleAuthenticationScope.EMAIL,
+    ]);
     const name =
       [apple.fullName?.givenName, apple.fullName?.familyName].filter(Boolean).join(' ') ||
       undefined;
     await withName(name, async () => {
-      await auth().signInWithCredential(
-        auth.AppleAuthProvider.credential(apple.identityToken, rawNonce),
-      );
+      await auth().signInWithCredential(credential);
     });
   };
 

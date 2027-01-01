@@ -85,6 +85,8 @@ export const accountEnUS: Record<string, string> = {
   'housegains.account.about.deleteAccountHelp': 'Account deletion help',
   'housegains.account.about.version': 'Version {version}',
   'housegains.account.about.openError': "We couldn't open that link.",
+  'housegains.account.error.appleDeletion':
+    'Confirm on an iPhone with the Apple Account linked to HouseGains. You can also request deletion by email.',
   'housegains.account.error.generic': 'Something went wrong. Try again.',
   'housegains.account.error.unauthenticated': 'Sign in again to continue.',
   'housegains.account.error.permissionDenied': "You don't have permission to do that.",
