@@ -74,7 +74,7 @@ Arcade: dark quest cards and neon green progress. Sticker Pop: butter yellow, bo
 
 SIMPLE, FAIR AND FREE
 - Free, with no ads and no in-app purchases.
-- Sign in with Apple, Google or email.
+- Sign in with Google or email.
 - Optional reminders when your chore is due.
 - Six languages: English, Portuguese, Spanish, French, German and Italian.
 
@@ -148,7 +148,7 @@ Arcade: cards de missão escuros e progresso em verde neon. Sticker Pop: amarelo
 
 SIMPLES, JUSTO E GRÁTIS
 - Grátis, sem anúncios e sem compras dentro do app.
-- Entre com Apple, Google ou e-mail.
+- Entre com Google ou e-mail.
 - Lembretes opcionais quando a sua tarefa vencer.
 - Seis idiomas: inglês, português, espanhol, francês, alemão e italiano.
 
@@ -222,7 +222,7 @@ Arcade: tarjetas de misión oscuras y progreso en verde neón. Sticker Pop: amar
 
 SENCILLO, JUSTO Y GRATIS
 - Gratis, sin anuncios y sin compras dentro de la app.
-- Inicia sesión con Apple, Google o correo electrónico.
+- Inicia sesión con Google o correo electrónico.
 - Recordatorios opcionales cuando una tarea está por vencer.
 - Seis idiomas: inglés, portugués, español, francés, alemán e italiano.
 
@@ -296,7 +296,7 @@ Arcade : cartes de quête sombres et progression vert néon. Sticker Pop : jaune
 
 SIMPLE, JUSTE ET GRATUIT
 - Gratuit, sans publicité et sans achats intégrés.
-- Connexion avec Apple, Google ou e-mail.
+- Connexion avec Google ou e-mail.
 - Rappels facultatifs avant l'échéance d'une tâche.
 - Six langues : anglais, portugais, espagnol, français, allemand et italien.
 
@@ -370,7 +370,7 @@ Arcade: dunkle Questkarten und neongrüner Fortschritt. Sticker Pop: Butterfarbe
 
 EINFACH, FAIR UND KOSTENLOS
 - Kostenlos, ohne Werbung und ohne Käufe in der App.
-- Anmeldung mit Apple, Google oder E-Mail.
+- Anmeldung mit Google oder E-Mail.
 - Optionale Erinnerungen, wenn eine Aufgabe fällig wird.
 - Sechs Sprachen: Englisch, Portugiesisch, Spanisch, Französisch, Deutsch und Italienisch.
 
@@ -444,7 +444,7 @@ Arcade: carte missione scure e progresso verde neon. Sticker Pop: giallo burro, 
 
 SEMPLICE, GIUSTO E GRATIS
 - Gratis, senza pubblicità e senza acquisti in app.
-- Accedi con Apple, Google o email.
+- Accedi con Google o email.
 - Promemoria facoltativi quando una faccenda sta per scadere.
 - Sei lingue: inglese, portoghese, spagnolo, francese, tedesco e italiano.
 
